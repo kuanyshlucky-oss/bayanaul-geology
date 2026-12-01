@@ -123,14 +123,14 @@ nav a.on{color:var(--red);background:#fdecec}
 /* Объекты: интерактивная карта Казахстана */
 .objintro{color:var(--mute);max-width:70ch;margin:0 0 26px;font-size:18px}
 .objwrap{display:block}
-.mapbox{background:transparent;border:0;border-radius:0;padding:0}
+.mapbox{background:transparent;border:0;border-radius:0;padding:0;position:relative}
 #kzmap{width:100%;height:auto;display:block;overflow:visible}
-.reg{fill:#dfe3e7;stroke:#fff;stroke-width:1.1;cursor:pointer;transition:fill .25s var(--eo);opacity:0;animation:regIn .5s var(--eo) forwards;animation-delay:calc(var(--i)*22ms)}
+.reg{fill:#dfe3e7;stroke:#fff;stroke-width:1.1;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill .25s var(--eo);opacity:0;animation:regIn .5s var(--eo) forwards;animation-delay:calc(var(--i)*22ms)}
 @keyframes regIn{to{opacity:1}}
 .reg.act{fill:#e4b4b6}
 @media(hover:hover) and (pointer:fine){.reg:hover{fill:#d23b40}}
 .reg.on{fill:var(--red)!important}
-.cities{pointer-events:none;user-select:none;-webkit-user-select:none}.city{opacity:0;animation:regIn .6s var(--eo) forwards;animation-delay:calc(.5s + var(--i)*30ms)}.city circle{fill:var(--ink);stroke:#fff;stroke-width:1.6}.city text{font:500 13px Jost,sans-serif;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}@media(max-width:700px){.city text{font-size:19px}.city circle{r:5}}
+.cities{pointer-events:none;user-select:none;-webkit-user-select:none}.city{opacity:0;animation:regIn .6s var(--eo) forwards;animation-delay:calc(.5s + var(--i)*30ms)}.city circle{fill:var(--ink);stroke:#fff;stroke-width:1.6}.city text{font:500 calc(13px/var(--z,1)) Jost,sans-serif;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}@media(max-width:700px){.city text{font-size:calc(19px/var(--z,1))}.city circle{r:5}}
 .pt{cursor:pointer;opacity:0;animation:ptIn .6s var(--eo) forwards;animation-delay:calc(.9s + var(--i)*120ms);outline:none}
 @keyframes ptIn{from{opacity:0;transform:translate(var(--tx,0),var(--ty,0))}to{opacity:1}}
 .pt .hit{fill:transparent}.pt .core{fill:#fff;stroke:var(--ink);stroke-width:3;transition:r .3s var(--eo);transform-box:fill-box;transform-origin:center}
@@ -149,6 +149,19 @@ nav a.on{color:var(--red);background:#fdecec}
 .lk{stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:0;fill:none;transition:stroke-dashoffset .6s var(--eo),opacity .4s var(--eo)}
 .lk.open{stroke-dashoffset:0;opacity:.85;transition-delay:calc(var(--j)*70ms)}
 .lks{pointer-events:none}
+#kzmap.zoomed{overflow:hidden}
+#kzmap.zoomed .reg:not(.on){fill:#dfe3e7!important}
+#kzmap.zoomed .reg:not(.on):hover{fill:#d3d8dd!important}
+#kzmap .city circle{transform-box:fill-box;transform-origin:center;transform:scale(calc(1/var(--z,1)));transition:transform .8s var(--eo),opacity .5s var(--eo)}
+#kzmap .city text{transition:font-size .8s var(--eo),opacity .5s var(--eo)}
+.city.dim circle,.city.dim text{opacity:.28}
+.pt .pi{transform:scale(var(--s,1))}
+.pt.sub .pi{transform:translate(var(--fx),var(--fy)) scale(.2)}
+.pt.sub.open .pi{transform:scale(var(--s,1))}
+.pt.out{pointer-events:none}.pt.out .pi{opacity:0!important}
+.mapback{position:absolute;left:0;top:0;z-index:2;opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .4s var(--eo),transform .4s var(--eo)}
+.mapback.show{opacity:1;transform:none;pointer-events:auto}
+@media(prefers-reduced-motion:reduce){#kzmap *{transition:none!important}}
 .reg,.reg:focus,.reg:focus-visible,#kzmap,#kzmap:focus{outline:none!important;-webkit-tap-highlight-color:transparent}
 .objpanel{margin:28px auto 0;display:grid;grid-template-columns:1fr;gap:0;max-width:560px;justify-items:center}
 .objcard,.objvid{background:transparent;border:0;border-radius:0;opacity:0;transform:translateY(10px);transition:opacity .35s var(--eo),transform .35s var(--eo)}
@@ -834,6 +847,15 @@ const renderGal=()=>{};
   
   const has=id=>OBJ.regions&&OBJ.regions[id]&&OBJ.regions[id].works&&OBJ.regions[id].works.length;
   svg.setAttribute('viewBox',`0 0 ${MAP.W} ${MAP.H}`);
+  const FULL=[0,0,MAP.W,MAP.H];let VB=FULL.slice(),raf=0;
+  const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const setVB=v=>{VB=v;svg.setAttribute('viewBox',v.join(' '))};
+  const flyTo=(to,ms=900)=>{
+    cancelAnimationFrame(raf);const from=VB.slice();if(RM){setVB(to);return}
+    const t0=performance.now();
+    const f=now=>{const t=Math.min(1,(now-t0)/ms),e=1-Math.pow(1-t,5);setVB(from.map((v,i)=>v+(to[i]-v)*e));if(t<1)raf=requestAnimationFrame(f)};
+    raf=requestAnimationFrame(f);
+  };
   MAP.regions.forEach((r,i)=>{
     const p=document.createElementNS('http://www.w3.org/2000/svg','path');
     p.setAttribute('d',r.d);p.setAttribute('class','reg'+(has(r.id)?' act':''));p.setAttribute('data-id',r.id);
@@ -852,18 +874,39 @@ const renderGal=()=>{};
   const byId=id=>MAP.regions.find(r=>r.id===id);
   const card=document.getElementById('objcard'),vid=document.getElementById('objvid'),panel=document.getElementById('objpanel');
   let vt=0;
+  const back=document.createElement('button');back.type='button';back.className='btn o sm mapback';back.textContent='← Вся карта';svg.parentElement.appendChild(back);
+  const focusReg=id=>{
+    const el=svg.querySelector(`.reg[data-id="${id}"]`);if(!el)return;
+    const b=el.getBBox(),R=MAP.W/MAP.H;
+    let z=Math.min(MAP.W/(b.width*1.35),MAP.H/(b.height*1.35),3.4);z=Math.max(z,1.15);
+    const w=MAP.W/z,h=MAP.H/z,cx=b.x+b.width/2,cy=b.y+b.height/2;
+    svg.classList.add('zoomed');svg.style.setProperty('--z',z.toFixed(3));svg.style.setProperty('--s',(1/z).toFixed(3));
+    flyTo([cx-w/2,cy-h/2,w,h]);
+    svg.querySelectorAll('.pt').forEach(n=>{const q=PBY(n.dataset.id);n.classList.toggle('out',q.rid!==id)});
+    svg.querySelectorAll('.city').forEach((n,i)=>{const c=MAP.cities[i];let inside=false;try{inside=el.isPointInFill(new DOMPoint(c.x,c.y))}catch(e){}n.classList.toggle('dim',!inside)});
+    back.classList.add('show');
+  };
+  const reset=()=>{
+    svg.classList.remove('zoomed');svg.style.setProperty('--z',1);svg.style.setProperty('--s',1);
+    flyTo(FULL,800);setOpen(null);
+    svg.querySelectorAll('.reg').forEach(n=>n.classList.remove('on'));
+    svg.querySelectorAll('.pt').forEach(n=>n.classList.remove('out','on'));
+    svg.querySelectorAll('.city').forEach(n=>n.classList.remove('dim'));
+    back.classList.remove('show');closeVid();card.classList.remove('show');setTimeout(()=>{if(!svg.classList.contains('zoomed'))card.innerHTML=''},400);
+  };
+  back.addEventListener('click',reset);
   const header=(r,sub)=>{card.classList.remove('show');requestAnimationFrame(()=>{card.innerHTML=`<div class="objhd"><span class="pin"></span><div><h3>${esc(r.name)}</h3>${sub?`<span class="objcity">${esc(sub)}</span>`:(r.city?`<span class="objcity">${esc(r.city)}</span>`:'')}</div></div>`;card.classList.add('show')})};
   const closeVid=()=>{const v=vid.querySelector('video');vid.classList.remove('show');svg.querySelectorAll('.pt.on').forEach(n=>n.classList.remove('on'));clearTimeout(vt);vt=setTimeout(()=>{if(v)v.pause();vid.innerHTML=''},650)};
   const select=id=>{
     const r=byId(id);if(!r)return;setOpen(null);
     svg.querySelectorAll('.reg').forEach(n=>n.classList.toggle('on',n.dataset.id===id));
-    closeVid();header(r);
+    closeVid();header(r);focusReg(id);
   };
   const showPt=pt=>{
     const r=byId(pt.rid);clearTimeout(vt);setOpen(pt.parent||(PT.some(q=>q.parent===pt.id)?pt.id:null));
     svg.querySelectorAll('.reg').forEach(n=>n.classList.toggle('on',n.dataset.id===pt.rid));
     svg.querySelectorAll('.pt').forEach(n=>n.classList.toggle('on',n.dataset.id===pt.id));
-    header(r,pt.name+' · '+pt.work);
+    header(r,pt.name+' · '+pt.work);focusReg(pt.rid);
     const cap=`<div class="objvcap">${esc(pt.name)} — ${esc(pt.work)}</div>`;
     let v=vid.querySelector('video');
     if(!v){vid.innerHTML=`<div class="objvin">${cap}<video src="${esc(pt.video)}" poster="${esc(pt.poster||'')}" muted loop playsinline preload="auto" disablepictureinpicture></video></div>`;v=vid.querySelector('video')}
@@ -889,7 +932,7 @@ const renderGal=()=>{};
   });
   svg.appendChild(pg);
   const setOpen=fam=>svg.querySelectorAll('.pt.sub,.lk').forEach(n=>{const on=n.dataset.par===fam;n.classList.toggle('open',on);if(n.classList.contains('pt'))n.setAttribute('tabindex',on?'0':'-1')});
-  svg.addEventListener('click',e=>{const p=e.target.closest('.reg');if(p)select(p.dataset.id)});
+  svg.addEventListener('click',e=>{const p=e.target.closest('.reg');if(p)select(p.dataset.id);else if(svg.classList.contains('zoomed'))reset()});
   svg.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('reg')){e.preventDefault();select(e.target.dataset.id)}});
 })();
 const lb=document.getElementById('lb'),lbi=document.getElementById('lbi'),lbc=document.getElementById('lbc');
