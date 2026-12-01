@@ -77,8 +77,17 @@
    "rid": "KZ-35",
    "x": 651.5,
    "y": 233.1,
-   "video": "media/objects/example.mp4",
-   "poster": "media/objects/example-poster.jpg"
+   "media": [
+    {
+     "type": "video",
+     "src": "media/objects/example.mp4",
+     "poster": "media/objects/example-poster.jpg"
+    },
+    {
+     "type": "image",
+     "src": "media/objects/kar-1.jpg"
+    }
+   ]
   },
   {
    "id": "k1",
@@ -88,9 +97,14 @@
    "rid": "KZ-35",
    "x": 682.5,
    "y": 179.4,
-   "video": "media/objects/temirtau.mp4",
-   "poster": "media/objects/temirtau-poster.jpg",
-   "parent": "k0"
+   "parent": "k0",
+   "media": [
+    {
+     "type": "video",
+     "src": "media/objects/temirtau.mp4",
+     "poster": "media/objects/temirtau-poster.jpg"
+    }
+   ]
   },
   {
    "id": "k2",
@@ -100,9 +114,14 @@
    "rid": "KZ-35",
    "x": 713,
    "y": 350.8,
-   "video": "media/objects/example.mp4",
-   "poster": "media/objects/example-poster.jpg",
-   "parent": "k0"
+   "parent": "k0",
+   "media": [
+    {
+     "type": "video",
+     "src": "media/objects/example.mp4",
+     "poster": "media/objects/example-poster.jpg"
+    }
+   ]
   },
   {
    "id": "p1",
@@ -112,8 +131,13 @@
    "rid": "KZ-55",
    "x": 720.4,
    "y": 151.6,
-   "video": "media/objects/example.mp4",
-   "poster": "media/objects/example-poster.jpg"
+   "media": [
+    {
+     "type": "video",
+     "src": "media/objects/example.mp4",
+     "poster": "media/objects/example-poster.jpg"
+    }
+   ]
   },
   {
    "id": "u1",
@@ -123,8 +147,13 @@
    "rid": "KZ-62",
    "x": 492.5,
    "y": 329.2,
-   "video": "media/objects/example.mp4",
-   "poster": "media/objects/example-poster.jpg"
+   "media": [
+    {
+     "type": "video",
+     "src": "media/objects/example.mp4",
+     "poster": "media/objects/example-poster.jpg"
+    }
+   ]
   },
   {
    "id": "a1",
@@ -134,8 +163,16 @@
    "rid": "KZ-10",
    "x": 831.3,
    "y": 301.3,
-   "video": "media/objects/example.mp4",
-   "poster": "media/objects/example-poster.jpg"
+   "media": [
+    {
+     "type": "image",
+     "src": "media/objects/aya-1.jpg"
+    },
+    {
+     "type": "image",
+     "src": "media/objects/aya-2.jpg"
+    }
+   ]
   },
   {
    "id": "k3",
@@ -145,9 +182,14 @@
    "rid": "KZ-35",
    "x": 589.5,
    "y": 233.1,
-   "video": "media/objects/example.mp4",
-   "poster": "media/objects/example-poster.jpg",
-   "parent": "k0"
+   "parent": "k0",
+   "media": [
+    {
+     "type": "video",
+     "src": "media/objects/shakhtinsk.mp4",
+     "poster": "media/objects/shakhtinsk-poster.jpg"
+    }
+   ]
   },
   {
    "id": "k4",
@@ -157,9 +199,14 @@
    "rid": "KZ-35",
    "x": 607.7,
    "y": 276.9,
-   "video": "media/objects/example.mp4",
-   "poster": "media/objects/example-poster.jpg",
-   "parent": "k0"
+   "parent": "k0",
+   "media": [
+    {
+     "type": "video",
+     "src": "media/objects/saran.mp4",
+     "poster": "media/objects/saran-poster.jpg"
+    }
+   ]
   },
   {
    "id": "k5",
@@ -169,9 +216,14 @@
    "rid": "KZ-35",
    "x": 642.9,
    "y": 294.5,
-   "video": "media/objects/example.mp4",
-   "poster": "media/objects/example-poster.jpg",
-   "parent": "k0"
+   "parent": "k0",
+   "media": [
+    {
+     "type": "video",
+     "src": "media/objects/abay.mp4",
+     "poster": "media/objects/abay-poster.jpg"
+    }
+   ]
   },
   {
    "id": "k6",
@@ -181,9 +233,17 @@
    "rid": "KZ-35",
    "x": 666.5,
    "y": 371.0,
-   "video": "media/objects/example.mp4",
-   "poster": "media/objects/example-poster.jpg",
-   "parent": "k0"
+   "parent": "k0",
+   "media": [
+    {
+     "type": "image",
+     "src": "media/objects/prio-1.jpg"
+    },
+    {
+     "type": "image",
+     "src": "media/objects/prio-2.jpg"
+    }
+   ]
   }
  ]
 }
