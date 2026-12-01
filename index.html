@@ -589,7 +589,7 @@ nav a{color:#2c3238}
   <div class="wrap">
     <div class="kicker">Объекты</div>
     <div class="head"><h2>География работ</h2></div>
-    <p class="objintro" id="objintro"></p>
+    
     <div class="objwrap">
       <div class="mapbox"><svg id="kzmap" viewBox="0 0 1000 560" role="img" aria-label="Карта Казахстана — регионы работ"></svg></div>
       <aside class="objpanel" id="objpanel">
@@ -813,7 +813,7 @@ const renderGal=()=>{};
   const svg=document.getElementById('kzmap');if(!svg)return;
   let MAP,OBJ;
   try{[MAP,OBJ]=await Promise.all([fetch('content/kzmap.json').then(r=>r.json()),fetch('content/objects.json').then(r=>r.json())]);}catch(e){return}
-  document.getElementById('objintro').textContent=OBJ.intro||'';
+  
   const has=id=>OBJ.regions&&OBJ.regions[id]&&OBJ.regions[id].works&&OBJ.regions[id].works.length;
   svg.setAttribute('viewBox',`0 0 ${MAP.W} ${MAP.H}`);
   MAP.regions.forEach((r,i)=>{
