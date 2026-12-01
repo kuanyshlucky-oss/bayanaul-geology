@@ -130,7 +130,7 @@ nav a.on{color:var(--red);background:#fdecec}
 .reg.act{fill:#e4b4b6}
 @media(hover:hover) and (pointer:fine){.reg:hover{fill:#d23b40}}
 .reg.on{fill:var(--red)!important}
-.reg:focus-visible{outline:none;stroke:var(--ink);stroke-width:2.2}
+.reg,.reg:focus,.reg:focus-visible,#kzmap,#kzmap:focus{outline:none!important;-webkit-tap-highlight-color:transparent}
 .objpanel{margin-top:28px;display:grid;grid-template-columns:1fr;gap:20px;max-width:560px}
 .objcard,.objvid{background:transparent;border:0;border-radius:0;opacity:0;transform:translateY(10px);transition:opacity .35s var(--eo),transform .35s var(--eo)}
 .objcard.show,.objvid.show{opacity:1;transform:none}
@@ -587,7 +587,7 @@ nav a{color:#2c3238}
 <section class="band" id="works" data-pg="works">
   <div class="wrap">
     <div class="kicker">Объекты</div>
-    <div class="head"><h2>География работ</h2><a class="btn o" href="https://www.instagram.com/bayanaul.geology/">Больше в Instagram</a></div>
+    <div class="head"><h2>География работ</h2></div>
     <p class="objintro" id="objintro"></p>
     <div class="objwrap">
       <div class="mapbox"><svg id="kzmap" viewBox="0 0 1000 560" role="img" aria-label="Карта Казахстана — регионы работ"></svg></div>
@@ -833,7 +833,7 @@ const renderGal=()=>{};
     requestAnimationFrame(()=>{
       card.innerHTML=`<div class="objhd"><span class="pin"></span><div><h3>${esc(r.name)}</h3>${r.city?`<span class="objcity">${esc(r.city)}</span>`:''}</div></div>`+
         (works.length?`<ul class="objlist">${works.map(w=>`<li>${esc(w.t)}</li>`).join('')}</ul>`
-          :`<p class="objempty">Готовы выехать в этот регион. Оставьте заявку — рассчитаем работы.</p><a class="btn p sm" href="#request">Оставить заявку</a>`);
+          :'');
       const src=o.video||OBJ.video,pos=o.poster||OBJ.poster;
       vid.innerHTML=src?`<div class="objvcap">Пример работ с объекта</div><video src="${esc(src)}${works.length?'':''}" poster="${esc(pos||'')}" controls playsinline preload="none"></video>`:'';
       card.classList.add('show');vid.classList.add('show');
