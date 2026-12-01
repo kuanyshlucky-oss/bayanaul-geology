@@ -172,6 +172,18 @@
    "video": "media/objects/example.mp4",
    "poster": "media/objects/example-poster.jpg",
    "parent": "k0"
+  },
+  {
+   "id": "k6",
+   "name": "Приозёрск",
+   "region": "Карагандинская область",
+   "work": "Гидрогеологические исследования",
+   "rid": "KZ-35",
+   "x": 666.5,
+   "y": 371.0,
+   "video": "media/objects/example.mp4",
+   "poster": "media/objects/example-poster.jpg",
+   "parent": "k0"
   }
  ]
 }

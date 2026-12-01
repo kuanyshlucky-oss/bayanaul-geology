@@ -162,6 +162,8 @@ nav a.on{color:var(--red);background:#fdecec}
 .mapback{position:absolute;left:0;top:0;z-index:2;opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .4s var(--eo),transform .4s var(--eo)}
 .mapback.show{opacity:1;transform:none;pointer-events:auto}
 @media(prefers-reduced-motion:reduce){#kzmap *{transition:none!important}}
+.pt .plab{font:500 13.5px Jost,sans-serif;fill:#fff;paint-order:stroke;stroke:rgba(120,10,15,.85);stroke-width:3.2px;stroke-linejoin:round;pointer-events:none;user-select:none}
+.pt.sub .tip{display:none}
 .reg,.reg:focus,.reg:focus-visible,#kzmap,#kzmap:focus{outline:none!important;-webkit-tap-highlight-color:transparent}
 .objpanel{margin:28px auto 0;display:grid;grid-template-columns:1fr;gap:0;max-width:560px;justify-items:center}
 .objcard,.objvid{background:transparent;border:0;border-radius:0;opacity:0;transform:translateY(10px);transition:opacity .35s var(--eo),transform .35s var(--eo)}
@@ -925,7 +927,7 @@ const renderGal=()=>{};
     if(par){g.dataset.par=par.id;g.style.setProperty('--fx',(par.x-pt.x)+'px');g.style.setProperty('--fy',(par.y-pt.y)+'px');g.style.setProperty('--j',kid++);
       const l=document.createElementNS(NS,'line');l.setAttribute('class','lk');l.dataset.par=par.id;l.setAttribute('x1',par.x);l.setAttribute('y1',par.y);l.setAttribute('x2',pt.x);l.setAttribute('y2',pt.y);l.setAttribute('pathLength','1');l.style.setProperty('--j',kid-1);lg.appendChild(l)}
     const w=Math.max(96,pt.name.length*8.6+30);
-    g.innerHTML=`<g class="pi"><circle class="hit" r="16"/><circle class="ring" r="7"/><circle class="ring r2" r="7"/><circle class="core" r="6.5"/><g class="tip"><rect x="${-w/2}" y="-44" width="${w}" height="26" rx="13"/><text y="-27" text-anchor="middle">${esc(pt.name)}</text></g></g>`;
+    g.innerHTML=`<g class="pi"><circle class="hit" r="16"/><circle class="ring" r="7"/><circle class="ring r2" r="7"/><circle class="core" r="6.5"/><g class="tip"><rect x="${-w/2}" y="-44" width="${w}" height="26" rx="13"/><text y="-27" text-anchor="middle">${esc(pt.name)}</text></g>${par?`<text class="plab" x="${pt.x<par.x-20?-11:11}" y="4.5" text-anchor="${pt.x<par.x-20?'end':'start'}">${esc(pt.name)}</text>`:''}</g>`;
     g.addEventListener('click',e=>{e.stopPropagation();showPt(pt)});
     g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showPt(pt)}});
     pg.appendChild(g);
