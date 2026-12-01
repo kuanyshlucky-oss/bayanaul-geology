@@ -906,7 +906,7 @@ const renderGal=()=>{};
     closeVid();header(r);focusReg(id);
   };
   const showPt=pt=>{
-    const r=byId(pt.rid);clearTimeout(vt);setOpen(pt.parent||null);
+    const r=byId(pt.rid);clearTimeout(vt);setOpen(pt.parent||(PT.some(q=>q.parent===pt.id)?pt.id:null));
     svg.querySelectorAll('.reg').forEach(n=>n.classList.toggle('on',n.dataset.id===pt.rid));
     svg.querySelectorAll('.pt').forEach(n=>n.classList.toggle('on',n.dataset.id===pt.id));
     header(r,pt.name+' · '+pt.work);focusReg(pt.rid);
