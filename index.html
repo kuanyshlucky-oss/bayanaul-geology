@@ -736,7 +736,7 @@ const renderSvc=()=>{document.getElementById('cards').innerHTML=svc.map((s,i)=>`
   sel.innerHTML=[...svc.map(s=>s.title),'Комплексные изыскания','Другое'].map(t=>`<option>${esc(t)}</option>`).join('')};
 
 let gal=[];const GSZ=['h2','w2','','','w2'];
-const renderGal=()=>{document.getElementById('gal').innerHTML=gal.map((g,i)=>`<figure class="${GSZ[i%5]}" tabindex="0" data-i="${i}"><img src="${esc(g.image)}" alt="${esc(g.caption)}" loading="lazy"><figcaption>${esc(g.caption)}</figcaption></figure>`).join('')};
+const renderGal=()=>{document.getElementById('gal').innerHTML=gal.map((g,i)=>`<figure class="${GSZ[i%5]}" tabindex="0" data-i="${i}"><img src="${esc(g.image)}" alt="${esc(g.caption||'Bayanaul Geology')}" loading="lazy">${g.caption?`<figcaption>${esc(g.caption)}</figcaption>`:''}</figure>`).join('')};
 const lb=document.getElementById('lb'),lbi=document.getElementById('lbi'),lbc=document.getElementById('lbc');
 const openImg=(src,cap)=>{lbi.src=src;lbi.alt=cap||'';lbc.textContent=cap||'';lb.classList.add('open')};
 const openLb=i=>openImg(gal[i].image,gal[i].caption);
