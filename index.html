@@ -185,6 +185,16 @@ nav a.on{color:var(--red);background:#fdecec}
 .ab span{font-size:14px;color:var(--mute)}
 @media(max-width:900px){.awards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.awards{grid-template-columns:minmax(0,1fr)}}
+.lictitle{margin:56px 0 6px;font-size:clamp(22px,2.4vw,30px)}
+.licsub{color:var(--mute);max-width:62ch;margin:0 0 24px}
+.licgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.licdoc{display:block;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;cursor:zoom-in;position:relative}
+.licdoc img{display:block;width:100%;height:340px;object-fit:cover;object-position:top center;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;pointer-events:none;transition:transform .5s var(--eo)}
+.licdoc::after{content:"";position:absolute;inset:0}
+.licdoc span{position:absolute;left:0;right:0;bottom:0;padding:12px 14px;background:linear-gradient(transparent,rgb(0 0 0/.72));color:#fff;font-weight:600;font-size:15px}
+@media(hover:hover) and (pointer:fine){.licdoc:hover img{transform:scale(1.03)}}
+@media(max-width:700px){.licgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.licgrid{grid-template-columns:minmax(0,1fr)}.licdoc img{height:300px}}
 /* новости */
 .nwrap{margin-top:40px;display:grid;gap:24px}
 .nfeat{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;transition:box-shadow .25s,border-color .25s;text-align:left;padding:0;font:inherit;color:inherit}
@@ -356,6 +366,7 @@ input,select,textarea{min-height:56px;font-size:17px;border-width:1.5px;border-c
 html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 a,button,[role=button],summary,label{touch-action:manipulation}
 .btn,button,.soc a,.mbar a,nav a{-webkit-user-select:none;user-select:none}
+.licgrid img,.lb.nodl #lbi{-webkit-user-select:none;user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none}
 /* отклик на нажатие */
 .btn,.soc a,.cl a,.mbtns a,.plogo,.menu{transition:transform 160ms var(--eo),background 200ms ease,border-color 200ms ease,color 200ms ease,box-shadow 200ms ease}
 .btn:active,.soc a:active,.mbtns a:active,.menu:active{transform:scale(.97)}
@@ -561,9 +572,16 @@ nav a{color:#2c3238}
 
 <section class="band grey" id="awards" data-pg="awards">
   <div class="wrap">
-    <div class="kicker">Достижения</div>
+    <div class="kicker">Достижения и лицензии</div>
     <h2>Награды и сертификаты</h2>
     <div class="awards" id="awardl"></div>
+    <h3 class="lictitle">Государственная лицензия № 24018430</h3>
+    <p class="licsub">Изыскательская деятельность. Выдана Управлением государственного архитектурно-строительного контроля Павлодарской области, 13.05.2024.</p>
+    <div class="licgrid" id="licgrid" oncontextmenu="return false">
+      <button class="licdoc" data-l="media/license/lic-1.jpg" aria-label="Открыть лицензию, страница 1"><img src="media/license/lic-1.jpg" alt="Лицензия № 24018430, страница 1" draggable="false" loading="lazy"><span>Лицензия</span></button>
+      <button class="licdoc" data-l="media/license/lic-2.jpg" aria-label="Открыть приложение к лицензии, страница 1"><img src="media/license/lic-2.jpg" alt="Приложение к лицензии, страница 1" draggable="false" loading="lazy"><span>Приложение 1</span></button>
+      <button class="licdoc" data-l="media/license/lic-3.jpg" aria-label="Открыть приложение к лицензии, страница 2"><img src="media/license/lic-3.jpg" alt="Приложение к лицензии, страница 2" draggable="false" loading="lazy"><span>Приложение 2</span></button>
+    </div>
   </div>
 </section>
 
@@ -786,6 +804,10 @@ let AW=[];
 const CERT='<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M9 13.5 7.5 21l4.5-2.5 4.5 2.5L15 13.5"/></svg>';
 const renderAwards=a=>{AW=a;document.getElementById('awardl').innerHTML=a.map((x,i)=>`<button class="aw" data-a="${i}"${x.image?'':' style="cursor:default"'}><div class="aph">${x.image?`<img src="${esc(x.image)}" alt="${esc(x.title)}" loading="lazy">`:`<div class="ph">${CERT}</div>`}</div><div class="ab"><b>${esc(x.title)}</b>${x.year?`<span>${esc(x.year)}</span>`:''}</div></button>`).join('')};
 document.getElementById('awardl').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const x=AW[+b.dataset.a];if(x&&x.image)openImg(x.image,[x.title,x.year].filter(Boolean).join(', '))});
+{const lg=document.getElementById('licgrid');if(lg){lg.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)openImg(b.dataset.l,'Лицензия № 24018430 · Bayanaul Geology')});
+ lb.classList.add('nodl');lbi.setAttribute('draggable','false');
+ lb.addEventListener('contextmenu',e=>e.preventDefault());
+ lbi.addEventListener('dragstart',e=>e.preventDefault());}}
 Promise.all([J('content/settings.json'),J('content/services.json'),J('content/gallery.json'),J('content/news.json'),J('content/team.json'),J('content/awards.json'),J('content/equipment.json'),J('content/partners.json')]).then(([st,sv,gl,nw,tm,aw,eq,pt])=>{
   if(Array.isArray(pt))renderPartners(pt);
   if(Array.isArray(eq))renderEq(eq);
