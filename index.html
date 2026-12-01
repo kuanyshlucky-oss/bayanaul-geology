@@ -282,7 +282,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--red);outline-off
 @media(max-width:760px){.mapw{min-height:0;display:flex;flex-direction:column}.lmap{position:relative;height:300px;order:-1}.mcard{margin:0;width:100%;border-radius:0;box-shadow:none}}
 /* подвал */
 footer{background:var(--dark);color:#b9bec3;padding:48px max(4vw,16px) 28px}
-footer .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr));gap:32px}
+footer .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:32px}
+@media(max-width:1000px){footer .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}}
+footer .lic small{display:block;color:#8d939a;font-size:13px;margin-top:6px;line-height:1.4}
 footer img{height:34px;background:#fff;padding:6px 10px;border-radius:6px}
 footer h4{color:#fff;font:700 16px "Jost",system-ui,sans-serif;margin:0 0 12px}
 footer a{color:#e6e8ea;text-decoration:none;display:block;padding:3px 0}footer a:hover{color:#fff}
@@ -639,7 +641,7 @@ nav a{color:#2c3238}
   <div class="wrap">
     <div>
       <img src="media/logo.png" alt="Bayanaul Geology">
-      <p style="margin:16px 0 0;max-width:36ch">Dolore eu fugiat nulla pariatur lorem ipsum dolor sit amet consectetur adipiscing elit sed.</p>
+      <p style="margin:16px 0 0;max-width:36ch">Инженерная геология, гидрогеология, геодезия и разведка твёрдых полезных ископаемых в Карагандинской области и по всему Казахстану.</p>
     </div>
     <div>
       <h4>Услуги</h4>
@@ -649,11 +651,17 @@ nav a{color:#2c3238}
       <h4>Связь</h4>
       <a href="tel:+77472792271"><span data-phone>+7 747 279 22 71</span></a><a href="#map" data-addr>Караганда, ул. Таттимбета, 10/2</a><a href="https://wa.me/77472792271">WhatsApp</a><div class="soc dk" data-soc style="margin-top:12px"></div>
     </div>
+    <div class="lic">
+      <h4>Документы</h4>
+      <a href="#awards" data-flic>Лицензия № 24018430</a>
+      <a href="https://elicense.kz" target="_blank" rel="noopener">Проверить на elicense.kz</a>
+      <small>Изыскательская деятельность, класс 1 · выдана 13.05.2024<br>ТОО «Bayanaul Geology» · БИН 230240023171</small>
+    </div>
     <div class="mapw" id="map">
       <div class="lmap" id="lmap" role="img" aria-label="Карта 2ГИС: Караганда, ул. Таттимбета, 10/2"></div>
       <div class="mcard">
         <div class="t"><span class="pin"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span>
-          <div><small>Офис Bayanaul Geology</small><b data-addr>Караганда, ул. Таттимбета, 10/2</b><div class="sub">Incididunt ut labore et dolore magna</div></div></div>
+          <div><small>Офис Bayanaul Geology</small><b data-addr>Караганда, ул. Таттимбета, 10/2</b><div class="sub">Перед визитом, пожалуйста, позвоните</div></div></div>
         <div class="mbtns">
           <a class="g2" id="go2gis" href="https://2gis.kz/karaganda/geo/11822584677072527/73.160842,49.795671"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a8 8 0 0 0-8 8c0 5.4 8 12 8 12s8-6.6 8-12a8 8 0 0 0-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>2ГИС</a>
           <a id="goYa" href="https://yandex.kz/maps/?pt=73.160842,49.795671&amp;z=17&amp;l=map">Яндекс Карты</a>
@@ -804,6 +812,7 @@ let AW=[];
 const CERT='<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M9 13.5 7.5 21l4.5-2.5 4.5 2.5L15 13.5"/></svg>';
 const renderAwards=a=>{AW=a;document.getElementById('awardl').innerHTML=a.map((x,i)=>`<button class="aw" data-a="${i}"${x.image?'':' style="cursor:default"'}><div class="aph">${x.image?`<img src="${esc(x.image)}" alt="${esc(x.title)}" loading="lazy">`:`<div class="ph">${CERT}</div>`}</div><div class="ab"><b>${esc(x.title)}</b>${x.year?`<span>${esc(x.year)}</span>`:''}</div></button>`).join('')};
 document.getElementById('awardl').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const x=AW[+b.dataset.a];if(x&&x.image)openImg(x.image,[x.title,x.year].filter(Boolean).join(', '))});
+document.querySelectorAll('[data-flic]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();openImg('media/license/lic-1.jpg','Лицензия № 24018430 · Bayanaul Geology')}));
 {const lg=document.getElementById('licgrid');if(lg){lg.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)openImg(b.dataset.l,'Лицензия № 24018430 · Bayanaul Geology')});
  lb.classList.add('nodl');lbi.setAttribute('draggable','false');
  lb.addEventListener('contextmenu',e=>e.preventDefault());
