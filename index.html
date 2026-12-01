@@ -110,8 +110,16 @@ nav a.on{color:var(--red);background:#fdecec}
 @media(max-width:900px){.gal{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:210px}}
 @media(max-width:520px){.gal{grid-template-columns:minmax(0,1fr);grid-auto-rows:250px}.gal .w2{grid-column:auto}}
 .lb{position:fixed;inset:0;z-index:60;background:rgb(12 14 16/.94);display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px}
-.lb.open{display:flex}.lb img{max-width:100%;max-height:82vh;border-radius:8px}.lb p{color:#eee;margin:12px 0 0}
-.lbx{position:absolute;top:14px;right:14px;width:48px;height:48px;border-radius:50%;border:0;background:#fff;font-size:20px;cursor:pointer}
+.lb.open{display:flex}.lb img{max-width:100%;max-height:76vh;border-radius:8px}.lb p{color:#eee;margin:12px 0 0}
+.lbx{position:absolute;top:14px;right:14px;width:48px;height:48px;border-radius:50%;border:0;background:#fff;font-size:20px;cursor:pointer;z-index:2}
+.lbnav{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:0;background:rgb(255 255 255/.92);color:#1f2328;font-size:30px;line-height:1;cursor:pointer;display:none;place-items:center;z-index:2;padding-bottom:4px}
+.lbprev{left:16px}.lbnext{right:16px}
+.lbthumbs{display:none;gap:8px;margin-top:14px;max-width:92vw;overflow-x:auto;padding:4px 2px;scrollbar-width:thin}
+.lbth{flex:0 0 auto;width:66px;height:50px;border:2px solid transparent;border-radius:8px;overflow:hidden;padding:0;cursor:pointer;background:none;opacity:.55;transition:opacity .2s,border-color .2s}
+.lbth.on{opacity:1;border-color:#fff}
+.lbth img{width:100%;height:100%;object-fit:cover;display:block;border-radius:0}
+@media(hover:hover) and (pointer:fine){.lbth:hover{opacity:1}.lbnav:hover{background:#fff}}
+@media(max-width:600px){.lbnav{width:44px;height:44px;font-size:26px}.lbprev{left:6px}.lbnext{right:6px}.lb img{max-height:66vh}.lbth{width:58px;height:44px}}
 
 /* этапы */
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-top:44px;position:relative}
@@ -545,7 +553,7 @@ nav a{color:#2c3238}
   </div>
 </section>
 <div class="nm" id="nm" role="dialog" aria-modal="true" aria-labelledby="nmt"><div class="nmb"><button class="nmx" id="nmx" aria-label="Закрыть">✕</button><div id="nmi"></div><div class="nmc"><div class="nmeta" id="nmm"></div><h3 id="nmt"></h3><p class="txt" id="nmtx"></p><div id="nml"></div></div></div></div>
-<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Фото"><button class="lbx" id="lbx" aria-label="Закрыть">✕</button><img id="lbi" alt=""><p id="lbc"></p></div>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Фото"><button class="lbx" id="lbx" aria-label="Закрыть">✕</button><button class="lbnav lbprev" id="lbprev" aria-label="Предыдущее фото">‹</button><img id="lbi" alt=""><button class="lbnav lbnext" id="lbnext" aria-label="Следующее фото">›</button><p id="lbc"></p><div class="lbthumbs" id="lbthumbs"></div></div>
 
 <section class="band" id="process" data-pg="services">
   <div class="wrap">
@@ -754,13 +762,21 @@ const renderSvc=()=>{document.getElementById('cards').innerHTML=svc.map((s,i)=>`
 let gal=[];const GSZ=['h2','w2','','','w2'];
 const renderGal=()=>{document.getElementById('gal').innerHTML=gal.map((g,i)=>`<figure class="${GSZ[i%5]}" tabindex="0" data-i="${i}"><img src="${esc(g.image)}" alt="${esc(g.caption||'Bayanaul Geology')}" loading="lazy">${g.caption?`<figcaption>${esc(g.caption)}</figcaption>`:''}</figure>`).join('')};
 const lb=document.getElementById('lb'),lbi=document.getElementById('lbi'),lbc=document.getElementById('lbc');
-const openImg=(src,cap)=>{lbi.src=src;lbi.alt=cap||'';lbc.textContent=cap||'';lb.classList.add('open')};
-const openLb=i=>openImg(gal[i].image,gal[i].caption);
+let LBSET=[],LBI=0;const lbprev=document.getElementById('lbprev'),lbnext=document.getElementById('lbnext'),lbthumbs=document.getElementById('lbthumbs');
+const lbThumbs=()=>{const multi=LBSET.length>1;lbprev.style.display=lbnext.style.display=multi?'grid':'none';lbthumbs.style.display=multi?'flex':'none';if(!multi){lbthumbs.innerHTML='';return}lbthumbs.innerHTML=LBSET.map((s,i)=>`<button class="lbth${i===LBI?' on':''}" data-i="${i}" aria-label="Фото ${i+1}"><img src="${esc(s)}" alt=""></button>`).join('');const on=lbthumbs.querySelector('.lbth.on');if(on)on.scrollIntoView({inline:'center',block:'nearest'})};
+const showLb=i=>{if(!LBSET.length)return;LBI=(i%LBSET.length+LBSET.length)%LBSET.length;lbi.src=LBSET[LBI];lbThumbs()};
+const openSet=(list,i,cap)=>{LBSET=list||[];lbc.textContent=cap||'';lbi.alt=cap||'';showLb(i||0);lb.classList.add('open')};
+const openImg=(src,cap)=>openSet([src],0,cap);
+const openLb=i=>openSet(gal.map(g=>g.image),i,gal[i].caption);
 const closeLb=()=>lb.classList.remove('open');
+lbprev.addEventListener('click',()=>showLb(LBI-1));
+lbnext.addEventListener('click',()=>showLb(LBI+1));
+lbthumbs.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)showLb(+b.dataset.i)});
+addEventListener('keydown',e=>{if(!lb.classList.contains('open')||LBSET.length<2)return;if(e.key==='ArrowLeft')showLb(LBI-1);else if(e.key==='ArrowRight')showLb(LBI+1)});
 const G=document.getElementById('gal');
 G.addEventListener('click',e=>{const f=e.target.closest('figure');if(f)openLb(+f.dataset.i)});
 G.addEventListener('keydown',e=>{const f=e.target.closest('figure');if(f&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openLb(+f.dataset.i)}});
-lb.addEventListener('click',e=>{if(e.target!==lbi)closeLb()});
+lb.addEventListener('click',e=>{if(e.target===lb||e.target===lbc)closeLb()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeLb()});
 
 const steps=[["Ad minim", "Exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."], ["Dolor in", "Velit esse cillum dolore eu fugiat nulla pariatur lorem ipsum."], ["Consectetur adipiscing", "Eiusmod tempor incididunt ut labore et dolore magna aliqua ut."], ["Veniam quis", "Laboris nisi ut aliquip ex ea commodo consequat duis aute."]];
@@ -812,8 +828,8 @@ const renderPartners=ps=>{const one=ps.map(p=>{const inner=p.logo?`<img src="${e
   const t=document.getElementById('mtrack');t.innerHTML=one+one.replace(/<(a|div) class="plogo"/g,'<$1 aria-hidden="true" tabindex="-1" class="plogo"');
   t.style.setProperty('--mdur',Math.max(20,ps.length*6)+'s');document.getElementById('partners').hidden=!ps.length};
 let EQ=[];
-const renderEq=e=>{EQ=e;document.getElementById('eql').innerHTML=e.map((x,i)=>{const ph=(x.photos&&x.photos.length)?x.photos:(x.photo?[x.photo]:[]);const main=ph[0]||'';const thumbs=ph.length>1?`<div class="eqthumbs">${ph.map(u=>`<button class="eqth" data-eimg="${esc(u)}" aria-label="Открыть фото: ${esc(x.name)}"><img src="${esc(u)}" alt="${esc(x.name)}" loading="lazy"></button>`).join('')}</div>`:'';return `<article class="eqc"><div class="eqp" data-eimg="${esc(main)}">${main?`<img src="${esc(main)}" alt="${esc(x.name)}" loading="lazy">`:''}${x.example?'<span class="eqbadge">Пример</span>':''}${ph.length>1?`<span class="eqcount">${ph.length} фото</span>`:''}</div><div class="eqb"><h3>${esc(x.name)}</h3>${thumbs}${x.text?`<p>${esc(x.text)}</p>`:''}${(x.specs||[]).length?`<table class="eqt"><tbody>${x.specs.map(r=>`<tr><td>${esc(r.label)}</td><td>${esc(r.value)}</td></tr>`).join('')}</tbody></table>`:''}<a class="btn o" href="#request">Заказать выезд</a></div></article>`}).join('')};
-document.getElementById('eql').addEventListener('click',e=>{const t=e.target.closest('[data-eimg]');if(!t)return;const src=t.dataset.eimg;if(src)openImg(src,'Bayanaul Geology')});
+const renderEq=e=>{EQ=e;document.getElementById('eql').innerHTML=e.map((x,i)=>{const ph=(x.photos&&x.photos.length)?x.photos:(x.photo?[x.photo]:[]);const main=ph[0]||'';const thumbs=ph.length>1?`<div class="eqthumbs">${ph.map((u,k)=>`<button class="eqth" data-ei="${i}" data-pi="${k}" aria-label="Открыть фото ${k+1}: ${esc(x.name)}"><img src="${esc(u)}" alt="${esc(x.name)}" loading="lazy"></button>`).join('')}</div>`:'';return `<article class="eqc"><div class="eqp" data-ei="${i}" data-pi="0">${main?'':''}${main?`<img src="${esc(main)}" alt="${esc(x.name)}" loading="lazy">`:''}${x.example?'<span class="eqbadge">Пример</span>':''}${ph.length>1?`<span class="eqcount">${ph.length} фото</span>`:''}</div><div class="eqb"><h3>${esc(x.name)}</h3>${thumbs}${x.text?`<p>${esc(x.text)}</p>`:''}${(x.specs||[]).length?`<table class="eqt"><tbody>${x.specs.map(r=>`<tr><td>${esc(r.label)}</td><td>${esc(r.value)}</td></tr>`).join('')}</tbody></table>`:''}<a class="btn o" href="#request">Заказать выезд</a></div></article>`}).join('')};
+document.getElementById('eql').addEventListener('click',e=>{const t=e.target.closest('[data-ei]');if(!t)return;const x=EQ[+t.dataset.ei];if(!x)return;const list=(x.photos&&x.photos.length)?x.photos:(x.photo?[x.photo]:[]);if(list.length)openSet(list,+t.dataset.pi||0,x.name)});
 const PERSON='<svg viewBox="0 0 100 100"><circle cx="50" cy="34" r="20"/><path d="M8 100c2-24 20-38 42-38s40 14 42 38z"/></svg>';
 const renderTeam=t=>{document.getElementById('teaml').innerHTML=t.map(p=>`<article class="tm"><div class="tph">${p.photo?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy">`:PERSON}</div><div class="tb"><h3>${esc(p.name)}</h3><div class="trole">${esc(p.role)}</div>${p.text?`<p>${esc(p.text)}</p>`:''}</div></article>`).join('')};
 let AW=[];
