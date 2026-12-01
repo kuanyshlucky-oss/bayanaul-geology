@@ -131,6 +131,16 @@ nav a.on{color:var(--red);background:#fdecec}
 @media(hover:hover) and (pointer:fine){.reg:hover{fill:#d23b40}}
 .reg.on{fill:var(--red)!important}
 .cities{pointer-events:none;user-select:none;-webkit-user-select:none}.city{opacity:0;animation:regIn .6s var(--eo) forwards;animation-delay:calc(.5s + var(--i)*30ms)}.city circle{fill:var(--ink);stroke:#fff;stroke-width:1.6}.city text{font:500 13px Jost,sans-serif;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}@media(max-width:700px){.city text{font-size:19px}.city circle{r:5}}
+.pt{cursor:pointer;opacity:0;animation:ptIn .6s var(--eo) forwards;animation-delay:calc(.9s + var(--i)*120ms);outline:none}
+@keyframes ptIn{from{opacity:0;transform:translate(var(--tx,0),var(--ty,0))}to{opacity:1}}
+.pt .hit{fill:transparent}.pt .core{fill:#fff;stroke:var(--red);stroke-width:3.2;transition:r .3s var(--eo);transform-box:fill-box;transform-origin:center}
+.pt .ring{fill:var(--red);opacity:0;transform-box:fill-box;transform-origin:center;animation:ptPulse 2.6s var(--eo) infinite}.pt .ring.r2{animation-delay:1.3s}
+@keyframes ptPulse{0%{opacity:.45;transform:scale(1)}100%{opacity:0;transform:scale(3.6)}}
+.pt.on .core{fill:var(--ink);stroke:#fff;stroke-width:2.4}.pt.on .ring{fill:var(--ink)}
+.pt .tip{opacity:0;transform:translateY(6px);transition:opacity .25s var(--eo),transform .25s var(--eo);pointer-events:none}
+.pt .tip rect{fill:var(--ink)}.pt .tip text{font:500 13px Jost,sans-serif;fill:#fff}
+@media(hover:hover){.pt:hover .tip,.pt:focus-visible .tip{opacity:1;transform:none}.pt:hover .core{r:8}}
+.objvin.swap video,.objvin.swap .objvcap{opacity:.0}.objvin .objvcap,.objvin video{transition:opacity .3s var(--eo),clip-path .8s var(--eo) .1s}
 .reg,.reg:focus,.reg:focus-visible,#kzmap,#kzmap:focus{outline:none!important;-webkit-tap-highlight-color:transparent}
 .objpanel{margin:28px auto 0;display:grid;grid-template-columns:1fr;gap:0;max-width:560px;justify-items:center}
 .objcard,.objvid{background:transparent;border:0;border-radius:0;opacity:0;transform:translateY(10px);transition:opacity .35s var(--eo),transform .35s var(--eo)}
@@ -833,29 +843,36 @@ const renderGal=()=>{};
   svg.appendChild(cg);
   const byId=id=>MAP.regions.find(r=>r.id===id);
   const card=document.getElementById('objcard'),vid=document.getElementById('objvid'),panel=document.getElementById('objpanel');
-  let cur=null,vt=0;
+  let vt=0;
+  const header=(r,sub)=>{card.classList.remove('show');requestAnimationFrame(()=>{card.innerHTML=`<div class="objhd"><span class="pin"></span><div><h3>${esc(r.name)}</h3>${sub?`<span class="objcity">${esc(sub)}</span>`:(r.city?`<span class="objcity">${esc(r.city)}</span>`:'')}</div></div>`;card.classList.add('show')})};
+  const closeVid=()=>{const v=vid.querySelector('video');vid.classList.remove('show');svg.querySelectorAll('.pt.on').forEach(n=>n.classList.remove('on'));clearTimeout(vt);vt=setTimeout(()=>{if(v)v.pause();vid.innerHTML=''},650)};
   const select=id=>{
-    const r=byId(id);if(!r)return;cur=id;
+    const r=byId(id);if(!r)return;
     svg.querySelectorAll('.reg').forEach(n=>n.classList.toggle('on',n.dataset.id===id));
-    const o=(OBJ.regions&&OBJ.regions[id])||{};const works=o.works||[];
-    clearTimeout(vt);
-    card.classList.remove('show');
-    requestAnimationFrame(()=>{
-      card.innerHTML=`<div class="objhd"><span class="pin"></span><div><h3>${esc(r.name)}</h3>${r.city?`<span class="objcity">${esc(r.city)}</span>`:''}</div></div>`;
-      card.classList.add('show');
-    });
-    if(o.video){
-      if(!vid.firstElementChild){
-        vid.innerHTML=`<div class="objvin"><div class="objvcap">Пример работ с объекта</div><video src="${esc(o.video)}" poster="${esc(o.poster||'')}" muted loop playsinline preload="auto" disablepictureinpicture></video></div>`;
-      }
-      const v=vid.querySelector('video');v.muted=true;
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{vid.classList.add('show');const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{})}));
-    }else{
-      const v=vid.querySelector('video');
-      vid.classList.remove('show');
-      vt=setTimeout(()=>{if(v)v.pause();vid.innerHTML=''},650);
-    }
+    closeVid();header(r);
   };
+  const showPt=pt=>{
+    const r=byId(pt.rid);clearTimeout(vt);
+    svg.querySelectorAll('.reg').forEach(n=>n.classList.toggle('on',n.dataset.id===pt.rid));
+    svg.querySelectorAll('.pt').forEach(n=>n.classList.toggle('on',n.dataset.id===pt.id));
+    header(r,pt.name+' · '+pt.work);
+    const cap=`<div class="objvcap">${esc(pt.name)} — ${esc(pt.work)}</div>`;
+    let v=vid.querySelector('video');
+    if(!v){vid.innerHTML=`<div class="objvin">${cap}<video src="${esc(pt.video)}" poster="${esc(pt.poster||'')}" muted loop playsinline preload="auto" disablepictureinpicture></video></div>`;v=vid.querySelector('video')}
+    else{const vin=vid.querySelector('.objvin');vin.classList.add('swap');setTimeout(()=>{vin.querySelector('.objvcap').outerHTML=cap;if(v.getAttribute('src')!==pt.video){v.src=pt.video;v.poster=pt.poster||''}vin.classList.remove('swap');v.play().catch(()=>{})},300)}
+    v.muted=true;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{vid.classList.add('show');const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{})}));
+  };
+  const pg=document.createElementNS(NS,'g');pg.setAttribute('class','pts');
+  (OBJ.points||[]).forEach((pt,i)=>{
+    const g=document.createElementNS(NS,'g');g.setAttribute('class','pt');g.dataset.id=pt.id;g.style.setProperty('--i',i);
+    g.setAttribute('transform',`translate(${pt.x} ${pt.y})`);g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',pt.name+' — '+pt.work);
+    g.innerHTML=`<circle class="hit" r="16"/><circle class="ring" r="7"/><circle class="ring r2" r="7"/><circle class="core" r="6.5"/><g class="tip"><rect x="-70" y="-44" width="140" height="26" rx="13"/><text y="-27" text-anchor="middle">${esc(pt.name)}</text></g>`;
+    g.addEventListener('click',e=>{e.stopPropagation();showPt(pt)});
+    g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showPt(pt)}});
+    pg.appendChild(g);
+  });
+  svg.appendChild(pg);
   svg.addEventListener('click',e=>{const p=e.target.closest('.reg');if(p)select(p.dataset.id)});
   svg.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('reg')){e.preventDefault();select(e.target.dataset.id)}});
 })();
