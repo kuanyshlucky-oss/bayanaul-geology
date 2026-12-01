@@ -132,7 +132,7 @@ nav a.on{color:var(--red);background:#fdecec}
 .reg.on{fill:var(--red)!important}
 .cities{pointer-events:none;user-select:none;-webkit-user-select:none}.city{opacity:0;animation:regIn .6s var(--eo) forwards;animation-delay:calc(.5s + var(--i)*30ms)}.city circle{fill:var(--ink);stroke:#fff;stroke-width:1.6}.city text{font:500 13px Jost,sans-serif;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}@media(max-width:700px){.city text{font-size:19px}.city circle{r:5}}
 .reg,.reg:focus,.reg:focus-visible,#kzmap,#kzmap:focus{outline:none!important;-webkit-tap-highlight-color:transparent}
-.objpanel{margin-top:28px;display:grid;grid-template-columns:1fr;gap:20px;max-width:560px}
+.objpanel{margin-top:28px;display:grid;grid-template-columns:1fr;gap:0;max-width:560px}
 .objcard,.objvid{background:transparent;border:0;border-radius:0;opacity:0;transform:translateY(10px);transition:opacity .35s var(--eo),transform .35s var(--eo)}
 .objcard.show,.objvid.show{opacity:1;transform:none}
 .objcard{padding:0}
@@ -146,7 +146,7 @@ nav a.on{color:var(--red);background:#fdecec}
 .objlist li::before{content:"";position:absolute;left:0;top:6px;width:14px;height:14px;border-radius:4px;background:#f3dcd9;box-shadow:inset 0 0 0 2px var(--red)}
 .objempty{color:var(--mute);margin:0 0 14px}
 .btn.sm{padding:10px 18px;font-size:15px}
-.objvid{overflow:hidden}
+.objvid{display:grid;grid-template-rows:0fr;opacity:0;transform:none;transition:grid-template-rows .65s var(--eo),opacity .45s var(--eo)}.objvid.show{grid-template-rows:1fr;opacity:1}.objvin{min-height:0;overflow:hidden;padding-top:20px}.objvid video{clip-path:inset(0 0 100% 0 round 14px);transition:clip-path .8s var(--eo) .1s;pointer-events:none}.objvid.show video{clip-path:inset(0 0 0 0 round 14px)}
 .objvcap{padding:0 0 10px;font-size:14px;color:var(--mute)}
 .objvid video{display:block;width:auto;max-width:100%;max-height:520px;margin:0;background:#000;border-radius:14px}
 @media(max-width:860px){.objpanel{max-width:none}.objvid video{max-height:70vh;margin:0 auto}}
@@ -833,23 +833,31 @@ const renderGal=()=>{};
   svg.appendChild(cg);
   const byId=id=>MAP.regions.find(r=>r.id===id);
   const card=document.getElementById('objcard'),vid=document.getElementById('objvid'),panel=document.getElementById('objpanel');
-  let cur=null;
+  let cur=null,vt=0;
   const select=id=>{
     const r=byId(id);if(!r)return;cur=id;
     svg.querySelectorAll('.reg').forEach(n=>n.classList.toggle('on',n.dataset.id===id));
     const o=(OBJ.regions&&OBJ.regions[id])||{};const works=o.works||[];
-    card.classList.remove('show');vid.classList.remove('show');
+    clearTimeout(vt);
+    card.classList.remove('show');
     requestAnimationFrame(()=>{
       card.innerHTML=`<div class="objhd"><span class="pin"></span><div><h3>${esc(r.name)}</h3>${r.city?`<span class="objcity">${esc(r.city)}</span>`:''}</div></div>`;
-      const src=o.video||OBJ.video,pos=o.poster||OBJ.poster;
-      vid.innerHTML=src?`<div class="objvcap">Пример работ с объекта</div><video src="${esc(src)}${works.length?'':''}" poster="${esc(pos||'')}" controls playsinline preload="none"></video>`:'';
-      card.classList.add('show');vid.classList.add('show');
+      card.classList.add('show');
     });
+    if(o.video){
+      if(!vid.firstElementChild){
+        vid.innerHTML=`<div class="objvin"><div class="objvcap">Пример работ с объекта</div><video src="${esc(o.video)}" poster="${esc(o.poster||'')}" muted loop playsinline preload="auto" disablepictureinpicture></video></div>`;
+      }
+      const v=vid.querySelector('video');v.muted=true;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{vid.classList.add('show');const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{})}));
+    }else{
+      const v=vid.querySelector('video');
+      vid.classList.remove('show');
+      vt=setTimeout(()=>{if(v)v.pause();vid.innerHTML=''},650);
+    }
   };
   svg.addEventListener('click',e=>{const p=e.target.closest('.reg');if(p)select(p.dataset.id)});
   svg.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('reg')){e.preventDefault();select(e.target.dataset.id)}});
-  // стартовый регион — Караганда
-  select('KZ-35');
 })();
 const lb=document.getElementById('lb'),lbi=document.getElementById('lbi'),lbc=document.getElementById('lbc');
 let LBSET=[],LBI=0;const lbprev=document.getElementById('lbprev'),lbnext=document.getElementById('lbnext'),lbthumbs=document.getElementById('lbthumbs');
