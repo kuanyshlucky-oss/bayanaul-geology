@@ -188,6 +188,11 @@
      "type": "video",
      "src": "media/objects/shakhtinsk.mp4",
      "poster": "media/objects/shakhtinsk-poster.jpg"
+    },
+    {
+     "type": "video",
+     "src": "media/objects/shakhtinsk-2.mp4",
+     "poster": "media/objects/shakhtinsk-2-poster.jpg"
     }
    ]
   },
