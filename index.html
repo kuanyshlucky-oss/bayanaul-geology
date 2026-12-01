@@ -122,8 +122,8 @@ nav a.on{color:var(--red);background:#fdecec}
 @media(max-width:600px){.lbnav{width:44px;height:44px;font-size:26px}.lbprev{left:6px}.lbnext{right:6px}.lb img{max-height:66vh}.lbth{width:58px;height:44px}}
 /* Объекты: интерактивная карта Казахстана */
 .objintro{color:var(--mute);max-width:70ch;margin:0 0 26px;font-size:18px}
-.objwrap{display:grid;grid-template-columns:1.35fr .95fr;gap:26px;align-items:start}
-.mapbox{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:16px}
+.objwrap{display:block}
+.mapbox{background:transparent;border:0;border-radius:0;padding:0}
 #kzmap{width:100%;height:auto;display:block;overflow:visible}
 .reg{fill:#dfe3e7;stroke:#fff;stroke-width:1.1;cursor:pointer;transition:fill .25s var(--eo);opacity:0;animation:regIn .5s var(--eo) forwards;animation-delay:calc(var(--i)*22ms)}
 @keyframes regIn{to{opacity:1}}
@@ -131,10 +131,10 @@ nav a.on{color:var(--red);background:#fdecec}
 @media(hover:hover) and (pointer:fine){.reg:hover{fill:#d23b40}}
 .reg.on{fill:var(--red)!important}
 .reg:focus-visible{outline:none;stroke:var(--ink);stroke-width:2.2}
-.objpanel{position:sticky;top:90px;display:flex;flex-direction:column;gap:16px}
-.objcard,.objvid{background:#fff;border:1px solid var(--line);border-radius:16px;opacity:0;transform:translateY(10px);transition:opacity .35s var(--eo),transform .35s var(--eo)}
+.objpanel{margin-top:28px;display:grid;grid-template-columns:1fr;gap:20px;max-width:560px}
+.objcard,.objvid{background:transparent;border:0;border-radius:0;opacity:0;transform:translateY(10px);transition:opacity .35s var(--eo),transform .35s var(--eo)}
 .objcard.show,.objvid.show{opacity:1;transform:none}
-.objcard{padding:22px}
+.objcard{padding:0}
 .objhd{display:flex;gap:12px;align-items:center;margin-bottom:14px}
 .objhd .pin{width:38px;height:38px;border-radius:50%;background:#f3dcd9;flex:0 0 auto;position:relative}
 .objhd .pin::after{content:"";position:absolute;inset:12px;border-radius:50%;background:var(--red)}
@@ -146,9 +146,9 @@ nav a.on{color:var(--red);background:#fdecec}
 .objempty{color:var(--mute);margin:0 0 14px}
 .btn.sm{padding:10px 18px;font-size:15px}
 .objvid{overflow:hidden}
-.objvcap{padding:11px 16px;font-size:14px;color:var(--mute);border-bottom:1px solid var(--line)}
-.objvid video{display:block;width:auto;max-width:100%;max-height:440px;margin:0 auto;background:#000}
-@media(max-width:860px){.objwrap{grid-template-columns:1fr}.objpanel{position:static}.objvid video{max-height:70vh}}
+.objvcap{padding:0 0 10px;font-size:14px;color:var(--mute)}
+.objvid video{display:block;width:auto;max-width:100%;max-height:520px;margin:0;background:#000;border-radius:14px}
+@media(max-width:860px){.objpanel{max-width:none}.objvid video{max-height:70vh;margin:0 auto}}
 
 /* этапы */
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-top:44px;position:relative}
