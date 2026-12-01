@@ -787,6 +787,7 @@ const G=document.getElementById('gal');
 G.addEventListener('click',e=>{const f=e.target.closest('figure');if(f)openLb(+f.dataset.i)});
 G.addEventListener('keydown',e=>{const f=e.target.closest('figure');if(f&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openLb(+f.dataset.i)}});
 lb.addEventListener('click',e=>{if(e.target===lb||e.target===lbc)closeLb()});
+document.getElementById('lbx').addEventListener('click',e=>{e.stopPropagation();closeLb()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeLb()});
 
 const steps=[["Ad minim", "Exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."], ["Dolor in", "Velit esse cillum dolore eu fugiat nulla pariatur lorem ipsum."], ["Consectetur adipiscing", "Eiusmod tempor incididunt ut labore et dolore magna aliqua ut."], ["Veniam quis", "Laboris nisi ut aliquip ex ea commodo consequat duis aute."]];
