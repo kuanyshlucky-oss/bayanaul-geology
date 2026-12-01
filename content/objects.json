@@ -222,6 +222,14 @@
      "type": "video",
      "src": "media/objects/abay.mp4",
      "poster": "media/objects/abay-poster.jpg"
+    },
+    {
+     "type": "image",
+     "src": "media/objects/abay-1.jpg"
+    },
+    {
+     "type": "image",
+     "src": "media/objects/abay-2.jpg"
     }
    ]
   },
