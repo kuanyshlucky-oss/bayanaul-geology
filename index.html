@@ -130,6 +130,7 @@ nav a.on{color:var(--red);background:#fdecec}
 .reg.act{fill:#e4b4b6}
 @media(hover:hover) and (pointer:fine){.reg:hover{fill:#d23b40}}
 .reg.on{fill:var(--red)!important}
+.cities{pointer-events:none;user-select:none;-webkit-user-select:none}.city{opacity:0;animation:regIn .6s var(--eo) forwards;animation-delay:calc(.5s + var(--i)*30ms)}.city circle{fill:var(--ink);stroke:#fff;stroke-width:1.6}.city text{font:500 13px Jost,sans-serif;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}@media(max-width:700px){.city text{font-size:19px}.city circle{r:5}}
 .reg,.reg:focus,.reg:focus-visible,#kzmap,#kzmap:focus{outline:none!important;-webkit-tap-highlight-color:transparent}
 .objpanel{margin-top:28px;display:grid;grid-template-columns:1fr;gap:20px;max-width:560px}
 .objcard,.objvid{background:transparent;border:0;border-radius:0;opacity:0;transform:translateY(10px);transition:opacity .35s var(--eo),transform .35s var(--eo)}
@@ -822,6 +823,14 @@ const renderGal=()=>{};
     p.style.setProperty('--i',i);
     svg.appendChild(p);
   });
+  const NS='http://www.w3.org/2000/svg',cg=document.createElementNS(NS,'g');cg.setAttribute('class','cities');cg.setAttribute('aria-hidden','true');
+  (MAP.cities||[]).forEach((c,i)=>{
+    const g=document.createElementNS(NS,'g');g.setAttribute('class','city');g.style.setProperty('--i',i);
+    const d=document.createElementNS(NS,'circle');d.setAttribute('cx',c.x);d.setAttribute('cy',c.y);d.setAttribute('r',3.6);
+    const t=document.createElementNS(NS,'text');t.setAttribute('x',c.a==='e'?c.x-7:c.x+7);t.setAttribute('y',c.y+4);t.setAttribute('text-anchor',c.a==='e'?'end':'start');t.textContent=c.n;
+    g.appendChild(d);g.appendChild(t);cg.appendChild(g);
+  });
+  svg.appendChild(cg);
   const byId=id=>MAP.regions.find(r=>r.id===id);
   const card=document.getElementById('objcard'),vid=document.getElementById('objvid'),panel=document.getElementById('objpanel');
   let cur=null;
