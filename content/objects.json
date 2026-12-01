@@ -86,11 +86,10 @@
    "region": "Карагандинская область",
    "work": "Инженерно-геологические изыскания",
    "rid": "KZ-35",
-   "x": 682.5,
-   "y": 179.4,
+   "x": 629.7,
+   "y": 214.0,
    "video": "media/objects/temirtau.mp4",
-   "poster": "media/objects/temirtau-poster.jpg",
-   "parent": "k0"
+   "poster": "media/objects/temirtau-poster.jpg"
   },
   {
    "id": "k2",
@@ -101,8 +100,7 @@
    "x": 713,
    "y": 350.8,
    "video": "media/objects/example.mp4",
-   "poster": "media/objects/example-poster.jpg",
-   "parent": "k0"
+   "poster": "media/objects/example-poster.jpg"
   },
   {
    "id": "p1",
@@ -136,54 +134,6 @@
    "y": 301.3,
    "video": "media/objects/example.mp4",
    "poster": "media/objects/example-poster.jpg"
-  },
-  {
-   "id": "k3",
-   "name": "Шахтинск",
-   "region": "Карагандинская область",
-   "work": "Инженерно-геологические изыскания",
-   "rid": "KZ-35",
-   "x": 589.5,
-   "y": 233.1,
-   "video": "media/objects/example.mp4",
-   "poster": "media/objects/example-poster.jpg",
-   "parent": "k0"
-  },
-  {
-   "id": "k4",
-   "name": "Сарань",
-   "region": "Карагандинская область",
-   "work": "Геодезическое сопровождение",
-   "rid": "KZ-35",
-   "x": 607.7,
-   "y": 276.9,
-   "video": "media/objects/example.mp4",
-   "poster": "media/objects/example-poster.jpg",
-   "parent": "k0"
-  },
-  {
-   "id": "k5",
-   "name": "Абай",
-   "region": "Карагандинская область",
-   "work": "Бурение скважин",
-   "rid": "KZ-35",
-   "x": 642.9,
-   "y": 294.5,
-   "video": "media/objects/example.mp4",
-   "poster": "media/objects/example-poster.jpg",
-   "parent": "k0"
-  },
-  {
-   "id": "k6",
-   "name": "Приозёрск",
-   "region": "Карагандинская область",
-   "work": "Гидрогеологические исследования",
-   "rid": "KZ-35",
-   "x": 666.5,
-   "y": 371.0,
-   "video": "media/objects/example.mp4",
-   "poster": "media/objects/example-poster.jpg",
-   "parent": "k0"
   }
  ]
 }
