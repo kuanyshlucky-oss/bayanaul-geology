@@ -7,7 +7,9 @@
    "media/equipment/zil-2.jpg",
    "media/equipment/zil-3.jpg",
    "media/equipment/zil-4.jpg",
-   "media/equipment/zil-5.jpg"
+   "media/equipment/zil-5.jpg",
+   "media/equipment/zil-6.jpg",
+   "media/equipment/zil-7.jpg"
   ],
   "example": false,
   "text": "Собственная буровая установка на полноприводном шасси ЗИЛ-131. Инженерно-геологическое бурение, отбор образцов грунта, работа в поле и на бездорожье.",
@@ -78,7 +80,7 @@
  },
  {
   "name": "Буровая установка на базе Урал",
-  "photo": "https://images.unsplash.com/photo-1748036564757-2bf6ead3488e?w=1200&q=80&auto=format&fit=crop",
+  "photo": "media/equipment/ural-1.jpg",
   "example": false,
   "text": "Вездеход для работы в степи и на бездорожье, в том числе зимой.",
   "specs": [
@@ -102,6 +104,9 @@
     "label": "Работа зимой",
     "value": "да"
    }
+  ],
+  "photos": [
+   "media/equipment/ural-1.jpg"
   ]
  }
 ]
