@@ -133,7 +133,7 @@ nav a.on{color:var(--red);background:#fdecec}
 .cities{pointer-events:none;user-select:none;-webkit-user-select:none}.city{opacity:0;animation:regIn .6s var(--eo) forwards;animation-delay:calc(.5s + var(--i)*30ms)}.city circle{fill:var(--ink);stroke:#fff;stroke-width:1.6}.city text{font:500 13px Jost,sans-serif;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}@media(max-width:700px){.city text{font-size:19px}.city circle{r:5}}
 .pt{cursor:pointer;opacity:0;animation:ptIn .6s var(--eo) forwards;animation-delay:calc(.9s + var(--i)*120ms);outline:none}
 @keyframes ptIn{from{opacity:0;transform:translate(var(--tx,0),var(--ty,0))}to{opacity:1}}
-.pt .hit{fill:transparent}.pt .core{fill:#fff;stroke:var(--red);stroke-width:3.2;transition:r .3s var(--eo);transform-box:fill-box;transform-origin:center}
+.pt .hit{fill:transparent}.pt .core{fill:#fff;stroke:var(--ink);stroke-width:3;transition:r .3s var(--eo);transform-box:fill-box;transform-origin:center}
 .pt .ring{pointer-events:none;fill:var(--red);opacity:0;transform-box:fill-box;transform-origin:center;animation:ptPulse 2.6s var(--eo) infinite}.pt .ring.r2{animation-delay:1.3s}
 @keyframes ptPulse{0%{opacity:.45;transform:scale(1)}100%{opacity:0;transform:scale(3.6)}}
 .pt.on .core{fill:var(--ink);stroke:#fff;stroke-width:2.4}.pt.on .ring{fill:var(--ink)}
@@ -141,6 +141,14 @@ nav a.on{color:var(--red);background:#fdecec}
 .pt .tip rect{fill:var(--ink)}.pt .tip text{font:500 13px Jost,sans-serif;fill:#fff}
 @media(hover:hover){.pt:hover .tip,.pt:focus-visible .tip{opacity:1;transform:none}.pt:hover .core{r:8}}
 .objvin.swap video,.objvin.swap .objvcap{opacity:.0}.objvin .objvcap,.objvin video{transition:opacity .3s var(--eo),clip-path .8s var(--eo) .1s}
+.pt .pi{transition:transform .7s var(--eo),opacity .5s var(--eo)}
+.pt.sub{animation:none;opacity:1;pointer-events:none}
+.pt.sub .pi{transform:translate(var(--fx),var(--fy)) scale(.2);opacity:0}
+.pt.sub.open{pointer-events:auto}
+.pt.sub.open .pi{transform:none;opacity:1;transition-delay:calc(var(--j)*70ms)}
+.lk{stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:0;fill:none;transition:stroke-dashoffset .6s var(--eo),opacity .4s var(--eo)}
+.lk.open{stroke-dashoffset:0;opacity:.85;transition-delay:calc(var(--j)*70ms)}
+.lks{pointer-events:none}
 .reg,.reg:focus,.reg:focus-visible,#kzmap,#kzmap:focus{outline:none!important;-webkit-tap-highlight-color:transparent}
 .objpanel{margin:28px auto 0;display:grid;grid-template-columns:1fr;gap:0;max-width:560px;justify-items:center}
 .objcard,.objvid{background:transparent;border:0;border-radius:0;opacity:0;transform:translateY(10px);transition:opacity .35s var(--eo),transform .35s var(--eo)}
@@ -847,12 +855,12 @@ const renderGal=()=>{};
   const header=(r,sub)=>{card.classList.remove('show');requestAnimationFrame(()=>{card.innerHTML=`<div class="objhd"><span class="pin"></span><div><h3>${esc(r.name)}</h3>${sub?`<span class="objcity">${esc(sub)}</span>`:(r.city?`<span class="objcity">${esc(r.city)}</span>`:'')}</div></div>`;card.classList.add('show')})};
   const closeVid=()=>{const v=vid.querySelector('video');vid.classList.remove('show');svg.querySelectorAll('.pt.on').forEach(n=>n.classList.remove('on'));clearTimeout(vt);vt=setTimeout(()=>{if(v)v.pause();vid.innerHTML=''},650)};
   const select=id=>{
-    const r=byId(id);if(!r)return;
+    const r=byId(id);if(!r)return;setOpen(null);
     svg.querySelectorAll('.reg').forEach(n=>n.classList.toggle('on',n.dataset.id===id));
     closeVid();header(r);
   };
   const showPt=pt=>{
-    const r=byId(pt.rid);clearTimeout(vt);
+    const r=byId(pt.rid);clearTimeout(vt);setOpen(pt.parent||(PT.some(q=>q.parent===pt.id)?pt.id:null));
     svg.querySelectorAll('.reg').forEach(n=>n.classList.toggle('on',n.dataset.id===pt.rid));
     svg.querySelectorAll('.pt').forEach(n=>n.classList.toggle('on',n.dataset.id===pt.id));
     header(r,pt.name+' · '+pt.work);
@@ -863,16 +871,24 @@ const renderGal=()=>{};
     v.muted=true;
     requestAnimationFrame(()=>requestAnimationFrame(()=>{vid.classList.add('show');const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{})}));
   };
+  const lg=document.createElementNS(NS,'g');lg.setAttribute('class','lks');svg.appendChild(lg);
   const pg=document.createElementNS(NS,'g');pg.setAttribute('class','pts');
-  (OBJ.points||[]).forEach((pt,i)=>{
-    const g=document.createElementNS(NS,'g');g.setAttribute('class','pt');g.dataset.id=pt.id;g.style.setProperty('--i',i);
-    g.setAttribute('transform',`translate(${pt.x} ${pt.y})`);g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',pt.name+' — '+pt.work);
-    g.innerHTML=`<circle class="hit" r="16"/><circle class="ring" r="7"/><circle class="ring r2" r="7"/><circle class="core" r="6.5"/><g class="tip"><rect x="-70" y="-44" width="140" height="26" rx="13"/><text y="-27" text-anchor="middle">${esc(pt.name)}</text></g>`;
+  const PT=OBJ.points||[],PBY=id=>PT.find(q=>q.id===id);
+  let kid=0;
+  PT.forEach((pt,i)=>{
+    const par=pt.parent&&PBY(pt.parent);
+    const g=document.createElementNS(NS,'g');g.setAttribute('class','pt'+(par?' sub':''));g.dataset.id=pt.id;g.style.setProperty('--i',i);
+    g.setAttribute('transform',`translate(${pt.x} ${pt.y})`);g.setAttribute('role','button');g.setAttribute('tabindex',par?'-1':'0');g.setAttribute('aria-label',pt.name+' — '+pt.work);
+    if(par){g.dataset.par=par.id;g.style.setProperty('--fx',(par.x-pt.x)+'px');g.style.setProperty('--fy',(par.y-pt.y)+'px');g.style.setProperty('--j',kid++);
+      const l=document.createElementNS(NS,'line');l.setAttribute('class','lk');l.dataset.par=par.id;l.setAttribute('x1',par.x);l.setAttribute('y1',par.y);l.setAttribute('x2',pt.x);l.setAttribute('y2',pt.y);l.setAttribute('pathLength','1');l.style.setProperty('--j',kid-1);lg.appendChild(l)}
+    const w=Math.max(96,pt.name.length*8.6+30);
+    g.innerHTML=`<g class="pi"><circle class="hit" r="16"/><circle class="ring" r="7"/><circle class="ring r2" r="7"/><circle class="core" r="6.5"/><g class="tip"><rect x="${-w/2}" y="-44" width="${w}" height="26" rx="13"/><text y="-27" text-anchor="middle">${esc(pt.name)}</text></g></g>`;
     g.addEventListener('click',e=>{e.stopPropagation();showPt(pt)});
     g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showPt(pt)}});
     pg.appendChild(g);
   });
   svg.appendChild(pg);
+  const setOpen=fam=>svg.querySelectorAll('.pt.sub,.lk').forEach(n=>{const on=n.dataset.par===fam;n.classList.toggle('open',on);if(n.classList.contains('pt'))n.setAttribute('tabindex',on?'0':'-1')});
   svg.addEventListener('click',e=>{const p=e.target.closest('.reg');if(p)select(p.dataset.id)});
   svg.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('reg')){e.preventDefault();select(e.target.dataset.id)}});
 })();
