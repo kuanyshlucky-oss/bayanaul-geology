@@ -70,6 +70,17 @@
  },
  "points": [
   {
+   "id": "k0",
+   "name": "Караганда",
+   "region": "Карагандинская область",
+   "work": "Бурение скважин",
+   "rid": "KZ-35",
+   "x": 651.5,
+   "y": 233.1,
+   "video": "media/objects/example.mp4",
+   "poster": "media/objects/example-poster.jpg"
+  },
+  {
    "id": "k1",
    "name": "Темиртау",
    "region": "Карагандинская область",
