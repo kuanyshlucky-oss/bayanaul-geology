@@ -840,9 +840,7 @@ const renderGal=()=>{};
     const o=(OBJ.regions&&OBJ.regions[id])||{};const works=o.works||[];
     card.classList.remove('show');vid.classList.remove('show');
     requestAnimationFrame(()=>{
-      card.innerHTML=`<div class="objhd"><span class="pin"></span><div><h3>${esc(r.name)}</h3>${r.city?`<span class="objcity">${esc(r.city)}</span>`:''}</div></div>`+
-        (works.length?`<ul class="objlist">${works.map(w=>`<li>${esc(w.t)}</li>`).join('')}</ul>`
-          :'');
+      card.innerHTML=`<div class="objhd"><span class="pin"></span><div><h3>${esc(r.name)}</h3>${r.city?`<span class="objcity">${esc(r.city)}</span>`:''}</div></div>`;
       const src=o.video||OBJ.video,pos=o.poster||OBJ.poster;
       vid.innerHTML=src?`<div class="objvcap">Пример работ с объекта</div><video src="${esc(src)}${works.length?'':''}" poster="${esc(pos||'')}" controls playsinline preload="none"></video>`:'';
       card.classList.add('show');vid.classList.add('show');
