@@ -880,8 +880,9 @@ const renderGal=()=>{};
   const focusReg=id=>{
     const el=svg.querySelector(`.reg[data-id="${id}"]`);if(!el)return;
     const b=el.getBBox(),R=MAP.W/MAP.H;
-    let z=Math.min(MAP.W/(b.width*1.35),MAP.H/(b.height*1.35),3.4);z=Math.max(z,1.15);
-    const w=MAP.W/z,h=MAP.H/z,cx=b.x+b.width/2,cy=b.y+b.height/2;
+    const NOZ=id==='KZ-35';
+    let z=NOZ?1:Math.max(Math.min(MAP.W/(b.width*1.35),MAP.H/(b.height*1.35),3.4),1.15);
+    const w=MAP.W/z,h=MAP.H/z,cx=NOZ?MAP.W/2:b.x+b.width/2,cy=NOZ?MAP.H/2:b.y+b.height/2;
     svg.classList.add('zoomed');svg.style.setProperty('--z',z.toFixed(3));svg.style.setProperty('--s',(1/z).toFixed(3));
     flyTo([cx-w/2,cy-h/2,w,h]);
     svg.querySelectorAll('.pt').forEach(n=>{const q=PBY(n.dataset.id);n.classList.toggle('out',q.rid!==id)});
