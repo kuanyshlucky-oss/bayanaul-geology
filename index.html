@@ -147,6 +147,11 @@ nav a.on{color:var(--red);background:#fdecec}
 .eq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:40px}
 .eqc{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
 .eqp{aspect-ratio:4/3;background:var(--bg2);position:relative;overflow:hidden;cursor:zoom-in}
+.eqcount{position:absolute;right:10px;bottom:10px;background:rgb(0 0 0/.62);color:#fff;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;backdrop-filter:blur(3px)}
+.eqthumbs{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+.eqth{padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;width:58px;height:46px;cursor:zoom-in;background:#fff;flex:0 0 auto}
+.eqth img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s var(--eo)}
+@media(hover:hover) and (pointer:fine){.eqth:hover img{transform:scale(1.08)}.eqth:hover{border-color:var(--red)}}
 .eqp img{width:100%;height:100%;object-fit:cover;display:block}
 .eqb{padding:22px;display:flex;flex-direction:column;gap:10px;flex:1}
 .eqb h3{font-size:21px}
@@ -807,8 +812,8 @@ const renderPartners=ps=>{const one=ps.map(p=>{const inner=p.logo?`<img src="${e
   const t=document.getElementById('mtrack');t.innerHTML=one+one.replace(/<(a|div) class="plogo"/g,'<$1 aria-hidden="true" tabindex="-1" class="plogo"');
   t.style.setProperty('--mdur',Math.max(20,ps.length*6)+'s');document.getElementById('partners').hidden=!ps.length};
 let EQ=[];
-const renderEq=e=>{EQ=e;document.getElementById('eql').innerHTML=e.map((x,i)=>`<article class="eqc"><div class="eqp" data-e="${i}">${x.photo?`<img src="${esc(x.photo)}" alt="${esc(x.name)}" loading="lazy">`:''}${x.example?'<span class="eqbadge">Пример</span>':''}</div><div class="eqb"><h3>${esc(x.name)}</h3>${x.text?`<p>${esc(x.text)}</p>`:''}${(x.specs||[]).length?`<table class="eqt"><tbody>${x.specs.map(r=>`<tr><td>${esc(r.label)}</td><td>${esc(r.value)}</td></tr>`).join('')}</tbody></table>`:''}<a class="btn o" href="#request">Заказать выезд</a></div></article>`).join('')};
-document.getElementById('eql').addEventListener('click',e=>{const p=e.target.closest('[data-e]');if(!p)return;const x=EQ[+p.dataset.e];if(x&&x.photo)openImg(x.photo,x.name)});
+const renderEq=e=>{EQ=e;document.getElementById('eql').innerHTML=e.map((x,i)=>{const ph=(x.photos&&x.photos.length)?x.photos:(x.photo?[x.photo]:[]);const main=ph[0]||'';const thumbs=ph.length>1?`<div class="eqthumbs">${ph.map(u=>`<button class="eqth" data-eimg="${esc(u)}" aria-label="Открыть фото: ${esc(x.name)}"><img src="${esc(u)}" alt="${esc(x.name)}" loading="lazy"></button>`).join('')}</div>`:'';return `<article class="eqc"><div class="eqp" data-eimg="${esc(main)}">${main?`<img src="${esc(main)}" alt="${esc(x.name)}" loading="lazy">`:''}${x.example?'<span class="eqbadge">Пример</span>':''}${ph.length>1?`<span class="eqcount">${ph.length} фото</span>`:''}</div><div class="eqb"><h3>${esc(x.name)}</h3>${thumbs}${x.text?`<p>${esc(x.text)}</p>`:''}${(x.specs||[]).length?`<table class="eqt"><tbody>${x.specs.map(r=>`<tr><td>${esc(r.label)}</td><td>${esc(r.value)}</td></tr>`).join('')}</tbody></table>`:''}<a class="btn o" href="#request">Заказать выезд</a></div></article>`}).join('')};
+document.getElementById('eql').addEventListener('click',e=>{const t=e.target.closest('[data-eimg]');if(!t)return;const src=t.dataset.eimg;if(src)openImg(src,'Bayanaul Geology')});
 const PERSON='<svg viewBox="0 0 100 100"><circle cx="50" cy="34" r="20"/><path d="M8 100c2-24 20-38 42-38s40 14 42 38z"/></svg>';
 const renderTeam=t=>{document.getElementById('teaml').innerHTML=t.map(p=>`<article class="tm"><div class="tph">${p.photo?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy">`:PERSON}</div><div class="tb"><h3>${esc(p.name)}</h3><div class="trole">${esc(p.role)}</div>${p.text?`<p>${esc(p.text)}</p>`:''}</div></article>`).join('')};
 let AW=[];
