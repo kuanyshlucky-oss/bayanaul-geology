@@ -901,12 +901,12 @@ const renderGal=()=>{};
   const header=(r,sub)=>{card.classList.remove('show');requestAnimationFrame(()=>{card.innerHTML=`<div class="objhd"><span class="pin"></span><div><h3>${esc(r.name)}</h3>${sub?`<span class="objcity">${esc(sub)}</span>`:(r.city?`<span class="objcity">${esc(r.city)}</span>`:'')}</div></div>`;card.classList.add('show')})};
   const closeVid=()=>{const v=vid.querySelector('video');vid.classList.remove('show');svg.querySelectorAll('.pt.on').forEach(n=>n.classList.remove('on'));clearTimeout(vt);vt=setTimeout(()=>{if(v)v.pause();vid.innerHTML=''},650)};
   const select=id=>{
-    const r=byId(id);if(!r)return;setOpen(null);
+    const r=byId(id);if(!r)return;setOpen(id==='KZ-35'?'k0':null);
     svg.querySelectorAll('.reg').forEach(n=>n.classList.toggle('on',n.dataset.id===id));
     closeVid();header(r);focusReg(id);
   };
   const showPt=pt=>{
-    const r=byId(pt.rid);clearTimeout(vt);setOpen(pt.parent||(PT.some(q=>q.parent===pt.id)?pt.id:null));
+    const r=byId(pt.rid);clearTimeout(vt);setOpen(pt.parent||null);
     svg.querySelectorAll('.reg').forEach(n=>n.classList.toggle('on',n.dataset.id===pt.rid));
     svg.querySelectorAll('.pt').forEach(n=>n.classList.toggle('on',n.dataset.id===pt.id));
     header(r,pt.name+' · '+pt.work);focusReg(pt.rid);
