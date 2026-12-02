@@ -287,7 +287,7 @@ nav a.on{color:var(--red);background:#fdecec}
 @media(max-width:420px){.awards{grid-template-columns:minmax(0,1fr)}}
 .lictitle{margin:56px 0 6px;font-size:clamp(22px,2.4vw,30px)}
 .licsub{color:var(--mute);max-width:62ch;margin:0 0 24px}
-.licpdf{display:flex;align-items:center;gap:18px;max-width:520px;margin-top:18px;padding:18px 22px;background:#fff;border:1px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;transition:border-color .2s,box-shadow .2s,transform .2s}
+.licpdf{width:100%;font:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;gap:18px;max-width:520px;margin-top:18px;padding:18px 22px;background:#fff;border:1px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;transition:border-color .2s,box-shadow .2s,transform .2s}
 .licpdf:hover{border-color:var(--red);box-shadow:0 10px 26px rgb(20 25 30/.1);transform:translateY(-2px)}
 .licpdf .lpi{flex:none;width:52px;height:52px;border-radius:10px;background:#fdecec;color:var(--red);display:grid;place-items:center}.licpdf .lpi svg{width:26px;height:26px}
 .licpdf .lpt{flex:1;display:flex;flex-direction:column;gap:3px}.licpdf b{font-size:17px}.licpdf small{color:var(--mute);font-size:14px}
@@ -482,7 +482,10 @@ input,select,textarea{min-height:56px;font-size:17px;border-width:1.5px;border-c
 /* телефон: без серой вспышки и задержки нажатия, без выделения текста кнопок */
 html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 a,button,[role=button],summary,label{touch-action:manipulation}
-@media print{.licgrid,#lb{display:none!important}}
+.lb.nodl.open::after{content:"";position:absolute;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='220'%3E%3Ctext x='180' y='116' text-anchor='middle' transform='rotate(-28 180 110)' font-family='Arial' font-weight='700' font-size='22' fill='%23fff' fill-opacity='.17'%3EBAYANAUL GEOLOGY%3C/text%3E%3C/svg%3E");z-index:1}
+.lb .lbx,.lb .lbnav,.lb .lbthumbs{z-index:2}
+.licpdf{-webkit-user-select:none;user-select:none}
+@media print{.licpdf,#lb{display:none!important}}
 .licgrid,.licgrid *{-webkit-touch-callout:none}
 .btn,button,.soc a,.mbar a,nav a{-webkit-user-select:none;user-select:none}
 .licgrid img,.lb.nodl #lbi{-webkit-user-select:none;user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none}
@@ -702,11 +705,11 @@ nav a{color:#2c3238}
     <h2>Награды и сертификаты</h2>
     <div class="awards" id="awardl"></div>
     <h3 class="lictitle">Лицензия</h3>
-    <div class="licgrid" id="licgrid">
-      <button class="licdoc" type="button" data-l="media/license/lic-1.jpg" oncontextmenu="return false"><img src="media/license/lic-1.jpg" alt="Лицензия № 24018430, страница 1" draggable="false" loading="lazy"><span>Лицензия № 24018430 · стр. 1</span></button>
-      <button class="licdoc" type="button" data-l="media/license/lic-2.jpg" oncontextmenu="return false"><img src="media/license/lic-2.jpg" alt="Лицензия № 24018430, страница 2" draggable="false" loading="lazy"><span>Лицензия № 24018430 · стр. 2</span></button>
-      <button class="licdoc" type="button" data-l="media/license/lic-3.jpg" oncontextmenu="return false"><img src="media/license/lic-3.jpg" alt="Лицензия № 24018430, страница 3" draggable="false" loading="lazy"><span>Лицензия № 24018430 · стр. 3</span></button>
-    </div>
+    <button class="licpdf" id="licopen" type="button" oncontextmenu="return false">
+      <span class="lpi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg></span>
+      <span class="lpt"><b>Лицензия № 24018430</b><small>3 страницы · открыть для просмотра</small></span>
+      <svg class="lpa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+    </button>
   </div>
 </section>
 
@@ -1074,11 +1077,12 @@ let AW=[];
 const CERT='<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M9 13.5 7.5 21l4.5-2.5 4.5 2.5L15 13.5"/></svg>';
 const renderAwards=a=>{AW=a;document.getElementById('awardl').innerHTML=a.map((x,i)=>`<button class="aw" data-a="${i}"${x.image?'':' style="cursor:default"'}><div class="aph">${x.image?`<img src="${esc(x.image)}" alt="${esc(x.title)}" loading="lazy">`:`<div class="ph">${CERT}</div>`}</div><div class="ab"><b>${esc(x.title)}</b>${x.year?`<span>${esc(x.year)}</span>`:''}</div></button>`).join('')};
 document.getElementById('awardl').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const x=AW[+b.dataset.a];if(x&&x.image)openImg(x.image,[x.title,x.year].filter(Boolean).join(', '))});
-{const lg=document.getElementById('licgrid');if(lg){lg.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)openImg(b.dataset.l,'Лицензия № 24018430 · Bayanaul Geology')});
+{const LIC=['media/license/lic-1.jpg','media/license/lic-2.jpg','media/license/lic-3.jpg'];
+ const lo=document.getElementById('licopen');if(lo)lo.addEventListener('click',()=>openSet(LIC,0,'Лицензия № 24018430 · Bayanaul Geology'));
  lb.classList.add('nodl');lbi.setAttribute('draggable','false');
  lb.addEventListener('contextmenu',e=>e.preventDefault());
- document.addEventListener('keydown',e=>{if(!lb.classList.contains('nodl')||!lb.classList.contains('open'))return;if((e.ctrlKey||e.metaKey)&&/^[spcu]$/i.test(e.key))e.preventDefault()});
- lbi.addEventListener('dragstart',e=>e.preventDefault());}}
+ document.addEventListener('keydown',e=>{if(!lb.classList.contains('open'))return;if((e.ctrlKey||e.metaKey)&&/^[spcua]$/i.test(e.key))e.preventDefault()});
+ lbi.addEventListener('dragstart',e=>e.preventDefault());}
 Promise.all([J('content/settings.json'),J('content/services.json'),J('content/gallery.json'),J('content/news.json'),J('content/team.json'),J('content/awards.json'),J('content/equipment.json'),J('content/partners.json')]).then(([st,sv,gl,nw,tm,aw,eq,pt])=>{
   if(Array.isArray(pt))renderPartners(pt);
   if(Array.isArray(eq))renderEq(eq);
