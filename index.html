@@ -12,7 +12,8 @@
 <meta name="theme-color" content="#e31e24">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400..600&family=Jost:wght@400..600&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400..600&family=Jost:wght@400..600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400..600&family=Jost:wght@400..600&display=swap"></noscript>
 <style>
 /* VOICE: солидная инженерная компания — спокойно, точно, по делу
    IDEA: корпоративный буклет изыскательской фирмы: белая бумага, строгая сетка, фото с объектов
@@ -45,11 +46,11 @@ svg.i{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-widt
 
 /* верхняя полоса и шапка */
 .topbar{background:var(--dark);color:#c9cdd1;font-size:14px}
-.topbar .wrap{display:flex;gap:8px 28px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:8px max(4vw,16px);max-width:none}
+.topbar .wrap{min-height:46px;display:flex;gap:8px 28px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:8px max(4vw,16px);max-width:none}
 .topbar a{text-decoration:none;color:#fff}.topbar span{white-space:nowrap}
 header{position:sticky;top:0;z-index:30;background:rgb(255 255 255/.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .bar{display:flex;align-items:center;gap:20px;padding:12px max(4vw,16px);max-width:1280px;margin:0 auto}
-.logo img{height:36px;display:block}
+.logo img{height:36px;width:auto;display:block}
 nav{display:flex;gap:2px;margin-left:auto}
 nav a{text-decoration:none;font-weight:500;font-size:15px;padding:10px 12px;border-radius:6px;color:var(--mute)}nav a:hover{color:var(--ink);background:var(--bg2)}
 nav a.on{color:var(--red);background:#fdecec}
@@ -400,8 +401,8 @@ footer{background:var(--dark);color:#b9bec3;padding:48px max(4vw,16px) 28px}
 footer .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:32px}
 @media(max-width:1000px){footer .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}}
 footer .lic small{display:block;color:#8d939a;font-size:13px;margin-top:6px;line-height:1.4}
-footer img{height:34px;background:#fff;padding:6px 10px;border-radius:6px}
-footer h4{color:#fff;font:700 16px "Jost",system-ui,sans-serif;margin:0 0 12px}
+footer img{height:34px;width:auto;background:#fff;padding:6px 10px;border-radius:6px}
+footer h3{color:#fff;font:700 16px "Jost",system-ui,sans-serif;margin:0 0 12px}
 footer a{color:#e6e8ea;text-decoration:none;display:block;padding:3px 0}footer a:hover{color:#fff}
 footer .copy{grid-column:1/-1;border-top:1px solid #31363b;padding-top:18px;font-size:14px}
 @media(max-width:760px){footer .wrap{grid-template-columns:minmax(0,1fr)}}
@@ -581,7 +582,7 @@ nav a{color:#2c3238}
 .hero{padding:16px max(4vw,16px) 0}
 .hero .wrap{display:block;max-width:1280px}
 .hframe{position:relative;height:calc(100svh - 154px);min-height:560px;max-height:860px;border-radius:22px;overflow:hidden;background:#2b2f33}
-.hframe>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%}
+.hframe>picture{display:contents}.hframe img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%}
 .hbox{position:absolute;left:32px;bottom:32px;max-width:600px;background:var(--dark);color:#fff;padding:48px;border-radius:18px}
 .hbox h1{color:#f2efe9;max-width:15ch}
 .hbox .lead{color:#cfcac0;max-width:42ch;margin:18px 0 0;font-size:18px}
@@ -593,7 +594,7 @@ nav a{color:#2c3238}
 @media(max-width:600px){
   .hero{padding:12px 12px 0}
   .hframe{height:calc(100svh - 76px - 96px);min-height:520px;border-radius:18px}
-  .hframe>img{object-position:62% 50%}
+  .hframe img{object-position:62% 50%}
   .hbox{left:12px;right:12px;bottom:12px;max-width:none;padding:24px;border-radius:14px}
   .hbox h1{font-size:40px}
   .hbox .lead{font-size:17px}
@@ -601,7 +602,8 @@ nav a{color:#2c3238}
   }
 @media(prefers-reduced-motion:reduce){[data-enter] .hbox,[data-enter] }
 </style>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"></noscript>
 </head>
 <body>
 
@@ -611,7 +613,7 @@ nav a{color:#2c3238}
 
 <header>
   <div class="bar">
-    <a class="logo" href="#top" aria-label="Bayanaul Geology — на главную"><img src="media/logo.png" alt="Bayanaul Geology"></a>
+    <a class="logo" href="#top" aria-label="Bayanaul Geology — на главную"><img src="media/logo.png" alt="Bayanaul Geology" width="162" height="36"></a>
     <button class="menu" id="menu" aria-label="Меню" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <nav id="nav">
       <a href="#services" data-nav="services">Услуги</a>
@@ -630,7 +632,7 @@ nav a{color:#2c3238}
 <section class="hero" data-pg="home" data-enter aria-labelledby="hero-h">
   <div class="wrap">
     <div class="hframe">
-      <img src="media/camp.jpg" alt="Полевой лагерь изыскателей в степи: палатка, машины и буровая установка на закате" fetchpriority="high">
+      <picture><source srcset="media/camp-800.webp 800w, media/camp.webp 1600w" sizes="100vw" type="image/webp"><img src="media/camp.jpg" alt="Полевой лагерь изыскателей в степи: палатка, машины и буровая установка на закате" fetchpriority="high" width="1600" height="1200" decoding="async"></picture>
       <div class="hbox">
         <h1 id="hero-h">Геология, гидрогеология и геодезия</h1>
         <p class="lead">Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
@@ -650,7 +652,7 @@ nav a{color:#2c3238}
   </div>
 </section>
 
-<section class="strip" data-pg="home" style="background-image:url(media/camp.jpg)">
+<section class="strip" data-pg="home" style="background-image:url(media/camp.webp)">
   <div class="wrap">
     <h2>Выезжаем в любую точку Казахстана</h2>
     <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur lorem ipsum dolor sit.</p>
@@ -781,19 +783,19 @@ nav a{color:#2c3238}
 <footer>
   <div class="wrap">
     <div>
-      <img src="media/logo.png" alt="Bayanaul Geology">
+      <img src="media/logo.png" alt="Bayanaul Geology" width="119" height="34" loading="lazy">
       <p style="margin:16px 0 0;max-width:36ch">Инженерная геология, гидрогеология, геодезия и разведка твёрдых полезных ископаемых в Карагандинской области и по всему Казахстану.</p>
     </div>
     <div>
-      <h4>Услуги</h4>
+      <h3>Услуги</h3>
       <a href="#services">Инженерная геология</a><a href="#services">Гидрогеология и скважины</a><a href="#services">Геодезия</a><a href="#services">Разведка ТПИ</a>
     </div>
     <div>
-      <h4>Связь</h4>
+      <h3>Связь</h3>
       <a href="tel:+77472792271"><span data-phone>+7 747 279 22 71</span></a><a href="#map" data-addr>Караганда, ул. Таттимбета, 10/2</a><a href="https://wa.me/77472792271">WhatsApp</a><div class="soc dk" data-soc style="margin-top:12px"></div>
     </div>
     <div class="lic">
-      <h4>Документы</h4>
+      <h3>Документы</h3>
       <a href="#awards">Лицензия</a>
       <small>Изыскательская деятельность, класс 1 · выдана 13.05.2024<br>ТОО «Bayanaul Geology» · БИН 230240023171</small>
     </div>
