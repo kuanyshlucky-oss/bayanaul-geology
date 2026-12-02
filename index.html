@@ -287,7 +287,7 @@ nav a.on{color:var(--red);background:#fdecec}
 @media(max-width:420px){.awards{grid-template-columns:minmax(0,1fr)}}
 .lictitle{margin:56px 0 6px;font-size:clamp(22px,2.4vw,30px)}
 .licsub{color:var(--mute);max-width:62ch;margin:0 0 24px}
-.licpdf{display:flex;align-items:center;gap:18px;max-width:520px;margin-top:18px;padding:18px 22px;background:#fff;border:1px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;transition:border-color .2s,box-shadow .2s,transform .2s}
+.licpdf{width:100%;font:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;gap:18px;max-width:520px;margin-top:18px;padding:18px 22px;background:#fff;border:1px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;transition:border-color .2s,box-shadow .2s,transform .2s}
 .licpdf:hover{border-color:var(--red);box-shadow:0 10px 26px rgb(20 25 30/.1);transform:translateY(-2px)}
 .licpdf .lpi{flex:none;width:52px;height:52px;border-radius:10px;background:#fdecec;color:var(--red);display:grid;place-items:center}.licpdf .lpi svg{width:26px;height:26px}
 .licpdf .lpt{flex:1;display:flex;flex-direction:column;gap:3px}.licpdf b{font-size:17px}.licpdf small{color:var(--mute);font-size:14px}
@@ -486,6 +486,16 @@ a,button,[role=button],summary,label{touch-action:manipulation}
 .lb .lbx,.lb .lbnav,.lb .lbthumbs{z-index:2}
 .licpdf{-webkit-user-select:none;user-select:none}
 .licdl{display:inline-block;margin-top:12px;font-size:15px;color:var(--mute);border-bottom:1px solid var(--line);transition:color .2s,border-color .2s}.licdl:hover{color:var(--red);border-color:var(--red)}
+.dv{position:fixed;inset:0;z-index:310;display:flex;flex-direction:column;background:#3a3d42;opacity:0;visibility:hidden;transition:opacity .3s var(--eo),visibility 0s .3s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dv.open{opacity:1;visibility:visible;transition:opacity .3s var(--eo)}
+.dvbar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:#2b2d31;color:#fff;box-shadow:0 2px 12px rgba(0,0,0,.3)}
+.dvt{display:flex;flex-direction:column;gap:2px}.dvt b{font-size:16px}.dvt span{font-size:13px;color:rgba(255,255,255,.65)}
+.dvx{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:16px;cursor:pointer;transition:background .2s}.dvx:hover{background:rgba(255,255,255,.24)}
+.dvs{flex:1;overflow-y:auto;padding:24px 12px 40px;display:flex;flex-direction:column;align-items:center;gap:18px;outline:none;scroll-behavior:smooth}
+.dvp{position:relative;width:min(820px,100%);background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.dvp img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none}
+.dvp::after{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='220'%3E%3Ctext x='180' y='116' text-anchor='middle' transform='rotate(-28 180 110)' font-family='Arial' font-weight='700' font-size='22' fill='%23000' fill-opacity='.10'%3EBAYANAUL GEOLOGY%3C/text%3E%3C/svg%3E");pointer-events:none}
+@media print{.dv{display:none!important}}
 @media print{.licpdf,#lb{display:none!important}}
 .licgrid,.licgrid *{-webkit-touch-callout:none}
 .btn,button,.soc a,.mbar a,nav a{-webkit-user-select:none;user-select:none}
@@ -663,6 +673,10 @@ nav a{color:#2c3238}
   </div>
 </section>
 <div class="nm" id="nm" role="dialog" aria-modal="true" aria-labelledby="nmt"><div class="nmb"><button class="nmx" id="nmx" aria-label="Закрыть">✕</button><div id="nmi"></div><div class="nmc"><div class="nmeta" id="nmm"></div><h3 id="nmt"></h3><p class="txt" id="nmtx"></p><div id="nml"></div></div></div></div>
+<div class="dv" id="dv" role="dialog" aria-modal="true" aria-label="Лицензия № 24018430" aria-hidden="true">
+  <div class="dvbar"><div class="dvt"><b>Лицензия № 24018430</b><span id="dvc">Страница 1 из 3</span></div><button class="dvx" id="dvx" type="button" aria-label="Закрыть">✕</button></div>
+  <div class="dvs" id="dvs" tabindex="0"></div>
+</div>
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Фото"><button class="lbx" id="lbx" aria-label="Закрыть">✕</button><button class="lbnav lbprev" id="lbprev" aria-label="Предыдущее фото">‹</button><img id="lbi" alt=""><button class="lbnav lbnext" id="lbnext" aria-label="Следующее фото">›</button><p id="lbc"></p><div class="lbthumbs" id="lbthumbs"></div></div>
 
 <section class="band" id="process" data-pg="services">
@@ -706,11 +720,11 @@ nav a{color:#2c3238}
     <h2>Награды и сертификаты</h2>
     <div class="awards" id="awardl"></div>
     <h3 class="lictitle">Лицензия</h3>
-    <a class="licpdf" id="licopen" href="media/license/license-24018430.pdf" target="_blank" rel="noopener">
+    <button class="licpdf" id="licopen" type="button" oncontextmenu="return false">
       <span class="lpi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg></span>
-      <span class="lpt"><b>Лицензия № 24018430</b><small>PDF · 3 страницы · открыть</small></span>
+      <span class="lpt"><b>Лицензия № 24018430</b><small>3 страницы · открыть документ</small></span>
       <svg class="lpa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
-    </a>
+    </button>
   </div>
 </section>
 
@@ -1079,7 +1093,14 @@ const CERT='<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M9 1
 const renderAwards=a=>{AW=a;document.getElementById('awardl').innerHTML=a.map((x,i)=>`<button class="aw" data-a="${i}"${x.image?'':' style="cursor:default"'}><div class="aph">${x.image?`<img src="${esc(x.image)}" alt="${esc(x.title)}" loading="lazy">`:`<div class="ph">${CERT}</div>`}</div><div class="ab"><b>${esc(x.title)}</b>${x.year?`<span>${esc(x.year)}</span>`:''}</div></button>`).join('')};
 document.getElementById('awardl').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const x=AW[+b.dataset.a];if(x&&x.image)openImg(x.image,[x.title,x.year].filter(Boolean).join(', '))});
 {const LIC=['media/license/lic-1.jpg','media/license/lic-2.jpg','media/license/lic-3.jpg'];
- 
+ const dv=document.getElementById('dv');document.body.appendChild(dv);const dvs=document.getElementById('dvs'),dvc=document.getElementById('dvc');let dvLast=null;
+ const dvOpen=()=>{dvLast=document.activeElement;dvs.innerHTML=LIC.map((u,k)=>`<div class="dvp"><img src="${u}" alt="Лицензия, страница ${k+1}" draggable="false"></div>`).join('');dvs.scrollTop=0;dvc.textContent='Страница 1 из '+LIC.length;dv.classList.add('open');dv.setAttribute('aria-hidden','false');document.documentElement.style.overflow='hidden';dvs.focus({preventScroll:true})};
+ const dvClose=()=>{if(!dv.classList.contains('open'))return;dv.classList.remove('open');dv.setAttribute('aria-hidden','true');document.documentElement.style.overflow='';setTimeout(()=>{if(!dv.classList.contains('open'))dvs.innerHTML=''},350);if(dvLast&&dvLast.focus)dvLast.focus({preventScroll:true})};
+ const lo=document.getElementById('licopen');if(lo)lo.addEventListener('click',dvOpen);
+ document.getElementById('dvx').addEventListener('click',dvClose);
+ dvs.addEventListener('scroll',()=>{const h=dvs.querySelectorAll('.dvp');let cur=1;const mid=dvs.getBoundingClientRect().top+dvs.clientHeight*.4;h.forEach((n,k)=>{if(n.getBoundingClientRect().top<=mid)cur=k+1});dvc.textContent='Страница '+cur+' из '+h.length},{passive:true});
+ dv.addEventListener('contextmenu',e=>e.preventDefault());dv.addEventListener('dragstart',e=>e.preventDefault());dv.addEventListener('copy',e=>e.preventDefault());dv.addEventListener('cut',e=>e.preventDefault());
+ document.addEventListener('keydown',e=>{if(!dv.classList.contains('open'))return;if(e.key==='Escape'){e.stopImmediatePropagation();dvClose();return}if((e.ctrlKey||e.metaKey)&&/^[spcuax]$/i.test(e.key))e.preventDefault()},true);
  lb.classList.add('nodl');lbi.setAttribute('draggable','false');
  lb.addEventListener('contextmenu',e=>e.preventDefault());
  document.addEventListener('keydown',e=>{if(!lb.classList.contains('open'))return;if((e.ctrlKey||e.metaKey)&&/^[spcua]$/i.test(e.key))e.preventDefault()});
