@@ -482,6 +482,8 @@ input,select,textarea{min-height:56px;font-size:17px;border-width:1.5px;border-c
 /* телефон: без серой вспышки и задержки нажатия, без выделения текста кнопок */
 html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 a,button,[role=button],summary,label{touch-action:manipulation}
+@media print{.licgrid,#lb{display:none!important}}
+.licgrid,.licgrid *{-webkit-touch-callout:none}
 .btn,button,.soc a,.mbar a,nav a{-webkit-user-select:none;user-select:none}
 .licgrid img,.lb.nodl #lbi{-webkit-user-select:none;user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none}
 /* отклик на нажатие */
@@ -700,11 +702,11 @@ nav a{color:#2c3238}
     <h2>Награды и сертификаты</h2>
     <div class="awards" id="awardl"></div>
     <h3 class="lictitle">Лицензия</h3>
-    <a class="licpdf" href="media/license/license-24018430.pdf" target="_blank" rel="noopener">
-      <span class="lpi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></span>
-      <span class="lpt"><b>Лицензия № 24018430</b><small>PDF · 3 страницы · открыть</small></span>
-      <svg class="lpa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
-    </a>
+    <div class="licgrid" id="licgrid">
+      <button class="licdoc" type="button" data-l="media/license/lic-1.jpg" oncontextmenu="return false"><img src="media/license/lic-1.jpg" alt="Лицензия № 24018430, страница 1" draggable="false" loading="lazy"><span>Лицензия № 24018430 · стр. 1</span></button>
+      <button class="licdoc" type="button" data-l="media/license/lic-2.jpg" oncontextmenu="return false"><img src="media/license/lic-2.jpg" alt="Лицензия № 24018430, страница 2" draggable="false" loading="lazy"><span>Лицензия № 24018430 · стр. 2</span></button>
+      <button class="licdoc" type="button" data-l="media/license/lic-3.jpg" oncontextmenu="return false"><img src="media/license/lic-3.jpg" alt="Лицензия № 24018430, страница 3" draggable="false" loading="lazy"><span>Лицензия № 24018430 · стр. 3</span></button>
+    </div>
   </div>
 </section>
 
@@ -774,7 +776,7 @@ nav a{color:#2c3238}
     </div>
     <div class="lic">
       <h4>Документы</h4>
-      <a href="media/license/license-24018430.pdf" target="_blank" rel="noopener">Лицензия</a>
+      <a href="#awards">Лицензия</a>
       <small>Изыскательская деятельность, класс 1 · выдана 13.05.2024<br>ТОО «Bayanaul Geology» · БИН 230240023171</small>
     </div>
     <div class="mapw" id="map">
@@ -1075,6 +1077,7 @@ document.getElementById('awardl').addEventListener('click',e=>{const b=e.target.
 {const lg=document.getElementById('licgrid');if(lg){lg.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)openImg(b.dataset.l,'Лицензия № 24018430 · Bayanaul Geology')});
  lb.classList.add('nodl');lbi.setAttribute('draggable','false');
  lb.addEventListener('contextmenu',e=>e.preventDefault());
+ document.addEventListener('keydown',e=>{if(!lb.classList.contains('nodl')||!lb.classList.contains('open'))return;if((e.ctrlKey||e.metaKey)&&/^[spcu]$/i.test(e.key))e.preventDefault()});
  lbi.addEventListener('dragstart',e=>e.preventDefault());}}
 Promise.all([J('content/settings.json'),J('content/services.json'),J('content/gallery.json'),J('content/news.json'),J('content/team.json'),J('content/awards.json'),J('content/equipment.json'),J('content/partners.json')]).then(([st,sv,gl,nw,tm,aw,eq,pt])=>{
   if(Array.isArray(pt))renderPartners(pt);
