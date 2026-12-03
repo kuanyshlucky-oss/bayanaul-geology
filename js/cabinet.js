@@ -11,6 +11,7 @@ const ru=m=>{m=String(m||'');
   if(/Invalid login/i.test(m))return 'Неверный email или пароль.';
   if(/already registered|already been registered/i.test(m))return 'Этот email уже зарегистрирован — войдите.';
   if(/Password should be/i.test(m))return 'Пароль слишком простой: минимум 6 символов.';
+  if(/session missing|session_not_found|JWT expired|invalid.*(token|jwt)/i.test(m))return 'Сессия не найдена: ссылка из письма уже использована или устарела. Нажмите «Забыли пароль?» на странице входа, чтобы получить новую ссылку, или войдите по паролю.';
   if(/Email not confirmed/i.test(m))return 'Подтвердите email по ссылке из письма и войдите снова.';
   if(/rate limit/i.test(m))return 'Слишком много попыток. Подождите минуту.';
   if(/valid email|invalid.*email/i.test(m))return 'Проверьте адрес email.';
@@ -36,7 +37,7 @@ const live={
   async user(){const c=await loadSb();const {data}=await c.auth.getSession();return data.session?data.session.user:null},
   async signIn(email,pass){const c=await loadSb();const {data,error}=await c.auth.signInWithPassword({email,password:pass});if(error)throw error;return data.user},
   async signOut(){const c=await loadSb();await c.auth.signOut()},
-  async setPassword(p){const c=await loadSb();const {error}=await c.auth.updateUser({password:p,data:{must_change_password:false}});if(error)throw error},
+  async setPassword(p){const c=await loadSb();const s=await c.auth.getSession();if(!s.data.session)throw new Error('Auth session missing!');const {error}=await c.auth.updateUser({password:p,data:{must_change_password:false}});if(error)throw error},
   async reset(email){const c=await loadSb();const {error}=await c.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+'#cabinet'});if(error)throw error},
   async role(u){const c=await loadSb();const {data}=await c.from('profiles').select('role,active').eq('id',u.id).maybeSingle();return data&&data.active?data.role:null},
   async profile(u){const c=await loadSb();const {data}=await c.from('profiles').select('full_name,phone').eq('id',u.id).maybeSingle();return data||{full_name:'',phone:''}},
@@ -201,8 +202,14 @@ let started=false;
 async function init(){
   if(started)return;started=true;
   root.innerHTML='<p class="demo">Загрузка…</p>';
+  const bad=/error_code=|error=access_denied/.test(location.hash); /* Supabase вернул ошибку ссылки */
   try{user=await api.user()}catch(x){root.innerHTML=`<p class="err">${esc(ru(x.message))}</p>`;started=false;return}
-  user?await afterLogin():shellAuth();
+  /* вход по ссылке из письма: сессия появляется не мгновенно */
+  for(let i=0;LINK&&!user&&i<20;i++){await new Promise(r=>setTimeout(r,150));try{user=await api.user()}catch(e){}}
+  if(LINK&&!user){LINK=false;shellAuth();note($('c-err'),ru('Auth session missing'));return}
+  if(user)return afterLogin();
+  shellAuth();
+  if(bad)note($('c-err'),'Ссылка из письма недействительна или уже использована. Нажмите «Забыли пароль?», чтобы получить новую.');
 }
 const hid=()=>location.hash.slice(1);
 addEventListener('hashchange',()=>{const t=GO[hid()];if(t){WK=t;if(goTab)goTab(t);init()}else if(hid()==='cabinet')init()});
