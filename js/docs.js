@@ -387,6 +387,104 @@ async function fillHist(root){
    '<div class="row-act" style="margin-top:10px"><button class="btn o sm" type="button" data-act="hclose">Закрыть</button></div>';
   const cb=box.querySelector('[data-hall]');cb.onchange=()=>{S.histAll=cb.checked;fillHist(root)};
 }
+/* ============ Просмотр .xlsx «как в Excel»: стили читает ExcelJS, форматированный текст даёт SheetJS ============ */
+const THEME=['FFFFFF','000000','E7E6E6','44546A','4472C4','ED7D31','A5A5A5','FFC000','5B9BD5','70AD47'];
+const XIDX={8:'000000',9:'FFFFFF',10:'FF0000',11:'00FF00',12:'0000FF',13:'FFFF00',14:'FF00FF',15:'00FFFF'};
+function tint(hex,t){
+  if(!t)return hex;let r=parseInt(hex.slice(0,2),16)/255,g=parseInt(hex.slice(2,4),16)/255,b=parseInt(hex.slice(4,6),16)/255;
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,sa=0,l=(mx+mn)/2;
+  if(mx!==mn){const d=mx-mn;sa=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h/=6}
+  l=t<0?l*(1+t):l*(1-t)+t;
+  const f=(p,q,x)=>{if(x<0)x+=1;if(x>1)x-=1;return x<1/6?p+(q-p)*6*x:x<1/2?q:x<2/3?p+(q-p)*(2/3-x)*6:p};
+  let R,G,B;if(!sa){R=G=B=l}else{const q=l<.5?l*(1+sa):l+sa-l*sa,p2=2*l-q;R=f(p2,q,h+1/3);G=f(p2,q,h);B=f(p2,q,h-1/3)}
+  return [R,G,B].map(x=>Math.round(Math.max(0,Math.min(1,x))*255).toString(16).padStart(2,'0')).join('');
+}
+function xcol(c){if(!c)return null;
+  if(c.argb){const a=String(c.argb);return '#'+(a.length===8?a.slice(2):a)}
+  if(c.theme!=null&&THEME[c.theme])return '#'+tint(THEME[c.theme],c.tint);
+  if(c.indexed!=null&&XIDX[c.indexed])return '#'+XIDX[c.indexed];
+  return null}
+const BST={thin:'1px solid',hair:'1px solid',medium:'2px solid',thick:'3px solid',dashed:'1px dashed',mediumDashed:'2px dashed',dotted:'1px dotted',double:'3px double',dashDot:'1px dashed',slantDashDot:'1px dashed',mediumDashDot:'2px dashed',dashDotDot:'1px dotted',mediumDashDotDot:'2px dotted'};
+const bcss=(b)=>b&&b.style&&BST[b.style]?BST[b.style]+' '+(xcol(b.color)||'#000'):null;
+const colL=n=>{let s='';for(n++;n>0;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s};
+const FONTS={Calibri:'Calibri,Carlito,"Segoe UI",Arial,sans-serif',Arial:'Arial,Helvetica,sans-serif','Times New Roman':'"Times New Roman",Times,serif','Courier New':'"Courier New",monospace',Cambria:'Cambria,Georgia,serif',Verdana:'Verdana,sans-serif',Tahoma:'Tahoma,sans-serif'};
+function showExcelX(box,wbS,wbE,tg){
+  const X=window.XLSX,names=wbS.SheetNames;let cur=names.includes(tg.sheet)?tg.sheet:names[0],sel=null;
+  const draw=()=>{
+    const ws=wbS.Sheets[cur],we=wbE.getWorksheet(cur),dest=box.querySelector('.dxb');
+    if(!ws||!ws['!ref']||!we){dest.innerHTML='<p class="empty">Лист пустой.</p>';return}
+    const rg=X.utils.decode_range(ws['!ref']),r1=Math.min(rg.e.r,MAXR-1),c1=Math.min(rg.e.c,MAXC-1);
+    const grid=!(we.views&&we.views[0]&&we.views[0].showGridLines===false);
+    const dcw=(we.properties&&we.properties.defaultColWidth)||8.43,drh=(we.properties&&we.properties.defaultRowHeight)||15;
+    /* объединённые ячейки */
+    const skip=new Set(),span={};
+    ((we.model&&we.model.merges)||[]).forEach(m=>{const q=X.utils.decode_range(m);
+      for(let i=q.s.r;i<=q.e.r;i++)for(let j=q.s.c;j<=q.e.c;j++)skip.add(i+','+j);skip.delete(q.s.r+','+q.s.c);span[q.s.r+','+q.s.c]=q});
+    const cw=[],hid=[];for(let j=0;j<=c1;j++){const c=we.getColumn(j+1);hid[j]=!!c.hidden;cw[j]=hid[j]?0:Math.max(14,Math.round(((c.width||dcw))*7+5))}
+    const tw=46+cw.reduce((a,b)=>a+b,0);
+    const g=grid?'#d4d4d4':'transparent';
+    let h=`<table class="dxe" style="width:${tw}px"><colgroup><col style="width:46px">${cw.map((w,j)=>hid[j]?'':`<col style="width:${w}px">`).join('')}</colgroup><thead><tr><th class="cn"></th>${cw.map((w,j)=>hid[j]?'':`<th class="ch">${colL(j)}</th>`).join('')}</tr></thead><tbody>`;
+    for(let i=0;i<=r1;i++){
+      const row=we.getRow(i+1);if(row.hidden)continue;
+      const ht=Math.round((row.height||drh)*4/3);
+      h+=`<tr style="height:${ht}px"><th class="rh">${i+1}</th>`;
+      for(let j=0;j<=c1;j++){
+        if(hid[j]||skip.has(i+','+j))continue;
+        const a=X.utils.encode_cell({r:i,c:j}),sc=ws[a],ce=row.getCell(j+1),sp=span[i+','+j];
+        const t=sc?String(sc.w??sc.v??''):'';
+        let st='',cls=[];
+        const fl=ce.fill;let bg=null;
+        if(fl&&fl.type==='pattern'&&fl.pattern==='solid')bg=xcol(fl.fgColor);else if(fl&&fl.type==='gradient'&&fl.stops&&fl.stops[0])bg=xcol(fl.stops[0].color);
+        if(bg)st+=`background:${bg};`;
+        const f=ce.font||{};
+        if(f.bold)st+='font-weight:700;';if(f.italic)st+='font-style:italic;';
+        const dec=[f.underline?'underline':'',f.strike?'line-through':''].filter(Boolean).join(' ');if(dec)st+=`text-decoration:${dec};`;
+        const fc=xcol(f.color);if(fc&&fc.toLowerCase()!=='#000000')st+=`color:${fc};`;
+        if(f.size&&f.size!==11)st+=`font-size:${(f.size*1.25).toFixed(1)}px;`;
+        if(f.name&&f.name!=='Calibri')st+=`font-family:${FONTS[f.name]||'"'+String(f.name).replace(/["<>]/g,'')+'",Calibri,Arial,sans-serif'};`;
+        const al=ce.alignment||{};
+        let ha=al.horizontal;if(!ha||ha==='general')ha=sc&&(sc.t==='n'||sc.t==='d')?'right':sc&&(sc.t==='b'||sc.t==='e')?'center':'left';
+        if(ha==='centerContinuous')ha='center';if(ha==='fill'||ha==='distributed')ha='left';
+        st+=`text-align:${ha};`;
+        if(al.vertical)st+=`vertical-align:${al.vertical==='middle'?'middle':al.vertical==='top'?'top':'bottom'};`;
+        if(al.indent&&ha==='left')st+=`padding-left:${6+al.indent*9}px;`;
+        const wrap=!!al.wrapText;if(wrap)st+='white-space:pre-wrap;';
+        /* рамки: у объединённой области берём края с её угловых ячеек */
+        let b=ce.border||{};
+        if(sp){const tr=we.getRow(sp.s.r+1).getCell(sp.e.c+1).border||{},bl=we.getRow(sp.e.r+1).getCell(sp.s.c+1).border||{};b={top:b.top,left:b.left,right:tr.right,bottom:bl.bottom}}
+        const d=bg?bg:g;
+        const sd=(k,v)=>`border-${k}:${bcss(v)||('1px solid '+d)};`;
+        st+=sd('top',b.top)+sd('right',b.right)+sd('bottom',b.bottom)+sd('left',b.left);
+        const nx=ws[X.utils.encode_cell({r:i,c:j+1})];
+        if(t&&!wrap&&!(sp&&sp.e.c>sp.s.c)&&ha==='left'&&(!nx||nx.v===undefined||nx.v==='')&&!/\n/.test(t))cls.push('fl');
+        if(cur===tg.sheet&&a===tg.cell)cls.push('hit');
+        if(sel&&sel.s===cur&&sel.a===a)cls.push('sel');
+        h+=`<td data-a="${a}" style="${st}"${cls.length?` class="${cls.join(' ')}"`:''}${sp&&sp.e.r>sp.s.r?` rowspan="${sp.e.r-sp.s.r+1}"`:''}${sp&&sp.e.c>sp.s.c?` colspan="${sp.e.c-sp.s.c+1}"`:''}>${esc(t)}</td>`;
+      }
+      h+='</tr>';
+    }
+    h+='</tbody></table>'+(rg.e.r>r1||rg.e.c>c1?'<p class="demo">Показана часть листа. Полный файл можно скачать.</p>':'');
+    dest.innerHTML=h;
+    const hit=dest.querySelector('.hit');if(hit){hit.scrollIntoView({block:'center',inline:'center'});info(hit.dataset.a)}
+    else info(null);
+  };
+  /* строка формул: адрес ячейки и её содержимое */
+  const info=a=>{
+    const n=box.querySelector('.dxn'),v=box.querySelector('.dxv');if(!n||!v)return;
+    if(!a){n.textContent='';v.textContent='';return}
+    const ws=wbS.Sheets[cur],c=ws[a],ce=wbE.getWorksheet(cur).getCell(a);n.textContent=a;
+    const val=ce&&ce.value&&typeof ce.value==='object'&&ce.value.formula?'='+ce.value.formula:(c?String(c.w??c.v??''):'');
+    v.textContent=val;
+  };
+  const tabs=()=>names.map(n=>{const w=wbE.getWorksheet(n),c=w&&w.properties&&xcol(w.properties.tabColor);
+    return `<button type="button" data-s="${esc(n)}"${c?` style="--tc:${c}"`:''}>${esc(n)}</button>`}).join('');
+  box.innerHTML=`<div class="dxf"><span class="dxn"></span><span class="dxfx" aria-hidden="true">fx</span><span class="dxv"></span></div><div class="dxb dxbe"></div><div class="dxt dxte" role="tablist">${tabs()}</div>`;
+  const sync=()=>box.querySelectorAll('.dxt button').forEach(b=>b.classList.toggle('on',b.dataset.s===cur));
+  box.querySelector('.dxt').onclick=e=>{const b=e.target.closest('button[data-s]');if(b){cur=b.dataset.s;sel=null;sync();draw()}};
+  box.querySelector('.dxb').onclick=e=>{const td=e.target.closest('td[data-a]');if(!td)return;
+    const o=box.querySelector('td.sel');if(o)o.classList.remove('sel');td.classList.add('sel');sel={s:cur,a:td.dataset.a};info(td.dataset.a)};
+  sync();draw();
+}
 async function download(vid,name){
   const u=await api.url(vid,'download');
   /* сначала скачиваем файл сами и сохраняем под его именем; если браузер не даёт, открываем ссылку напрямую */
@@ -420,7 +518,12 @@ async function openViewer(o){
       body().innerHTML=`<iframe class="dvpdf" title="${esc(o.title)}" src="${vw.url}${tg.page?'#page='+tg.page:''}"></iframe><p class="demo">Если файл не отображается, нажмите «Скачать».</p>`;
     }else if(e==='xlsx'||e==='xls'){
       await lib('xlsx','vendor/xlsx.full.min.js',()=>window.XLSX);
-      const buf=await api.bytes(o.versionId);if(!vw)return;showExcel(body(),window.XLSX.read(buf,{type:'array',cellDates:true,cellText:true}),tg);
+      const buf=await api.bytes(o.versionId);if(!vw)return;
+      const wbS=window.XLSX.read(buf,{type:'array',cellDates:true,cellText:true});
+      /* .xlsx показываем как в Excel (цвета, рамки, шрифты, вкладки); если не вышло или формат .xls — упрощённый вид */
+      let wbE=null;if(e==='xlsx'){try{await lib('exceljs','vendor/exceljs.min.js',()=>window.ExcelJS);wbE=new window.ExcelJS.Workbook();await wbE.xlsx.load(buf)}catch(x){wbE=null}}
+      if(!vw)return;
+      try{if(wbE)showExcelX(body(),wbS,wbE,tg);else showExcel(body(),wbS,tg)}catch(x){console.warn('Excel-вид не получился:',x);showExcel(body(),wbS,tg)}
     }else if(e==='docx'){
       await lib('mammoth','vendor/mammoth.browser.min.js',()=>window.mammoth);
       const buf=await api.bytes(o.versionId);if(!vw)return;const r=await window.mammoth.convertToHtml({arrayBuffer:buf});if(!vw)return;showWord(body(),r.value,tg.words||[]);

@@ -845,3 +845,24 @@ footer[hidden]{display:none!important}
 .dhist .hchk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin:0 0 6px;cursor:pointer}
 .dhist .hchk input{width:16px;height:16px;margin:0}
 .dhist h4{margin:0 0 8px}
+
+/* Excel-вид: заголовки A B C и номера строк, сетка, вкладки листов снизу, строка формул */
+.dxf{display:flex;align-items:center;gap:0;border-bottom:1px solid #d4d4d4;background:#fff;font:14px Calibri,Carlito,"Segoe UI",Arial,sans-serif;min-height:34px;flex:0 0 auto}
+.dxf .dxn{width:84px;padding:6px 10px;border-right:1px solid #d4d4d4;color:#444;text-align:center;font-weight:600}
+.dxf .dxfx{padding:6px 12px;color:#1d7a46;font-style:italic;font-weight:700;border-right:1px solid #d4d4d4}
+.dxf .dxv{flex:1;min-width:0;padding:6px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dxbe{padding:0;background:#fff}
+.dxe{border-collapse:separate;border-spacing:0;table-layout:fixed;font:14px/1.25 Calibri,Carlito,"Segoe UI",Arial,sans-serif;background:#fff}
+.dxe td{padding:1px 4px;vertical-align:bottom;white-space:nowrap;overflow:hidden;text-overflow:clip;border-style:solid;border-width:0;box-sizing:border-box;cursor:cell}
+.dxe td.fl{overflow:visible}
+.dxe th{background:#f3f3f3;color:#444;font-weight:400;font-size:13px;text-align:center;border-right:1px solid #d4d4d4;border-bottom:1px solid #d4d4d4;padding:0 4px;white-space:nowrap}
+.dxe thead th{position:sticky;top:0;z-index:3;height:24px}
+.dxe th.rh{position:sticky;left:0;z-index:2;vertical-align:middle}
+.dxe th.cn{position:sticky;left:0;top:0;z-index:4}
+.dxe td.hit{outline:2px solid var(--red);outline-offset:-2px;background-image:linear-gradient(#ffe27a99,#ffe27a99)}
+.dxe td.sel{outline:2px solid #1d7a46;outline-offset:-2px}
+.dxte{order:3;flex:0 0 auto;gap:2px;padding:0 10px;border-top:1px solid #d4d4d4;border-bottom:0;background:#f3f3f3;flex-wrap:nowrap;overflow-x:auto}
+.dxte button{min-height:32px;border:0;border-radius:0 0 6px 6px;background:transparent;font:400 14px Calibri,Carlito,"Segoe UI",Arial,sans-serif;color:#444;padding:0 16px;white-space:nowrap;position:relative}
+.dxte button:hover{background:#e6e6e6}
+.dxte button.on{background:#fff;color:#1d7a46;font-weight:700;box-shadow:inset 0 -2px 0 #1d7a46,0 1px 3px rgb(0 0 0/.18)}
+.dxte button[style*="--tc"]::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;background:var(--tc);border-radius:2px}
