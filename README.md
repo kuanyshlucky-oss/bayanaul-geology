@@ -24,7 +24,23 @@
 
 Пока `js/config.js` пустой, кабинет работает в **демо-режиме** (данные только в браузере). Чтобы подключить сервер:
 1. Создайте бесплатный проект на https://supabase.com.
-2. В **SQL Editor** вставьте содержимое `supabase/schema.sql` и нажмите Run (таблицы, правила доступа RLS, автосоздание профиля).
+2. В **SQL Editor** по очереди выполните `supabase/migrations/001_client_cabinet.sql` и `002_staff_roles.sql` (таблицы, правила доступа RLS, роли, журнал, автосоздание профиля).
 3. В **Project Settings → API** скопируйте *Project URL* и *anon public key* в `js/config.js`.
 4. В **Authentication → URL Configuration** укажите адрес сайта (Site URL) — нужен для писем подтверждения и сброса пароля.
 5. Заявки и их статусы (`new`, `work`, `done`, `cancel`) менеджер смотрит и меняет в **Table Editor → requests**; клиент видит статус у себя в кабинете.
+
+## Админка аккаунтов сотрудников (этап 1 ТЗ)
+Раздел `#admin` виден только роли `admin`: создание сотрудников (приглашение на email или временный пароль), смена роли, блокировка, сброс пароля. Все действия пишутся в `audit_log`.
+
+Подключение (после шагов выше):
+1. **Первый администратор.** Зарегистрируйтесь на сайте (раздел «Кабинет»), затем в SQL Editor выполните (подставьте свой email):
+   `update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'you@example.com');`
+2. **Серверная функция.** Установите [Supabase CLI](https://supabase.com/docs/guides/cli), затем в папке проекта:
+   - `supabase login` и `supabase link --project-ref ВАШ_REF`
+   - `supabase secrets set SITE_URL=https://kuanyshlucky-oss.github.io/bayanaul-geology/`
+   - `supabase functions deploy admin-users`
+3. Войдите в «Кабинет» под своим аккаунтом — в меню появится «Админка».
+
+Сервисный ключ Supabase (`service_role`) нужен только функции, Supabase подставляет его сам. Никогда не добавляйте его в код сайта или в GitHub.
+
+Проверка кода: `cd supabase/functions/admin-users && deno test logic_test.ts`.

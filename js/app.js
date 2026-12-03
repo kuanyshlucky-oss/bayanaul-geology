@@ -41,7 +41,7 @@ const sel=document.getElementById('f-svc');
 }
 /* Разделы-страницы: пункт меню показывает только свой раздел */
 {
-  const PAGES=['services','works','equipment','team','awards','news','request','cabinet'];
+  const PAGES=['services','works','equipment','team','awards','news','request','cabinet','admin'];
   const secs=[...document.querySelectorAll('[data-pg]')],links=[...document.querySelectorAll('[data-nav]')],pn=document.getElementById('pgnav');
   const route=()=>{
     const h=decodeURIComponent(location.hash.slice(1));
@@ -49,7 +49,7 @@ const sel=document.getElementById('f-svc');
     if(!page)return; /* например #map — просто прокрутка */
     secs.forEach(x=>x.classList.toggle('off',!x.dataset.pg.split(' ').includes(page)));
     links.forEach(a=>a.classList.toggle('on',a.dataset.nav===page));
-    pn.hidden=page==='home'||page==='request'||page==='cabinet';
+    pn.hidden=page==='home'||page==='request'||page==='cabinet'||page==='admin';
     scrollTo({top:0,behavior:'instant'});
     if(page!=='home'){const t=document.getElementById(page);if(t)t.classList.remove('off')}
   };

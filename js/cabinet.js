@@ -31,7 +31,7 @@ const live={
   async signOut(){const c=await loadSb();await c.auth.signOut()},
   async reset(email){const c=await loadSb();const {error}=await c.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+'#cabinet'});if(error)throw error},
   async profile(u){const c=await loadSb();const {data}=await c.from('profiles').select('full_name,phone').eq('id',u.id).maybeSingle();return data||{full_name:'',phone:''}},
-  async saveProfile(u,p){const c=await loadSb();const {error}=await c.from('profiles').upsert({id:u.id,full_name:p.full_name,phone:p.phone});if(error)throw error},
+  async saveProfile(u,p){const c=await loadSb();const {error}=await c.from('profiles').update({full_name:p.full_name,phone:p.phone}).eq('id',u.id);if(error)throw error},
   async list(u){const c=await loadSb();const {data,error}=await c.from('requests').select('id,service,message,status,created_at').eq('user_id',u.id).order('created_at',{ascending:false});if(error)throw error;return data||[]},
   async add(u,r){const c=await loadSb();const {error}=await c.from('requests').insert({user_id:u?u.id:null,name:r.name,phone:r.phone,service:r.service,message:r.message});if(error)throw error}
 };
@@ -50,6 +50,7 @@ const demo={
   async add(u,r){if(!u)return;const a=rd('reqs',[]);a.unshift({id:Date.now(),service:r.service,message:r.message,status:'new',created_at:new Date().toISOString()});wr('reqs',a)}
 };
 const api=LIVE?live:demo;
+window.BGSb={LIVE,load:loadSb};
 
 /* ---------- Интерфейс ---------- */
 const root=$('cab');if(!root)return;

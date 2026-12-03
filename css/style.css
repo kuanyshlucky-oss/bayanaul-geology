@@ -611,3 +611,22 @@ nav a{color:#2c3238}
 .cab .empty{color:var(--mute);margin:12px 0 0}
 @media(max-width:900px){.cabgrid{grid-template-columns:1fr}.cabbtn{display:none}}
 .onlym{display:none}@media(max-width:900px){.onlym{display:block}}
+
+/* Админка аккаунтов */
+.staffonly[hidden]{display:none!important}
+.adm .fcard{margin-bottom:24px}
+.adm .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.adm .cols .full{grid-column:1/-1}
+.adm .seg{display:flex;gap:8px;flex-wrap:wrap}
+.adm .seg label{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:500;border:1px solid var(--line);border-radius:8px;padding:10px 14px;cursor:pointer}
+.adm .seg input{width:auto}
+.adm .pw{background:#fff8e1;border:1px solid #f0d27a;border-radius:10px;padding:14px 16px;margin-top:14px}
+.adm .pw code{font:600 18px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;user-select:all}
+.adm table{width:100%;border-collapse:collapse;font-size:15px}
+.adm th{text-align:left;color:var(--mute);font-weight:600;font-size:13px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.adm td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.adm td .sub{display:block;color:var(--mute);font-size:13px}
+.adm .row-act{display:flex;gap:8px;flex-wrap:wrap}
+.adm select{min-height:40px}
+.adm .st-off{background:#eee;color:#666}.adm .st-on{background:#dcf5e5;color:#14783a}
+@media(max-width:900px){.adm .cols{grid-template-columns:1fr}.adm thead{display:none}.adm tr{display:block;border:1px solid var(--line);border-radius:10px;margin-bottom:12px;padding:6px 4px}.adm td{display:block;border:0;padding:6px 10px}}
