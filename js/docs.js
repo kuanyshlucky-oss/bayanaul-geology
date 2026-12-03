@@ -322,7 +322,7 @@ function versHtml(d){
    <li data-v="${esc(v.id)}"><div><b>Версия ${v.version_no}</b>${cur?' <span class="st st-g">текущая</span>':''} <span class="sub">${esc(v.file_name)} · ${size(v.size_bytes)} · ${fd(v.created_at)} · ${ix[0]}</span>${v.comment?`<span class="sub">${esc(v.comment)}</span>`:''}</div>
     <div class="row-act"><button class="btn o sm" type="button" data-act="view" data-v="${esc(v.id)}">Открыть</button><button class="btn o sm" type="button" data-act="dl" data-v="${esc(v.id)}">Скачать</button>${cur?'':`<button class="btn o sm" type="button" data-act="cur" data-v="${esc(v.id)}">Сделать текущей</button>`}</div></li>`}).join('')}</ul>
    <form class="form cols" data-form="ver" novalidate><label>Загрузить новую версию (файл)<input type="file" name="file" accept=".docx,.doc,.xlsx,.xls,.pdf"></label><label>Что изменилось <small>(необязательно)</small><input name="comment" maxlength="300"></label>
-   <div class="full act"><button class="btn p sm" type="submit">Загрузить версию</button><span class="err" role="alert"></span></div></form></div>`;
+   <div class="full act"><button class="btn p sm" type="submit">Загрузить версию</button><button class="btn o sm" type="button" data-act="vcancel">Отмена</button><span class="err" role="alert"></span></div></form></div>`;
 }
 function bindList(){
   const list=$('d-list');if(!list)return;
@@ -336,6 +336,7 @@ function bindList(){
       if(a==='vers'){S.open.has(id)?S.open.delete(id):S.open.add(id);return refreshItem(li,d)}
       if(a==='edit'){S.edit=id;return refreshItem(li,d)}
       if(a==='cancel'){S.edit=null;return refreshItem(li,d)}
+      if(a==='vcancel'){S.open.delete(id);return refreshItem(li,d)}
       if(a==='cur'){await api.setCurrent(b.dataset.v);return redraw()}
       if(a==='del'){if(!confirm('Удалить «'+d.title+'»? Документ уйдёт в корзину, руководство сможет его восстановить.'))return;await api.remove(id);return redraw()}
       if(a==='restore'){await api.restore(id);return redraw()}
