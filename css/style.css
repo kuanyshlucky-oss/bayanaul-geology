@@ -765,3 +765,6 @@ details.dmore[open] summary::before{content:'▾ '}
 @media(max-width:900px){.ckb{left:10px;right:10px;bottom:84px;max-width:none}}
 
 footer[hidden]{display:none!important}
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#cabinet .cab{margin-top:0}
