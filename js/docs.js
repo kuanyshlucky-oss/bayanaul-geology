@@ -299,7 +299,7 @@ function docHtml(d){
    <div class="row-act">
     ${trash?(isAdmin()?`<button class="btn o sm" type="button" data-act="restore">Восстановить</button>`:''):`
     <button class="btn p sm" type="button" data-act="view" data-v="${esc(cur.id)}">Открыть</button>
-    <button class="btn o sm" type="button" data-act="dl" data-v="${esc(cur.id)}">Скачать</button>
+    <button class="btn o sm" type="button" data-act="dl" data-v="${esc(cur.id)}" data-n="${esc(cur.file_name)}">Скачать</button>
     <details class="dmenu"><summary class="btn o sm">Ещё</summary><div class="dmenup">
      <button type="button" data-act="vers">Версии и обновление файла (${d.versions.length})</button>
      <button type="button" data-act="edit">Изменить название и данные</button>
@@ -320,7 +320,7 @@ function editHtml(d){
 function versHtml(d){
   return `<div class="dpanel"><h4>Версии файла</h4><ul class="dvers">${d.versions.map(v=>{const ix=IDX[v.index_status]||IDX.pending,cur=v.id===d.current;return `
    <li data-v="${esc(v.id)}"><div><b>Версия ${v.version_no}</b>${cur?' <span class="st st-g">текущая</span>':''} <span class="sub">${esc(v.file_name)} · ${size(v.size_bytes)} · ${fd(v.created_at)} · ${ix[0]}</span>${v.comment?`<span class="sub">${esc(v.comment)}</span>`:''}</div>
-    <div class="row-act"><button class="btn o sm" type="button" data-act="view" data-v="${esc(v.id)}">Открыть</button><button class="btn o sm" type="button" data-act="dl" data-v="${esc(v.id)}">Скачать</button>${cur?'':`<button class="btn o sm" type="button" data-act="cur" data-v="${esc(v.id)}">Сделать текущей</button>`}</div></li>`}).join('')}</ul>
+    <div class="row-act"><button class="btn o sm" type="button" data-act="view" data-v="${esc(v.id)}">Открыть</button><button class="btn o sm" type="button" data-act="dl" data-v="${esc(v.id)}" data-n="${esc(v.file_name)}">Скачать</button>${cur?'':`<button class="btn o sm" type="button" data-act="cur" data-v="${esc(v.id)}">Сделать текущей</button>`}</div></li>`}).join('')}</ul>
    <form class="form cols" data-form="ver" novalidate><label>Загрузить новую версию (файл)<input type="file" name="file" accept=".docx,.doc,.xlsx,.xls,.pdf"></label><label>Что изменилось <small>(необязательно)</small><input name="comment" maxlength="300"></label>
    <div class="full act"><button class="btn p sm" type="submit">Загрузить версию</button><button class="btn o sm" type="button" data-act="vcancel">Отмена</button><span class="err" role="alert"></span></div></form></div>`;
 }
@@ -332,7 +332,7 @@ function bindList(){
     const li=b.closest('.ditem'),id=li&&li.dataset.id,d=S.docs.find(x=>x.id===id),a=b.dataset.act;
     try{
       if(a==='view'){const v=d.versions.find(x=>x.id===b.dataset.v)||{};openViewer({versionId:b.dataset.v,title:d.title,file:v.file_name,no:v.version_no});return}
-      if(a==='dl'){b.disabled=true;await download(b.dataset.v);b.disabled=false;return}
+      if(a==='dl'){b.disabled=true;await download(b.dataset.v,b.dataset.n);b.disabled=false;return}
       if(a==='vers'){S.open.has(id)?S.open.delete(id):S.open.add(id);return refreshItem(li,d)}
       if(a==='edit'){S.edit=id;return refreshItem(li,d)}
       if(a==='cancel'){S.edit=null;return refreshItem(li,d)}
@@ -357,8 +357,14 @@ function bindList(){
   };
 }
 function refreshItem(li,d){const t=document.createElement('div');t.innerHTML=docHtml(d);li.replaceWith(t.firstElementChild)}
-async function download(vid){
-  const u=await api.url(vid,'download');const a=document.createElement('a');a.href=u;a.rel='noopener';a.download='';document.body.appendChild(a);a.click();a.remove();
+async function download(vid,name){
+  const u=await api.url(vid,'download');
+  /* сначала скачиваем файл сами и сохраняем под его именем; если браузер не даёт, открываем ссылку напрямую */
+  try{
+    const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);
+    const blob=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name||'document';document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+  }catch(e){window.location.assign(u)}
 }
 /* меню «Ещё» закрывается кликом вне его */
 document.addEventListener('click',e=>document.querySelectorAll('details.dmenu[open]').forEach(d=>{if(!d.contains(e.target))d.removeAttribute('open')}));
@@ -375,7 +381,7 @@ async function openViewer(o){
    <div class="dvb" id="dv-body"><p class="demo">Открываем файл…</p></div></div>`;
   document.body.appendChild(el);document.body.classList.add('dv-open');vw={el,url:null};
   $('dv-x').onclick=closeViewer;el.addEventListener('click',e=>{if(e.target===el)closeViewer()});document.addEventListener('keydown',onKey);$('dv-x').focus();
-  $('dv-dl').onclick=async e=>{try{e.target.disabled=true;await download(o.versionId)}catch(x){body().innerHTML=`<p class="err">${esc(x.message)}</p>`}e.target.disabled=false};
+  $('dv-dl').onclick=async e=>{try{e.target.disabled=true;await download(o.versionId,o.file)}catch(x){body().innerHTML=`<p class="err">${esc(x.message)}</p>`}e.target.disabled=false};
   const body=()=>$('dv-body');
   try{
     const e=ext(o.file||''),tg=o.target||{};
