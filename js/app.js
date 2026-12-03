@@ -41,7 +41,7 @@ const sel=document.getElementById('f-svc');
 }
 /* Разделы-страницы: пункт меню показывает только свой раздел */
 {
-  const PAGES=['services','works','equipment','team','awards','news','request'];
+  const PAGES=['services','works','equipment','team','awards','news','request','cabinet'];
   const secs=[...document.querySelectorAll('[data-pg]')],links=[...document.querySelectorAll('[data-nav]')],pn=document.getElementById('pgnav');
   const route=()=>{
     const h=decodeURIComponent(location.hash.slice(1));
@@ -49,7 +49,7 @@ const sel=document.getElementById('f-svc');
     if(!page)return; /* например #map — просто прокрутка */
     secs.forEach(x=>x.classList.toggle('off',!x.dataset.pg.split(' ').includes(page)));
     links.forEach(a=>a.classList.toggle('on',a.dataset.nav===page));
-    pn.hidden=page==='home'||page==='request';
+    pn.hidden=page==='home'||page==='request'||page==='cabinet';
     scrollTo({top:0,behavior:'instant'});
     if(page!=='home'){const t=document.getElementById(page);if(t)t.classList.remove('off')}
   };
@@ -312,6 +312,7 @@ form.addEventListener('submit',e=>{
   const n=document.getElementById('f-name').value.trim(),p=document.getElementById('f-phone').value.trim(),msg=document.getElementById('f-msg').value.trim();
   if(!n||p.replace(/\D/g,'').length<10){err.textContent='Укажите имя и телефон (не менее 10 цифр).';return}
   err.textContent='';
+  if(window.BGCab)BGCab.submitRequest({name:n,phone:p,service:sel.value,message:msg});
   const text=`Здравствуйте! Заявка с сайта.\nИмя: ${n}\nТелефон: ${p}\nУслуга: ${sel.value}`+(msg?`\nОбъект и задача: ${msg}`:'');
   ok.innerHTML=`<b>Спасибо, ${esc(n)}!</b> Нажмите кнопку — сообщение с заявкой уже составлено.<div class="act"><a class="btn wa" href="https://wa.me/${WA}?text=${encodeURIComponent(text)}">Отправить в WhatsApp</a><a class="btn o" href="tel:+77472792271">Позвонить</a></div>`;
   ok.classList.add('show');

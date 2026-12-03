@@ -584,3 +584,30 @@ nav a{color:#2c3238}
   .hbox .cta{display:none}
   }
 @media(prefers-reduced-motion:reduce){[data-enter] .hbox,[data-enter] }
+
+/* Личный кабинет */
+.cabbtn{min-height:44px;padding:0 18px}
+.cab{margin-top:28px}
+.cabauth{max-width:460px;margin:0 auto}
+.tabs{display:flex;gap:6px;background:var(--bg2);border-radius:10px;padding:4px;margin-bottom:20px}
+.tabs button{flex:1;min-height:42px;border:0;border-radius:8px;background:transparent;font:600 16px "Jost",system-ui,sans-serif;color:var(--mute);cursor:pointer}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgb(0 0 0/.1)}
+.cabgrid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:start}
+.cabmain{display:grid;gap:24px}
+.cab h3{margin:0 0 6px;font-size:22px}
+.cab .mail{margin:0 0 18px;color:var(--mute);word-break:break-all}
+.cab .form input,.cab .form select,.cab .form textarea{width:100%}
+.cabside .form{margin-bottom:16px}
+.cab .err.good{color:#14783a}
+.cab .demo{font-size:14px;color:var(--mute);margin:14px 0 0}
+.cab .lnk{border:0;background:none;color:var(--red);font:600 15px "Jost",system-ui,sans-serif;cursor:pointer;padding:0;text-decoration:underline}
+.reqs{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px}
+.reqs li{border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.reqs .rh{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.reqs p{margin:8px 0 6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.reqs small{color:var(--mute)}
+.st{font-size:13px;font-weight:600;border-radius:99px;padding:4px 12px;background:var(--bg2)}
+.st-new{background:#e8f1ff;color:#1a4fa0}.st-work{background:#fff3d6;color:#8a5a00}.st-done{background:#dcf5e5;color:#14783a}.st-cancel{background:#eee;color:#666}
+.cab .empty{color:var(--mute);margin:12px 0 0}
+@media(max-width:900px){.cabgrid{grid-template-columns:1fr}.cabbtn{display:none}}
+.onlym{display:none}@media(max-width:900px){.onlym{display:block}}
