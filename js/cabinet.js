@@ -193,7 +193,7 @@ async function showCab(){
     clearInterval(WATCH);WATCH=setInterval(async()=>{if(user&&!(await api.sessionOk()))kicked()},20000);
     window.onfocus=async()=>{if(user&&!(await api.sessionOk()))kicked()};
   }
-  const tabs=[staff&&['docs','Документы'],['reqs','Заявки'],['me','Профиль'],role==='admin'&&['staff','Сотрудники']].filter(Boolean);
+  const tabs=[staff&&['docs','Документы'],['me','Профиль'],role==='admin'&&['staff','Сотрудники']].filter(Boolean);
   if(!tabs.some(t=>t[0]===WK))WK=tabs[0][0];
   const name=prof.full_name||user.email;navName(name);
   root.innerHTML=`
