@@ -879,3 +879,6 @@ footer[hidden]{display:none!important}
 .dsg .sgt b{font-weight:600;color:var(--ink)}
 .dsg .sgh{flex:0 1 auto;max-width:45%;color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:560px){.dsg .sgh{display:none}}
+
+.vdrop{padding:20px 16px}
+.vdrop .dropt{font-size:16px}

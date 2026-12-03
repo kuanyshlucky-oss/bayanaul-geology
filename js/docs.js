@@ -271,6 +271,8 @@ function uploadForm(){
     <div class="act"><button class="btn p" type="submit">Загрузить</button><button class="btn o" type="button" id="u-cancel">Отмена</button><span class="err" id="u-err" role="alert"></span></div>
    </form></div>`;
 }
+/* промахнулись мимо поля — браузер не должен открывать файл вместо страницы */
+if(!window.__bgNoDrop){window.__bgNoDrop=1;['dragover','drop'].forEach(t=>window.addEventListener(t,e=>{if(e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files')&&!(e.target.closest&&e.target.closest('.drop')))e.preventDefault()}))}
 function bindUpload(){
   const tb=$('d-upbtn');if(tb)tb.onclick=()=>{S.up=!S.up;drawDocs()};
   const f=$('d-up');if(!f)return;
@@ -372,7 +374,7 @@ function versHtml(d){
   return `<div class="dpanel"><h4>Версии файла</h4><ul class="dvers">${d.versions.map(v=>{const ix=IDX[v.index_status]||IDX.pending,cur=v.id===d.current;return `
    <li data-v="${esc(v.id)}"><div class="dhl">${fico(v.file_name,24)}<div><b>Версия ${v.version_no}</b>${cur?' <span class="st st-g">текущая</span>':''} <span class="sub">${esc(v.file_name)} · ${size(v.size_bytes)} · ${fd(v.created_at)} · ${ix[0]}</span>${v.comment?`<span class="sub">${esc(v.comment)}</span>`:''}</div></div>
     <div class="row-act"><button class="btn o sm" type="button" data-act="view" data-v="${esc(v.id)}">Открыть</button><button class="btn o sm" type="button" data-act="dl" data-v="${esc(v.id)}" data-n="${esc(v.file_name)}">Скачать</button>${cur?'':`<button class="btn o sm" type="button" data-act="cur" data-v="${esc(v.id)}">Сделать текущей</button>`}</div></li>`}).join('')}</ul>
-   <form class="form cols" data-form="ver" novalidate><label>Загрузить новую версию (файл)<input type="file" name="file" accept=".docx,.doc,.xlsx,.xls,.pdf"></label><label>Что изменилось <small>(необязательно)</small><input name="comment" maxlength="300"></label>
+   <form class="form cols" data-form="ver" novalidate><div class="full drop vdrop"><input type="file" name="file" accept=".docx,.doc,.xlsx,.xls,.pdf" aria-label="Новая версия (файл)"><span class="dropt"><b>Выберите файл</b> или перетащите его сюда</span><span class="drops">Новая версия: Word, Excel или PDF, до '+MAXMB+' МБ</span></div><label>Что изменилось <small>(необязательно)</small><input name="comment" maxlength="300"></label>
    <div class="full act"><button class="btn p sm" type="submit">Загрузить версию</button><button class="btn o sm" type="button" data-act="vcancel">Отмена</button><span class="err" role="alert"></span></div></form></div>`;
 }
 function bindList(){
@@ -395,6 +397,14 @@ function bindList(){
       if(a==='restore'){await api.restore(id);return redraw()}
     }catch(x){b.disabled=false;fail(x)}
   };
+  /* перетаскивание файла в окно «новая версия» */
+  const vz=e=>e.target.closest&&e.target.closest('.vdrop');
+  const showV=z=>{const x=z.querySelector('input[type=file]').files[0],t=z.querySelector('.drops');if(!t.dataset.d)t.dataset.d=t.textContent;t.textContent=x?x.name+' · '+size(x.size):t.dataset.d;z.classList.toggle('has',!!x)};
+  ['dragenter','dragover'].forEach(t=>list.addEventListener(t,e=>{const z=vz(e);if(z){e.preventDefault();z.classList.add('over')}}));
+  list.addEventListener('dragleave',e=>{const z=vz(e);if(z&&!z.contains(e.relatedTarget))z.classList.remove('over')});
+  list.addEventListener('drop',e=>{const z=vz(e);if(!z)return;e.preventDefault();z.classList.remove('over');
+    if(e.dataTransfer&&e.dataTransfer.files.length){try{z.querySelector('input[type=file]').files=e.dataTransfer.files}catch(x){}showV(z)}});
+  list.addEventListener('change',e=>{const z=vz(e);if(z)showV(z)});
   list.onsubmit=async e=>{
     e.preventDefault();const f=e.target,li=f.closest('.ditem'),id=li.dataset.id,er=f.querySelector('.err'),btn=f.querySelector('button[type=submit]');
     try{
