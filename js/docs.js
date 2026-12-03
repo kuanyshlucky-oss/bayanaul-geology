@@ -396,10 +396,10 @@ async function openViewer(o){
       const buf=await api.bytes(o.versionId);if(!vw)return;vw.url=URL.createObjectURL(new Blob([buf],{type:'application/pdf'}));
       body().innerHTML=`<iframe class="dvpdf" title="${esc(o.title)}" src="${vw.url}${tg.page?'#page='+tg.page:''}"></iframe><p class="demo">Если файл не отображается, нажмите «Скачать».</p>`;
     }else if(e==='xlsx'||e==='xls'){
-      await lib('xlsx','https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',()=>window.XLSX);
+      await lib('xlsx','vendor/xlsx.full.min.js',()=>window.XLSX);
       const buf=await api.bytes(o.versionId);if(!vw)return;showExcel(body(),window.XLSX.read(buf,{type:'array',cellDates:true,cellText:true}),tg);
     }else if(e==='docx'){
-      await lib('mammoth','https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js',()=>window.mammoth);
+      await lib('mammoth','vendor/mammoth.browser.min.js',()=>window.mammoth);
       const buf=await api.bytes(o.versionId);if(!vw)return;const r=await window.mammoth.convertToHtml({arrayBuffer:buf});if(!vw)return;showWord(body(),r.value,tg.words||[]);
     }else body().innerHTML='<p class="empty">Файлы в старом формате .doc нельзя показать в браузере. Скачайте файл или пересохраните его как .docx.</p>';
   }catch(x){if(vw)body().innerHTML=`<p class="err">${esc(x.message)}</p>`}

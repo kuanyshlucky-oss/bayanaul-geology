@@ -321,3 +321,6 @@ form.addEventListener('submit',e=>{
 document.getElementById('yr').textContent='© '+new Date().getFullYear()+' Bayanaul Geology. Все права защищены.';
 
 }
+
+/* защита от случайного копирования картинки лицензии (раньше inline-обработчик, он запрещён политикой CSP) */
+(function(){const b=document.getElementById('licopen');if(b)b.addEventListener('contextmenu',e=>e.preventDefault())})();

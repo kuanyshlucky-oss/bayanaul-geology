@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-/b48zer/tlDt9aL+3skkJeIEl8e4Os1/bmRIYNDs1ok='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.maps.2gis.com; connect-src 'self' blob: data: https://nxafhgqtmkpyksejvhvr.supabase.co wss://nxafhgqtmkpyksejvhvr.supabase.co; frame-src 'self' blob:; object-src 'self' blob:; base-uri 'self'; form-action 'self' https://wa.me">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bayanaul Geology</title>
 <meta name="description" content="Bayanaul Geology — инженерная геология, гидрогеология, геодезия и разведка ТПИ по всему Казахстану. Бурение скважин на воду. +7 747 279 22 71">
@@ -12,11 +13,9 @@
 <meta name="theme-color" content="#e31e24">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400..600&family=Jost:wght@400..600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400..600&family=Jost:wght@400..600&display=swap"></noscript>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400..600&family=Jost:wght@400..600&display=swap">
 <link rel="stylesheet" href="css/style.css">
-<link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"></noscript>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 </head>
 <body>
 
@@ -137,7 +136,7 @@
     <h2>Награды и сертификаты</h2>
     <div class="awards" id="awardl"></div>
     <h3 class="lictitle">Лицензия</h3>
-    <button class="licpdf" id="licopen" type="button" oncontextmenu="return false">
+    <button class="licpdf" id="licopen" type="button">
       <span class="lpi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg></span>
       <span class="lpt"><b>Лицензия № 24018430</b><small>3 страницы · открыть документ</small></span>
       <svg class="lpa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
@@ -237,7 +236,7 @@
   </div>
 </footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
 <script>if(location.protocol==="file:")document.write('<script src="js/content.js"><\/script>')</script>
 <script src="js/cookies.js" defer></script>
 <script src="js/app.js" defer></script>

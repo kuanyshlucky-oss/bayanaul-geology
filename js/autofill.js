@@ -75,11 +75,11 @@ function guess(text,fileName){
 /* ---------- чтение текста из файла ---------- */
 const loaded={};
 const loadJs=src=>loaded[src]||(loaded[src]=new Promise((ok,bad)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete loaded[src];bad(new Error('Не удалось загрузить '+src))};document.head.appendChild(s)}));
-const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',PDFW='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+const PDFJS='vendor/pdf.min.js',PDFW='vendor/pdf.worker.min.js';
 async function pdfDoc(file){
   if(!window.pdfjsLib)await loadJs(PDFJS);
   window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFW;
-  return window.pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  return window.pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;
 }
 const ext=n=>(String(n).toLowerCase().match(/\.([a-z0-9]+)$/)||[])[1]||'';
 async function readText(file){
@@ -90,11 +90,11 @@ async function readText(file){
     return{text,pages:n,scan:text.replace(/\s/g,'').length<40};
   }
   if(e==='docx'){
-    if(!window.mammoth)await loadJs('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js');
+    if(!window.mammoth)await loadJs('vendor/mammoth.browser.min.js');
     const r=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});return{text:r.value,pages:1,scan:false};
   }
   if(e==='xlsx'||e==='xls'){
-    if(!window.XLSX)await loadJs('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+    if(!window.XLSX)await loadJs('vendor/xlsx.full.min.js');
     const wb=window.XLSX.read(await file.arrayBuffer(),{type:'array',cellText:true,cellDates:true});let text='';
     for(const n of wb.SheetNames.slice(0,3)){const rows=window.XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''});
       for(const r of rows.slice(0,80)){const v=r.map(x=>x instanceof Date?iso(x.getFullYear(),x.getMonth()+1,x.getDate()):String(x).trim()).filter(Boolean);if(v.length)text+=v.join(' | ')+'\n'}}
@@ -104,11 +104,11 @@ async function readText(file){
 }
 
 /* ---------- OCR сканов (русский + английский) ---------- */
-const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+const TESS='vendor/tess/tesseract.min.js';
 async function ocrPdf(file,onProgress,maxPages){
   const doc=await pdfDoc(file),n=Math.min(doc.numPages,maxPages||30);
   if(!window.Tesseract)await loadJs(TESS);
-  const worker=await window.Tesseract.createWorker('rus+eng',1,{logger:()=>{}});
+  const worker=await window.Tesseract.createWorker('rus+eng',1,{logger:()=>{},workerPath:new URL('vendor/tess/worker.min.js',document.baseURI).href,corePath:new URL('vendor/tess/',document.baseURI).href,langPath:new URL('vendor/lang/',document.baseURI).href,workerBlobURL:false});
   const pages=[];
   try{
     for(let i=1;i<=n;i++){

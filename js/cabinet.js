@@ -30,7 +30,7 @@ let sbp=null;
 function loadSb(){
   /* один общий запрос: раздел кабинета, админка и документы просят клиент одновременно */
   return sbp||(sbp=(async()=>{
-    await new Promise((ok,bad)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';s.onload=ok;s.onerror=()=>bad(new Error('Не удалось загрузить Supabase (нет интернета?)'));document.head.appendChild(s)});
+    await new Promise((ok,bad)=>{const s=document.createElement('script');s.src='vendor/supabase.js';s.onload=ok;s.onerror=()=>bad(new Error('Не удалось загрузить Supabase (нет интернета?)'));document.head.appendChild(s)});
     return window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storage:store}});
   })().catch(e=>{sbp=null;throw e}));
 }
