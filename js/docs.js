@@ -8,6 +8,12 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TYPES={contract:'Договор',report:'Отчёт',estimate:'Смета',act:'Акт',survey:'Изыскания',other:'Другое'};
 const IDX={pending:['В очереди','w'],indexing:['Индексируется','w'],done:['В поиске','g'],error:['Не прочитан','r'],unsupported:['Без поиска','n']};
+/* значок типа файла: PDF, Excel, Word */
+const FI={pdf:['#d93a2f','PDF'],xlsx:['#1d7a46','XLS'],xls:['#1d7a46','XLS'],docx:['#2a5db0','DOC'],doc:['#2a5db0','DOC']};
+function fico(name,sz){
+  const e=((String(name||'').toLowerCase().match(/\.([a-z0-9]+)$/)||[])[1])||'',f=FI[e]||['#8a8f98','FILE'],s=sz||30;
+  return `<svg class="fico" width="${s}" height="${Math.round(s*1.2)}" viewBox="0 0 30 36" aria-hidden="true"><path d="M3 1.5h17l7 7V33a1.5 1.5 0 0 1-1.5 1.5h-22A1.5 1.5 0 0 1 2 33V3A1.5 1.5 0 0 1 3.5 1.5z" fill="#fff" stroke="${f[0]}" stroke-width="1.3"/><path d="M20 1.5v7h7" fill="none" stroke="${f[0]}" stroke-width="1.3"/><rect x="2" y="18" width="26" height="10" rx="1.5" fill="${f[0]}"/><text x="15" y="25.6" text-anchor="middle" font-family="Jost,Arial,sans-serif" font-size="7.6" font-weight="700" fill="#fff">${f[1]}</text></svg>`;
+}
 const EXT=/\.(docx|doc|xlsx|xls|pdf)$/i,MAXMB=50;
 const size=n=>!n?'':n<1024?n+' Б':n<1048576?Math.round(n/1024)+' КБ':(n/1048576).toFixed(1)+' МБ';
 const fd=d=>{if(!d)return '';try{return new Date(d).toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'})}catch(e){return ''}};
@@ -178,9 +184,9 @@ function target(h){
 }
 function hitsHtml(h){
   if(!h.length)return '<div class="fcard"><p class="empty" style="margin:0">Ничего не нашли. Попробуйте другое слово или уберите фильтры.</p></div>';
-  return '<ul class="dhits">'+h.map((x,i)=>`<li><button type="button" data-hit="${i}" class="fcard">
+  return '<ul class="dhits">'+h.map((x,i)=>`<li><button type="button" data-hit="${i}" class="fcard"><span class="dhl">${fico(x.file_name,26)}<span class="dhb">
    <b>${esc(x.title)}</b><span class="sub">${esc(x.object_name||'')} · ${esc(TYPES[x.doc_type]||'')} · ${esc(x.file_name)}${x.version_no?' · версия '+x.version_no:''}</span>
-   <span class="loc">${esc(x.location)}</span><span class="snip">${mark(x.snippet)}</span></button></li>`).join('')+'</ul>';
+   <span class="loc">${esc(x.location)}</span><span class="snip">${mark(x.snippet)}</span></span></span></button></li>`).join('')+'</ul>';
 }
 
 /* ============ Документы по объектам ============ */
@@ -292,7 +298,7 @@ function docHtml(d){
   const meta=[TYPES[d.doc_type]||'',d.doc_number?'№ '+d.doc_number:'',d.doc_date?fd(d.doc_date):''].filter(Boolean).join(' · ');
   const open=S.open.has(d.id),edit=S.edit===d.id;
   return `<li class="fcard ditem" data-id="${esc(d.id)}">
-   <div class="dh"><div><b class="dt">${esc(d.title)}</b>${meta?`<span class="sub">${esc(meta)}</span>`:''}</div>
+   <div class="dh"><div class="dhl">${fico(cur.file_name)}<div><b class="dt">${esc(d.title)}</b>${meta?`<span class="sub">${esc(meta)}</span>`:''}</div></div>
     <div class="dbadges">${cur.index_status&&cur.index_status!=='done'?`<span class="st st-${ix[1]}" ${cur.index_error?`title="${esc(cur.index_error)}"`:''}>${ix[0]}</span>`:''}${d.versions.length>1?`<span class="st st-v">версия ${cur.version_no}</span>`:''}</div></div>
    <p class="dfile">${esc(cur.file_name||'')} <small>${size(cur.size_bytes)} · обновлён ${fd(d.updated_at)}</small></p>
    ${(d.keywords||[]).length?`<p class="dkw">${d.keywords.map(k=>`<span>${esc(k)}</span>`).join('')}</p>`:''}
@@ -319,7 +325,7 @@ function editHtml(d){
 }
 function versHtml(d){
   return `<div class="dpanel"><h4>Версии файла</h4><ul class="dvers">${d.versions.map(v=>{const ix=IDX[v.index_status]||IDX.pending,cur=v.id===d.current;return `
-   <li data-v="${esc(v.id)}"><div><b>Версия ${v.version_no}</b>${cur?' <span class="st st-g">текущая</span>':''} <span class="sub">${esc(v.file_name)} · ${size(v.size_bytes)} · ${fd(v.created_at)} · ${ix[0]}</span>${v.comment?`<span class="sub">${esc(v.comment)}</span>`:''}</div>
+   <li data-v="${esc(v.id)}"><div class="dhl">${fico(v.file_name,24)}<div><b>Версия ${v.version_no}</b>${cur?' <span class="st st-g">текущая</span>':''} <span class="sub">${esc(v.file_name)} · ${size(v.size_bytes)} · ${fd(v.created_at)} · ${ix[0]}</span>${v.comment?`<span class="sub">${esc(v.comment)}</span>`:''}</div></div>
     <div class="row-act"><button class="btn o sm" type="button" data-act="view" data-v="${esc(v.id)}">Открыть</button><button class="btn o sm" type="button" data-act="dl" data-v="${esc(v.id)}" data-n="${esc(v.file_name)}">Скачать</button>${cur?'':`<button class="btn o sm" type="button" data-act="cur" data-v="${esc(v.id)}">Сделать текущей</button>`}</div></li>`}).join('')}</ul>
    <form class="form cols" data-form="ver" novalidate><label>Загрузить новую версию (файл)<input type="file" name="file" accept=".docx,.doc,.xlsx,.xls,.pdf"></label><label>Что изменилось <small>(необязательно)</small><input name="comment" maxlength="300"></label>
    <div class="full act"><button class="btn p sm" type="submit">Загрузить версию</button><button class="btn o sm" type="button" data-act="vcancel">Отмена</button><span class="err" role="alert"></span></div></form></div>`;
@@ -376,7 +382,7 @@ function onKey(e){if(e.key==='Escape')closeViewer()}
 async function openViewer(o){
   closeViewer();lastFocus=document.activeElement;
   const el=document.createElement('div');el.className='dvw';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',o.title);
-  el.innerHTML=`<div class="dvbox"><div class="dvh"><div><b>${esc(o.title)}</b><span class="sub">${esc(o.file||'')}${o.no?' · v'+o.no:''}</span></div>
+  el.innerHTML=`<div class="dvbox"><div class="dvh"><div class="dhl">${fico(o.file,26)}<div><b>${esc(o.title)}</b><span class="sub">${esc(o.file||'')}${o.no?' · v'+o.no:''}</span></div></div>
    <div class="row-act"><button class="btn o sm" type="button" id="dv-dl">Скачать</button><button class="btn p sm" type="button" id="dv-x">Закрыть</button></div></div>
    <div class="dvb" id="dv-body"><p class="demo">Открываем файл…</p></div></div>`;
   document.body.appendChild(el);document.body.classList.add('dv-open');vw={el,url:null};
