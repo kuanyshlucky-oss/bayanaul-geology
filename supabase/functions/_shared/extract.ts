@@ -34,7 +34,17 @@ export function findDates(text: string): string[] {
   return out;
 }
 export const dateTokens = (text: string) => [...new Set(findDates(text).map((d) => 'd' + d.replaceAll('-', '')))];
-const withIdx = (text: string) => { const t = dateTokens(text); return t.length ? `${text} ${t.join(' ')}` : text; };
+/* Суммы пишут с пробелами и запятой («800 000,00»), а ищут слитно («800000»): добавляем слитную запись в индекс. */
+export function numberTokens(text: string): string[] {
+  const out = new Set<string>();
+  for (const m of text.matchAll(/(?<![\d.,])\d{1,3}(?:[\s\u00a0]\d{3})+(?:[.,]\d+)?|(?<![\d.,])\d{4,}[.,]\d+/g)) {
+    const flat = m[0].replace(/[\s\u00a0]/g, '').replace(',', '.');
+    out.add(flat.split('.')[0]);
+    if (flat.includes('.')) out.add(flat.replace('.', ''));
+  }
+  return [...out];
+}
+const withIdx = (text: string) => { const t = [...dateTokens(text), ...numberTokens(text)]; return t.length ? `${text} ${t.join(' ')}` : text; };
 const mk = (c: Omit<Chunk, 'idx'>): Chunk => ({ ...c, idx: withIdx(c.text) });
 
 /* ---------- Excel: строки со всеми вкладками ---------- */
@@ -111,6 +121,18 @@ async function pdf(bytes: Uint8Array): Promise<Extracted> {
     }
   });
   return { chunks, truncated };
+}
+
+/* ---------- текст сканов, распознанный в браузере (OCR) ---------- */
+export function ocrChunks(pages: { page: number; text: string }[]): Chunk[] {
+  const chunks: Chunk[] = [];
+  for (const p of pages.slice(0, 200)) {
+    const t = String(p.text ?? '').replace(/\s+/g, ' ').trim();
+    for (let s = 0; s < t.length && chunks.length < MAX_CHUNKS; s += MAX_PIECE) {
+      chunks.push(mk({ kind: 'page', page_no: Number(p.page) || 1, text: t.slice(s, s + MAX_PIECE) }));
+    }
+  }
+  return chunks;
 }
 
 /* ---------- реквизиты ---------- */

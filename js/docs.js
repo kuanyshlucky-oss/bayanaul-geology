@@ -49,6 +49,7 @@ const live={
     if(!p.docId){const m={};if(p.number)m.doc_number=p.number;if(p.date)m.doc_date=p.date;if(p.keywords&&p.keywords.length)m.keywords=p.keywords;
       if(Object.keys(m).length)await c.from('documents').update(m).eq('id',id)}
     let idx='';try{const r=await fn('index-document',{version_id:vid});if(r&&r.status&&r.status!=='done')idx=r.message||''}catch(e){idx='Файл загружен, но не прочитан для поиска: '+e.message}
+    if(p.ocr){try{const pages=await p.ocr;if(pages&&pages.some(x=>x.text&&x.text.trim().length>10)){const r=await fn('index-document',{version_id:vid,ocr_pages:pages});if(r&&r.status==='done')idx=''}else idx=idx||'Скан не удалось распознать: поиск по тексту недоступен.'}catch(e){idx='Файл загружен, но распознать скан не получилось: '+e.message}}
     return idx;
   },
   async update(id,m){const c=await client();ck(await c.from('documents').update(m).eq('id',id))},
@@ -211,12 +212,13 @@ function uploadForm(){
   return `<div class="fcard dup"><h3>Загрузить в «${esc(objName(S.obj))}»</h3>
    <form class="form" id="d-up" novalidate>
     <label class="drop" id="u-drop"><input id="u-file" type="file" accept=".docx,.doc,.xlsx,.xls,.pdf"><span class="dropt"><b>Выберите файл</b> или перетащите его сюда</span><span class="drops" id="u-fn">Word, Excel или PDF, до ${MAXMB} МБ</span></label>
+    <p class="demo" id="u-smart" aria-live="polite" style="margin:0"></p>
     <label>Название <small>(можно не заполнять — возьмём имя файла)</small><input id="u-title" maxlength="250"></label>
     <label>Тип документа<select id="u-type">${typeOpts('other')}</select></label>
     <details class="dmore"><summary>Номер, дата, ключевые слова</summary>
      <div class="cols"><label>Номер<input id="u-num" maxlength="60"></label><label>Дата документа<input id="u-date" type="date"></label>
      <label class="full">Ключевые слова (через запятую)<input id="u-kw" maxlength="200"></label></div>
-     <p class="demo" style="margin-top:6px">Если номер и дату не указать, мы попробуем найти их в тексте файла.</p></details>
+     <p class="demo" style="margin-top:6px">Номер, дату, тип и ключевые слова мы подставляем из файла сами: проверьте их перед загрузкой.</p></details>
     <div class="act"><button class="btn p" type="submit">Загрузить</button><button class="btn o" type="button" id="u-cancel">Отмена</button><span class="err" id="u-err" role="alert"></span></div>
    </form></div>`;
 }
@@ -225,17 +227,48 @@ function bindUpload(){
   const f=$('d-up');if(!f)return;
   const inp=$('u-file'),drop=$('u-drop'),fn=$('u-fn');
   const show=()=>{const x=inp.files[0];fn.textContent=x?x.name+' · '+size(x.size):'Word, Excel или PDF, до '+MAXMB+' МБ';drop.classList.toggle('has',!!x)};
-  inp.onchange=show;
+  let job=null;
+  const setv=(id,v,force)=>{const e=$(id);if(e&&v&&(force||!e.value.trim())){e.value=v;return true}return false};
+  const fill=g=>{
+    const done=[];
+    if(setv('u-title',g.title))done.push('название');
+    if(g.type&&g.type!=='other'&&$('u-type').value==='other'){$('u-type').value=g.type;done.push('тип')}
+    else if(g.label&&$('u-type').value==='other'&&g.type==='other'){}
+    if(setv('u-num',g.number))done.push('номер');
+    if(setv('u-date',g.date))done.push('дату');
+    if(g.keywords&&g.keywords.length&&!$('u-kw').value.trim()){$('u-kw').value=g.keywords.join(', ');done.push('ключевые слова')}
+    const d=f.querySelector('details.dmore');if(d&&done.length)d.open=true;
+    return done;
+  };
+  const smart=async file=>{
+    job=null;if(!window.BGSmart||!file||!EXT.test(file.name))return;
+    const msg=$('u-smart');if(msg)msg.textContent='Читаем файл…';
+    try{
+      const r=await window.BGSmart.readText(file);if(inp.files[0]!==file)return;
+      const g=window.BGSmart.guess(r.text,file.name),done=fill(g);
+      if(msg)msg.textContent=done.length?'Подставили из файла: '+done.join(', ')+'. Проверьте и исправьте при необходимости.':'';
+      if(r.scan&&/\.pdf$/i.test(file.name)){
+        const upd=(i,n)=>{if(inp.files[0]===file&&msg)msg.textContent='Это скан. Распознаём текст: страница '+Math.min(i+1,n)+' из '+n+'…'};
+        const p=window.BGSmart.ocrPdf(file,upd,30).then(pages=>{
+          if(inp.files[0]===file){const t=pages.map(x=>x.text).join('\n'),d2=fill(window.BGSmart.guess(t,file.name));
+            if(msg)msg.textContent='Скан распознан: теперь документ ищется по тексту.'+(d2.length?' Подставили: '+d2.join(', ')+'.':'')}
+          return pages});
+        p.catch(e=>{if(msg)msg.textContent='Скан не удалось распознать ('+e.message+'). Документ найдётся только по названию и реквизитам.'});
+        job=p;
+      }
+    }catch(e){if(msg)msg.textContent=''}
+  };
+  inp.onchange=()=>{show();smart(inp.files[0])};
   ['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
   ['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
-  drop.addEventListener('drop',e=>{if(e.dataTransfer&&e.dataTransfer.files.length){try{inp.files=e.dataTransfer.files}catch(x){}show()}});
+  drop.addEventListener('drop',e=>{if(e.dataTransfer&&e.dataTransfer.files.length){try{inp.files=e.dataTransfer.files}catch(x){}show();smart(inp.files[0])}});
   $('u-cancel').onclick=()=>{S.up=false;drawDocs()};
   f.onsubmit=async e=>{
     e.preventDefault();const er=$('u-err'),file=inp.files[0];
     const bad=checkFile(file);if(bad){note(er,bad);return}
-    const b=f.querySelector('button[type=submit]');b.disabled=true;note(er,'Загружаем и читаем файл…',true);
+    const b=f.querySelector('button[type=submit]');b.disabled=true;note(er,job?'Загружаем файл и дожидаемся распознавания скана…':'Загружаем и читаем файл…',true);
     try{
-      const w=await api.upload({file,objectId:S.obj,title:$('u-title').value.trim(),type:$('u-type').value,number:$('u-num').value.trim(),date:$('u-date').value,keywords:$('u-kw').value.split(',').map(s=>s.trim()).filter(Boolean)});
+      const w=await api.upload({file,objectId:S.obj,title:$('u-title').value.trim(),type:$('u-type').value,number:$('u-num').value.trim(),date:$('u-date').value,keywords:$('u-kw').value.split(',').map(s=>s.trim()).filter(Boolean),ocr:job});
       S.up=false;await loadDocs();drawDocs();note($('d-msg'),w||'Документ загружен.',!w);
     }catch(x){note(er,x.message);b.disabled=false}
   };

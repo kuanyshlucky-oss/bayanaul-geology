@@ -2,7 +2,7 @@
 // Вызывается сайтом сразу после upload_document: { version_id }. Повторный вызов переиндексирует файл.
 // Деплой: supabase functions deploy index-document
 import { cors, fail, reply, requireStaff } from '../_shared/http.ts';
-import { extract } from '../_shared/extract.ts';
+import { extract, ocrChunks, requisites } from '../_shared/extract.ts';
 
 const MAX_BYTES = 50 * 1024 * 1024;
 const BATCH = 500;
@@ -14,7 +14,7 @@ Deno.serve(async (req) => {
   if (auth.error) return auth.error;
   const { db, user } = auth;
 
-  let body: { version_id?: string };
+  let body: { version_id?: string; ocr_pages?: { page: number; text: string }[] };
   try { body = await req.json(); } catch { return fail('Неверный запрос'); }
   const vid = body.version_id;
   if (!vid || !/^[0-9a-f-]{36}$/i.test(vid)) return fail('Не указана версия файла');
@@ -31,7 +31,12 @@ Deno.serve(async (req) => {
     const file = await db.storage.from('documents').download(v.storage_path);
     if (file.error || !file.data) throw new Error('Файл не найден в хранилище');
     if (file.data.size > MAX_BYTES) throw new Error('Файл больше 50 МБ');
-    const res = await extract(v.file_name, new Uint8Array(await file.data.arrayBuffer()));
+    let res = await extract(v.file_name, new Uint8Array(await file.data.arrayBuffer()));
+    // Скан без текстового слоя: берём текст, распознанный в браузере.
+    if (res.ok && res.chunks.length === 0 && Array.isArray(body.ocr_pages) && body.ocr_pages.length) {
+      const chunks = ocrChunks(body.ocr_pages);
+      if (chunks.length) res = { ok: true, chunks, truncated: false, ...requisites(chunks) };
+    }
 
     if (!res.ok) {
       await setStatus({ index_status: res.reason === 'unsupported' ? 'unsupported' : 'error', index_error: res.message, indexed_at: new Date().toISOString() });
