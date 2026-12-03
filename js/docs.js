@@ -9,10 +9,10 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const TYPES={contract:'Договор',report:'Отчёт',estimate:'Смета',act:'Акт',survey:'Изыскания',other:'Другое'};
 const IDX={pending:['В очереди','w'],indexing:['Индексируется','w'],done:['В поиске','g'],error:['Не прочитан','r'],unsupported:['Без поиска','n']};
 /* значок типа файла: PDF, Excel, Word */
-const FI={pdf:['#d93a2f','PDF'],xlsx:['#1d7a46','XLS'],xls:['#1d7a46','XLS'],docx:['#2a5db0','DOC'],doc:['#2a5db0','DOC']};
+const FI={pdf:['#d93a2f','PDF'],xlsx:['#1d7a46','Excel'],xls:['#1d7a46','Excel'],docx:['#2a5db0','Word'],doc:['#2a5db0','Word']};
 function fico(name,sz){
   const e=((String(name||'').toLowerCase().match(/\.([a-z0-9]+)$/)||[])[1])||'',f=FI[e]||['#8a8f98','FILE'],s=sz||30;
-  return `<svg class="fico" width="${s}" height="${Math.round(s*1.2)}" viewBox="0 0 30 36" aria-hidden="true"><path d="M3 1.5h17l7 7V33a1.5 1.5 0 0 1-1.5 1.5h-22A1.5 1.5 0 0 1 2 33V3A1.5 1.5 0 0 1 3.5 1.5z" fill="#fff" stroke="${f[0]}" stroke-width="1.3"/><path d="M20 1.5v7h7" fill="none" stroke="${f[0]}" stroke-width="1.3"/><rect x="2" y="18" width="26" height="10" rx="1.5" fill="${f[0]}"/><text x="15" y="25.6" text-anchor="middle" font-family="Jost,Arial,sans-serif" font-size="7.6" font-weight="700" fill="#fff">${f[1]}</text></svg>`;
+  return `<svg class="fico" width="${s}" height="${Math.round(s*1.2)}" viewBox="0 0 30 36" aria-hidden="true"><path d="M3 1.5h17l7 7V33a1.5 1.5 0 0 1-1.5 1.5h-22A1.5 1.5 0 0 1 2 33V3A1.5 1.5 0 0 1 3.5 1.5z" fill="#fff" stroke="${f[0]}" stroke-width="1.3"/><path d="M20 1.5v7h7" fill="none" stroke="${f[0]}" stroke-width="1.3"/><rect x="2" y="18" width="26" height="10" rx="1.5" fill="${f[0]}"/><text x="15" y="25.6" text-anchor="middle" font-family="Jost,Arial,sans-serif" font-size="${f[1].length>3?6.6:7.6}" font-weight="700" fill="#fff">${f[1]}</text></svg>`;
 }
 const EXT=/\.(docx|doc|xlsx|xls|pdf)$/i,MAXMB=50;
 const size=n=>!n?'':n<1024?n+' Б':n<1048576?Math.round(n/1024)+' КБ':(n/1048576).toFixed(1)+' МБ';
