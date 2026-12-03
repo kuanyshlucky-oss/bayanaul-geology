@@ -31,6 +31,7 @@ const live={
   async signOut(){const c=await loadSb();await c.auth.signOut()},
   async setPassword(p){const c=await loadSb();const {error}=await c.auth.updateUser({password:p,data:{must_change_password:false}});if(error)throw error},
   async reset(email){const c=await loadSb();const {error}=await c.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+'#cabinet'});if(error)throw error},
+  async role(u){const c=await loadSb();const {data}=await c.from('profiles').select('role,active').eq('id',u.id).maybeSingle();return data&&data.active?data.role:null},
   async profile(u){const c=await loadSb();const {data}=await c.from('profiles').select('full_name,phone').eq('id',u.id).maybeSingle();return data||{full_name:'',phone:''}},
   async saveProfile(u,p){const c=await loadSb();const {error}=await c.from('profiles').update({full_name:p.full_name,phone:p.phone}).eq('id',u.id);if(error)throw error},
   async list(u){const c=await loadSb();const {data,error}=await c.from('requests').select('id,service,message,status,created_at').eq('user_id',u.id).order('created_at',{ascending:false});if(error)throw error;return data||[]},
@@ -45,6 +46,7 @@ const demo={
   async signOut(){wr('user',null)},
   async setPassword(){},
   async reset(){},
+  async role(){return 'admin'},
   async profile(){return rd('profile',{full_name:'',phone:''})},
   async saveProfile(u,p){wr('profile',p)},
   async list(){return rd('reqs',[])},
@@ -110,48 +112,75 @@ function showSetPassword(){
   };
 }
 
+/* Рабочее пространство после входа: вкладки «Документы», «Заявки», «Профиль», «Сотрудники» (руководство) */
+let WK='docs',goTab=null;
+const GO={docs:'docs',admin:'staff'};
 async function showCab(){
   root.innerHTML='<p class="demo">Загрузка…</p>';
-  let prof={full_name:'',phone:''},list=[],fail='';
-  try{[prof,list]=await Promise.all([api.profile(user),api.list(user)])}catch(x){fail=ru(x.message)}
+  let role=null,prof={full_name:'',phone:''};
+  try{[role,prof]=await Promise.all([api.role(user),api.profile(user)])}catch(x){}
+  const staff=role==='employee'||role==='admin';
+  const tabs=[staff&&['docs','Документы'],['reqs','Заявки'],['me','Профиль'],role==='admin'&&['staff','Сотрудники']].filter(Boolean);
+  if(!tabs.some(t=>t[0]===WK))WK=tabs[0][0];
   const name=prof.full_name||user.email;
   root.innerHTML=`
-  <div class="cabgrid">
-    <div class="fcard cabside">
-      <h3>${esc(name)}</h3><p class="mail">${esc(user.email||'')}</p>
-      <form class="form" id="proform" novalidate>
-        <label class="full">Имя<input id="p-name" value="${esc(prof.full_name)}" autocomplete="name"></label>
-        <label class="full">Телефон<input id="p-phone" type="tel" value="${esc(prof.phone)}" autocomplete="tel"></label>
-        <div class="full act"><button class="btn o sm" type="submit">Сохранить</button><span class="err" id="p-err" role="status"></span></div>
+  <div class="wk">
+    <div class="fcard wkbar"><div><b id="wk-name">${esc(name)}</b><span class="mail" style="margin:0">${esc(user.email||'')}</span></div><button class="btn o sm" id="c-out" type="button">Выйти</button></div>
+    <div class="tabs wktabs" role="tablist">${tabs.map(t=>`<button type="button" role="tab" data-wk="${t[0]}">${t[1]}</button>`).join('')}</div>
+    <div id="wk-body"></div>
+    ${LIVE?'':'<p class="demo">Демо-режим: кабинет пока не подключён к серверу, данные хранятся только в этом браузере.</p>'}
+  </div>`;
+  $('c-out').onclick=async()=>{try{await api.signOut()}catch(e){}user=null;goTab=null;shellAuth()};
+  const sel=k=>{WK=k;root.querySelectorAll('.wktabs button').forEach(b=>{const on=b.dataset.wk===k;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});paintTab(k,prof)};
+  root.querySelector('.wktabs').onclick=e=>{const b=e.target.closest('button[data-wk]');if(b)sel(b.dataset.wk)};
+  goTab=k=>{if(tabs.some(t=>t[0]===k))sel(k)};
+  sel(WK);
+}
+/* модули docs.js и admin.js грузятся после кабинета: ждём, пока появятся */
+const mod=async n=>{for(let i=0;i<200&&!window[n];i++)await new Promise(r=>setTimeout(r,25));return window[n]};
+async function paintTab(k,prof){
+  const body=$('wk-body');
+  if(k==='docs'){body.innerHTML='<div class="dcs"></div>';const el=body.firstChild,m=await mod('BGDocs');if(m&&WK==='docs')return m.mount(el);if(!m)el.innerHTML='<p class="err">Не удалось загрузить раздел.</p>';return}
+  if(k==='staff'){body.innerHTML='<div></div>';const el=body.firstChild,m=await mod('BGAdmin');if(m&&WK==='staff')return m.mount(el);if(!m)el.innerHTML='<p class="err">Не удалось загрузить раздел.</p>';return}
+  if(k==='me')return paintProfile(body,prof);
+  body.innerHTML='<p class="demo">Загрузка…</p>';
+  let list=[],fail='';try{list=await api.list(user)}catch(x){fail=ru(x.message)}
+  if(WK!=='reqs')return;
+  body.innerHTML=`
+  <div class="cabmain">
+    <div class="fcard">
+      <h3>Новая заявка</h3>
+      <form class="form" id="newform" novalidate>
+        <label class="full">Услуга<select id="n-svc">${SVC.map(s=>`<option>${esc(s)}</option>`).join('')}</select></label>
+        <label class="full">Объект и задача<textarea id="n-msg" rows="3" placeholder="Например: участок 10 соток, нужна скважина и геология под дом"></textarea></label>
+        <div class="full act"><button class="btn p" type="submit">Отправить заявку</button><span class="err" id="n-err" role="alert"></span></div>
       </form>
-      <button class="btn o sm" id="c-out" type="button">Выйти</button>
-      ${LIVE?'':'<p class="demo">Демо-режим: данные только в этом браузере.</p>'}
     </div>
-    <div class="cabmain">
-      <div class="fcard">
-        <h3>Новая заявка</h3>
-        <form class="form" id="newform" novalidate>
-          <label class="full">Услуга<select id="n-svc">${SVC.map(s=>`<option>${esc(s)}</option>`).join('')}</select></label>
-          <label class="full">Объект и задача<textarea id="n-msg" rows="3" placeholder="Например: участок 10 соток, нужна скважина и геология под дом"></textarea></label>
-          <div class="full act"><button class="btn p" type="submit">Отправить заявку</button><span class="err" id="n-err" role="alert"></span></div>
-        </form>
-      </div>
-      <div class="fcard">
-        <h3>Мои заявки</h3>
-        <div id="reqlist">${fail?`<p class="err">${esc(fail)}</p>`:renderList(list)}</div>
-      </div>
+    <div class="fcard">
+      <h3>Мои заявки</h3>
+      <div id="reqlist">${fail?`<p class="err">${esc(fail)}</p>`:renderList(list)}</div>
     </div>
   </div>`;
-  $('c-out').onclick=async()=>{try{await api.signOut()}catch(e){}user=null;shellAuth()};
-  $('proform').onsubmit=async e=>{e.preventDefault();const p={full_name:$('p-name').value.trim(),phone:$('p-phone').value.trim()},er=$('p-err');
-    try{await api.saveProfile(user,p);note(er,'Сохранено',true);root.querySelector('.cabside h3').textContent=p.full_name||user.email}catch(x){note(er,ru(x.message))}};
   $('newform').onsubmit=async e=>{e.preventDefault();const er=$('n-err'),msg=$('n-msg').value.trim();
-    const pn=$('p-name').value.trim()||prof.full_name||user.email,pp=$('p-phone').value.trim()||prof.phone;
-    if(!pp||pp.replace(/\D/g,'').length<10){note(er,'Сначала укажите телефон в профиле слева и сохраните.');return}
+    const p=await api.profile(user).catch(()=>prof)||prof,pn=p.full_name||user.email,pp=p.phone;
+    if(!pp||pp.replace(/\D/g,'').length<10){note(er,'Сначала укажите телефон во вкладке «Профиль».');return}
     if(!msg){note(er,'Опишите объект и задачу.');return}
     const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;
     try{await api.add(user,{name:pn,phone:pp,service:$('n-svc').value,message:msg});$('n-msg').value='';note(er,'Заявка отправлена. Мы свяжемся с вами.',true);
       $('reqlist').innerHTML=renderList(await api.list(user))}catch(x){note(er,ru(x.message))}btn.disabled=false};
+}
+function paintProfile(body,prof){
+  body.innerHTML=`
+  <div class="fcard cabauth" style="margin:0">
+    <h3>Профиль</h3><p class="mail">${esc(user.email||'')}</p>
+    <form class="form" id="proform" novalidate>
+      <label class="full">Имя<input id="p-name" value="${esc(prof.full_name)}" autocomplete="name"></label>
+      <label class="full">Телефон<input id="p-phone" type="tel" value="${esc(prof.phone)}" autocomplete="tel"></label>
+      <div class="full act"><button class="btn p" type="submit">Сохранить</button><span class="err" id="p-err" role="status"></span></div>
+    </form>
+  </div>`;
+  $('proform').onsubmit=async e=>{e.preventDefault();const p={full_name:$('p-name').value.trim(),phone:$('p-phone').value.trim()},er=$('p-err');
+    try{await api.saveProfile(user,p);prof.full_name=p.full_name;prof.phone=p.phone;note(er,'Сохранено',true);const n=$('wk-name');if(n)n.textContent=p.full_name||user.email}catch(x){note(er,ru(x.message))}};
 }
 function renderList(a){
   if(!a.length)return '<p class="empty">Заявок пока нет. Отправьте первую — она появится здесь, и вы увидите статус.</p>';
@@ -165,9 +194,11 @@ async function init(){
   try{user=await api.user()}catch(x){root.innerHTML=`<p class="err">${esc(ru(x.message))}</p>`;started=false;return}
   user?await afterLogin():shellAuth();
 }
-addEventListener('hashchange',()=>{if(location.hash==='#cabinet')init()});
+const hid=()=>location.hash.slice(1);
+addEventListener('hashchange',()=>{const t=GO[hid()];if(t){WK=t;if(goTab)goTab(t);init()}else if(hid()==='cabinet')init()});
 if(LINK){api.user().then(()=>{location.hash='#cabinet';init()}).catch(()=>{location.hash='#cabinet';init()})}
-else if(location.hash==='#cabinet')init();
+else if(GO[hid()]){WK=GO[hid()];init()}
+else if(hid()==='cabinet')init();
 else if(LIVE)api.user().then(u=>{const b=$('cabbtn');if(b&&u)b.textContent='Мой кабинет'}).catch(()=>{});
 
 /* заявка с главной формы тоже попадает в базу */

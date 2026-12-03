@@ -2,11 +2,10 @@
    Работает с Supabase (таблицы и функции из supabase/) или в демо-режиме на примерах (js/docs-demo.js). */
 (function(){
 'use strict';
-const root=document.getElementById('dcs');if(!root)return;
+let root=null;
 const CFG=window.BG_CONFIG||{},LIVE=!!(CFG.supabaseUrl&&CFG.supabaseKey);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const link=document.querySelector('a[data-nav="docs"]');
 const TYPES={contract:'Договор',report:'Отчёт',estimate:'Смета',act:'Акт',survey:'Изыскания',other:'Другое'};
 const IDX={pending:['В очереди','w'],indexing:['Индексируется','w'],done:['В поиске','g'],error:['Не прочитан','r'],unsupported:['Без поиска','n']};
 const EXT=/\.(docx|doc|xlsx|xls|pdf)$/i,MAXMB=50;
@@ -100,82 +99,144 @@ const demo={
 const api=LIVE?live:demo;
 
 /* ============ Состояние и каркас ============ */
-const S={up:false,me:null,objects:[],obj:null,tab:'docs',docs:[],open:new Set(),edit:null,hits:null,f:{q:'',object:'',type:'',ext:'',from:'',to:'',old:false}};
+const S={up:false,me:null,objects:[],obj:null,trash:false,docs:[],open:new Set(),edit:null,hits:null,fl:false,f:{q:'',object:'',type:'',ext:'',from:'',to:'',old:false}};
 const isAdmin=()=>S.me&&S.me.role==='admin';
 const msg=t=>{root.innerHTML=`<div class="fcard"><p class="demo" style="margin:0">${t}</p></div>`};
 const fail=(e,el)=>{note(el||$('d-msg'),(e&&e.message)||String(e))};
+const objName=id=>{const o=S.objects.find(x=>x.id===id);return o?o.name:''};
 
 async function access(){
   let me=null;try{if(!LIVE||window.BGSb)me=await api.me()}catch(e){}
-  S.me=me;if(link)link.hidden=!me;return me;
+  S.me=me;return me;
 }
 async function render(){
-  if(!(await access())){msg('Раздел для сотрудников. Войдите в аккаунт: <a href="#cabinet">Кабинет</a>.');return}
+  if(!root)return;
+  if(!(await access())){msg('Раздел для сотрудников. Войдите в аккаунт.');return}
   if(!LIVE&&!D()){try{await loadJs('js/docs-demo.js')}catch(e){msg('Не удалось загрузить демо-данные.');return}}
   root.innerHTML='<p class="demo">Загрузка…</p>';
   try{S.objects=await api.objects()}catch(e){msg('Не удалось загрузить объекты: '+esc(e.message));return}
   if(!S.obj||!S.objects.some(o=>o.id===S.obj))S.obj=S.objects[0]?S.objects[0].id:null;
-  shell();await tab(S.tab);
+  shell();await view();
 }
+
+/* ============ Каркас: поиск всегда сверху, под ним папки или результаты ============ */
+const typeOpts=(sel,all)=>(all?`<option value="">Любой тип</option>`:'')+Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===sel?'selected':''}>${v}</option>`).join('');
+const objOpts=(sel,all)=>(all?`<option value="">Все объекты</option>`:'')+S.objects.map(o=>`<option value="${esc(o.id)}" ${o.id===sel?'selected':''}>${esc(o.name)}</option>`).join('');
+const nFilters=()=>['object','type','ext','from','to'].filter(k=>S.f[k]).length+(S.f.old?1:0);
+
 function shell(){
-  const t=(k,l)=>`<button type="button" data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`;
-  root.innerHTML=`<div class="tabs dtabs" role="tablist">${t('docs','Документы')}${t('search','Поиск')}${isAdmin()?t('trash','Корзина'):''}</div><p class="err" id="d-msg" role="alert"></p><div id="d-body"></div>`;
-  root.querySelector('.dtabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)tab(b.dataset.tab)};
+  const f=S.f;
+  root.innerHTML=`
+  <form class="fcard dsb" id="d-sf" role="search" novalidate>
+    <div class="dsrow">
+      <input id="s-q" type="search" value="${esc(f.q)}" placeholder="Найти документ: слово из файла, номер, дата (12.03.2026)" autocomplete="off" aria-label="Поиск по документам">
+      <button class="btn p" type="submit">Найти</button>
+      <button class="btn o" type="button" id="s-fl" aria-expanded="${S.fl}" aria-controls="s-filters"></button>
+    </div>
+    <div class="dflt cols" id="s-filters" ${S.fl?'':'hidden'}>
+      <label>Объект<select id="s-obj">${objOpts(f.object,true)}</select></label>
+      <label>Тип документа<select id="s-type">${typeOpts(f.type,true)}</select></label>
+      <label>Формат файла<select id="s-ext"><option value="">Любой</option>${[['xlsx','Excel (xlsx)'],['xls','Excel (xls)'],['docx','Word'],['pdf','PDF']].map(([x,l])=>`<option value="${x}" ${f.ext===x?'selected':''}>${l}</option>`).join('')}</select></label>
+      <label>Дата документа: с<input id="s-from" type="date" value="${esc(f.from)}"></label>
+      <label>по<input id="s-to" type="date" value="${esc(f.to)}"></label>
+      <label class="chk"><input id="s-old" type="checkbox" ${f.old?'checked':''}> Искать и в старых версиях</label>
+    </div>
+    <p class="dhint">Ищем внутри Excel (все вкладки), Word и PDF, а также по названию, номеру и ключевым словам.</p>
+  </form>
+  <p class="err" id="d-msg" role="alert"></p>
+  <div id="d-view"></div>`;
+  const label=()=>{const n=nFilters();$('s-fl').textContent='Фильтры'+(n?' ('+n+')':'')};label();
+  $('s-fl').onclick=()=>{S.fl=!S.fl;$('s-filters').hidden=!S.fl;$('s-fl').setAttribute('aria-expanded',S.fl)};
+  $('d-sf').onsubmit=async e=>{
+    e.preventDefault();note($('d-msg'),'');
+    Object.assign(S.f,{q:$('s-q').value.trim(),object:$('s-obj').value,type:$('s-type').value,ext:$('s-ext').value,from:$('s-from').value,to:$('s-to').value,old:$('s-old').checked});label();
+    if(!S.f.q){S.hits=null;return view()}
+    const b=e.target.querySelector('button[type=submit]');b.disabled=true;$('d-view').innerHTML='<p class="demo">Ищем…</p>';
+    try{S.hits=await api.search(S.f);drawHits()}catch(x){S.hits=null;await view();fail(x)}b.disabled=false;
+  };
 }
-async function tab(k){
-  S.tab=k;root.querySelectorAll('.dtabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===k));note($('d-msg'),'');
-  if(k==='search')return drawSearch();
-  await loadDocs();drawDocs(k==='trash');
+async function view(){
+  if(S.hits)return drawHits();
+  await loadDocs();drawDocs();
 }
 async function loadDocs(){
   S.docs=[];if(!S.obj)return;
-  try{S.docs=await api.docs(S.obj,S.tab==='trash')}catch(e){fail(e)}
+  try{S.docs=await api.docs(S.obj,S.trash)}catch(e){fail(e)}
+}
+
+/* ============ Результаты поиска ============ */
+function drawHits(){
+  $('d-view').innerHTML=`<div class="dreshead"><div><b>Результаты по запросу «${esc(S.f.q)}»</b><span class="sub">${S.hits.length?'Найдено: '+S.hits.length+'. Нажмите на результат, чтобы открыть файл в нужном месте.':''}</span></div><button class="btn o sm" type="button" id="s-clear">Сбросить поиск</button></div>${hitsHtml(S.hits)}`;
+  $('s-clear').onclick=()=>{S.hits=null;S.f.q='';$('s-q').value='';view()};
+  $('d-view').querySelector('.dhits')&&($('d-view').querySelector('.dhits').onclick=e=>{const b=e.target.closest('[data-hit]');if(!b)return;const h=S.hits[+b.dataset.hit];openViewer({versionId:h.version_id,title:h.title,file:h.file_name,no:h.version_no,target:target(h)})});
+}
+function target(h){
+  const loc=h.location||'',m1=loc.match(/Вкладка «(.+)», ячейка ([A-Z]+\d+)/),m2=loc.match(/Страница (\d+)/);
+  const words=[...String(h.snippet||'').matchAll(/\[\[(.+?)\]\]/g)].map(x=>x[1]);
+  return m1?{sheet:m1[1],cell:m1[2],words}:m2?{page:+m2[1],words}:{words};
+}
+function hitsHtml(h){
+  if(!h.length)return '<div class="fcard"><p class="empty" style="margin:0">Ничего не нашли. Попробуйте другое слово или уберите фильтры.</p></div>';
+  return '<ul class="dhits">'+h.map((x,i)=>`<li><button type="button" data-hit="${i}" class="fcard">
+   <b>${esc(x.title)}</b><span class="sub">${esc(x.object_name||'')} · ${esc(TYPES[x.doc_type]||'')} · ${esc(x.file_name)}${x.version_no?' · версия '+x.version_no:''}</span>
+   <span class="loc">${esc(x.location)}</span><span class="snip">${mark(x.snippet)}</span></button></li>`).join('')+'</ul>';
 }
 
 /* ============ Документы по объектам ============ */
-const typeOpts=(sel,all)=>(all?`<option value="">Любой тип</option>`:'')+Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===sel?'selected':''}>${v}</option>`).join('');
-const objOpts=(sel,all)=>(all?`<option value="">Все объекты</option>`:'')+S.objects.map(o=>`<option value="${esc(o.id)}" ${o.id===sel?'selected':''}>${esc(o.name)}</option>`).join('');
-
-function drawDocs(trash){
-  const body=$('d-body');
+function drawDocs(){
+  const trash=S.trash,body=$('d-view'),n=S.docs.length;
+  const word=n%10===1&&n%100!==11?'документ':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'документа':'документов');
   body.innerHTML=`<div class="dgrid">
    <aside class="fcard dobj"><h3>Объекты</h3>
+    <select id="d-objsel" class="dobjsel" aria-label="Объект">${S.objects.map(o=>`<option value="${esc(o.id)}" ${o.id===S.obj?'selected':''}>${esc(o.name)}</option>`).join('')}</select>
     <ul id="d-objs">${S.objects.map(o=>`<li><button type="button" data-obj="${esc(o.id)}" class="${o.id===S.obj?'on':''}">${esc(o.name)}</button></li>`).join('')||'<li class="empty">Объектов пока нет.</li>'}</ul>
-    ${isAdmin()?`<form class="form" id="d-newobj" novalidate><label class="full">Новый объект<input id="d-objname" maxlength="200" placeholder="Например: Баянаул, участок 2"></label><div class="full act"><button class="btn o sm" type="submit">Добавить</button></div></form>`:'<p class="demo">Новые объекты добавляет руководство.</p>'}
+    ${isAdmin()?`<details class="dmore"><summary>＋ Новый объект</summary><form class="form" id="d-newobj" novalidate><label>Название<input id="d-objname" maxlength="200" placeholder="Например: Баянаул, участок 2"></label><div class="act"><button class="btn o sm" type="submit">Добавить</button></div></form></details>
+    <button class="lnk dtrash" type="button" id="d-trash">${trash?'← Назад к документам':'Корзина'}</button>`:''}
    </aside>
    <div class="dmain">
-    ${trash?'<div class="fcard"><h3>Корзина</h3><p class="demo" style="margin-top:0">Удалённые документы объекта. Восстановить может руководство.</p></div>':uploadForm()}
-    <div id="d-list">${listHtml(trash)}</div>
+    ${S.obj?`<div class="dmh"><div><h3>${trash?'Корзина: ':''}${esc(objName(S.obj))}</h3><span class="sub">${n?n+' '+word:(trash?'Пусто':'Пока нет документов')}</span></div>
+      ${trash?'':`<button class="btn ${S.up?'o':'p'}" type="button" id="d-upbtn" aria-expanded="${S.up}">${S.up?'Закрыть форму':'＋ Загрузить документ'}</button>`}</div>`:''}
+    ${trash?'<p class="demo" style="margin:0">Удалённые документы. Восстановить может руководство.</p>':uploadForm()}
+    <div id="d-list">${listHtml()}</div>
    </div></div>`;
-  $('d-objs').onclick=async e=>{const b=e.target.closest('button[data-obj]');if(!b)return;S.obj=b.dataset.obj;S.open.clear();S.edit=null;await loadDocs();drawDocs(trash)};
-  const no=$('d-newobj');if(no)no.onsubmit=async e=>{e.preventDefault();const n=$('d-objname').value.trim();if(!n)return;try{await api.addObject(n,S.me);S.objects=await api.objects();const o=S.objects.find(x=>x.name===n);if(o)S.obj=o.id;await loadDocs();drawDocs(trash)}catch(x){fail(x)}};
-  bindUpload();bindList(trash);
+  const pick=async id=>{S.obj=id;S.open.clear();S.edit=null;S.up=false;await loadDocs();drawDocs()};
+  $('d-objs').onclick=e=>{const b=e.target.closest('button[data-obj]');if(b)pick(b.dataset.obj)};
+  $('d-objsel').onchange=e=>pick(e.target.value);
+  const tr=$('d-trash');if(tr)tr.onclick=async()=>{S.trash=!S.trash;S.up=false;S.open.clear();S.edit=null;await loadDocs();drawDocs()};
+  const no=$('d-newobj');if(no)no.onsubmit=async e=>{e.preventDefault();const nm=$('d-objname').value.trim();if(!nm)return;try{await api.addObject(nm,S.me);S.objects=await api.objects();const o=S.objects.find(x=>x.name===nm);if(o)S.obj=o.id;S.trash=false;await loadDocs();drawDocs()}catch(x){fail(x)}};
+  bindUpload();bindList();
 }
 function uploadForm(){
-  if(!S.obj)return '<div class="fcard"><p class="empty" style="margin:0">Сначала нужен объект: его создаёт руководство.</p></div>';
-  const btn=`<div class="dtop"><button class="btn ${S.up?'o':'p'}" type="button" id="d-upbtn" aria-expanded="${S.up}">${S.up?'Свернуть форму':'Загрузить документ'}</button></div>`;
-  if(!S.up)return btn;
-  return btn+`<div class="fcard"><h3>Загрузить документ</h3>
-   <form class="form cols" id="d-up" novalidate>
-    <label class="full">Файл (Word, Excel или PDF, до ${MAXMB} МБ)<input id="u-file" type="file" accept=".docx,.doc,.xlsx,.xls,.pdf"></label>
-    <label>Название<input id="u-title" maxlength="250" placeholder="По умолчанию — имя файла"></label>
-    <label>Тип<select id="u-type">${typeOpts('other')}</select></label>
-    <label>Номер<input id="u-num" maxlength="60" placeholder="Если не указан, найдём в файле"></label>
-    <label>Дата документа<input id="u-date" type="date"></label>
-    <label class="full">Ключевые слова (через запятую)<input id="u-kw" maxlength="200"></label>
-    <div class="full act"><button class="btn p" type="submit">Загрузить</button><span class="err" id="u-err" role="alert"></span></div>
+  if(!S.obj||!S.up)return '';
+  return `<div class="fcard dup"><h3>Загрузить в «${esc(objName(S.obj))}»</h3>
+   <form class="form" id="d-up" novalidate>
+    <label class="drop" id="u-drop"><input id="u-file" type="file" accept=".docx,.doc,.xlsx,.xls,.pdf"><span class="dropt"><b>Выберите файл</b> или перетащите его сюда</span><span class="drops" id="u-fn">Word, Excel или PDF, до ${MAXMB} МБ</span></label>
+    <label>Название <small>(можно не заполнять — возьмём имя файла)</small><input id="u-title" maxlength="250"></label>
+    <label>Тип документа<select id="u-type">${typeOpts('other')}</select></label>
+    <details class="dmore"><summary>Номер, дата, ключевые слова</summary>
+     <div class="cols"><label>Номер<input id="u-num" maxlength="60"></label><label>Дата документа<input id="u-date" type="date"></label>
+     <label class="full">Ключевые слова (через запятую)<input id="u-kw" maxlength="200"></label></div>
+     <p class="demo" style="margin-top:6px">Если номер и дату не указать, мы попробуем найти их в тексте файла.</p></details>
+    <div class="act"><button class="btn p" type="submit">Загрузить</button><button class="btn o" type="button" id="u-cancel">Отмена</button><span class="err" id="u-err" role="alert"></span></div>
    </form></div>`;
 }
 function bindUpload(){
-  const tb=$('d-upbtn');if(tb)tb.onclick=()=>{S.up=!S.up;drawDocs(false)};
+  const tb=$('d-upbtn');if(tb)tb.onclick=()=>{S.up=!S.up;drawDocs()};
   const f=$('d-up');if(!f)return;
+  const inp=$('u-file'),drop=$('u-drop'),fn=$('u-fn');
+  const show=()=>{const x=inp.files[0];fn.textContent=x?x.name+' · '+size(x.size):'Word, Excel или PDF, до '+MAXMB+' МБ';drop.classList.toggle('has',!!x)};
+  inp.onchange=show;
+  ['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+  ['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+  drop.addEventListener('drop',e=>{if(e.dataTransfer&&e.dataTransfer.files.length){try{inp.files=e.dataTransfer.files}catch(x){}show()}});
+  $('u-cancel').onclick=()=>{S.up=false;drawDocs()};
   f.onsubmit=async e=>{
-    e.preventDefault();const er=$('u-err'),file=$('u-file').files[0];
+    e.preventDefault();const er=$('u-err'),file=inp.files[0];
     const bad=checkFile(file);if(bad){note(er,bad);return}
     const b=f.querySelector('button[type=submit]');b.disabled=true;note(er,'Загружаем и читаем файл…',true);
     try{
       const w=await api.upload({file,objectId:S.obj,title:$('u-title').value.trim(),type:$('u-type').value,number:$('u-num').value.trim(),date:$('u-date').value,keywords:$('u-kw').value.split(',').map(s=>s.trim()).filter(Boolean)});
-      S.up=false;await loadDocs();drawDocs(false);note($('d-msg'),w||'Документ загружен.',!w);
+      S.up=false;await loadDocs();drawDocs();note($('d-msg'),w||'Документ загружен.',!w);
     }catch(x){note(er,x.message);b.disabled=false}
   };
 }
@@ -186,28 +247,30 @@ function checkFile(f){
   if(!f.size)return 'Файл пустой.';
   return '';
 }
-function listHtml(trash){
-  if(!S.obj)return '';
-  if(!S.docs.length)return `<div class="fcard"><p class="empty" style="margin:0">${trash?'В корзине пусто.':'В этом объекте пока нет документов. Загрузите первый выше.'}</p></div>`;
-  return '<ul class="dlist">'+S.docs.map(d=>docHtml(d,trash)).join('')+'</ul>';
+function listHtml(){
+  if(!S.obj)return `<div class="fcard"><p class="empty" style="margin:0">${isAdmin()?'Создайте первый объект: слева «＋ Новый объект». В нём будут лежать документы.':'Объектов пока нет. Попросите руководство создать объект.'}</p></div>`;
+  if(!S.docs.length)return S.trash?'':`<div class="fcard"><p class="empty" style="margin:0">Здесь пока пусто. Нажмите «＋ Загрузить документ».</p></div>`;
+  return '<ul class="dlist">'+S.docs.map(docHtml).join('')+'</ul>';
 }
-function docHtml(d,trash){
+function docHtml(d){
+  const trash=S.trash;
   const cur=d.versions.find(v=>v.id===d.current)||d.versions[0]||{};
   const ix=IDX[cur.index_status]||IDX.pending;
   const meta=[TYPES[d.doc_type]||'',d.doc_number?'№ '+d.doc_number:'',d.doc_date?fd(d.doc_date):''].filter(Boolean).join(' · ');
   const open=S.open.has(d.id),edit=S.edit===d.id;
   return `<li class="fcard ditem" data-id="${esc(d.id)}">
-   <div class="dh"><div><b class="dt">${esc(d.title)}</b><span class="sub">${esc(meta)}</span></div>
-    <div class="dbadges"><span class="st st-${ix[1]}" ${cur.index_error?`title="${esc(cur.index_error)}"`:''}>${ix[0]}</span>${cur.version_no?`<span class="st st-v">v${cur.version_no}</span>`:''}</div></div>
+   <div class="dh"><div><b class="dt">${esc(d.title)}</b>${meta?`<span class="sub">${esc(meta)}</span>`:''}</div>
+    <div class="dbadges">${cur.index_status&&cur.index_status!=='done'?`<span class="st st-${ix[1]}" ${cur.index_error?`title="${esc(cur.index_error)}"`:''}>${ix[0]}</span>`:''}${d.versions.length>1?`<span class="st st-v">версия ${cur.version_no}</span>`:''}</div></div>
    <p class="dfile">${esc(cur.file_name||'')} <small>${size(cur.size_bytes)} · обновлён ${fd(d.updated_at)}</small></p>
    ${(d.keywords||[]).length?`<p class="dkw">${d.keywords.map(k=>`<span>${esc(k)}</span>`).join('')}</p>`:''}
    <div class="row-act">
     ${trash?(isAdmin()?`<button class="btn o sm" type="button" data-act="restore">Восстановить</button>`:''):`
     <button class="btn p sm" type="button" data-act="view" data-v="${esc(cur.id)}">Открыть</button>
     <button class="btn o sm" type="button" data-act="dl" data-v="${esc(cur.id)}">Скачать</button>
-    <button class="btn o sm" type="button" data-act="vers">Версии (${d.versions.length})</button>
-    <button class="btn o sm" type="button" data-act="edit">Изменить</button>
-    <button class="btn o sm" type="button" data-act="del">Удалить</button>`}
+    <details class="dmenu"><summary class="btn o sm">Ещё</summary><div class="dmenup">
+     <button type="button" data-act="vers">Версии и обновление файла (${d.versions.length})</button>
+     <button type="button" data-act="edit">Изменить название и данные</button>
+     <button type="button" data-act="del" class="danger">Удалить</button></div></details>`}
    </div>
    ${edit?editHtml(d):''}${open?versHtml(d):''}
   </li>`;
@@ -222,31 +285,31 @@ function editHtml(d){
    <div class="full act"><button class="btn p sm" type="submit">Сохранить</button><button class="btn o sm" type="button" data-act="cancel">Отмена</button><span class="err" role="alert"></span></div></form>`;
 }
 function versHtml(d){
-  return `<div class="dpanel"><h4>История версий</h4><ul class="dvers">${d.versions.map(v=>{const ix=IDX[v.index_status]||IDX.pending,cur=v.id===d.current;return `
-   <li data-v="${esc(v.id)}"><div><b>v${v.version_no}</b>${cur?' <span class="st st-g">текущая</span>':''} <span class="sub">${esc(v.file_name)} · ${size(v.size_bytes)} · ${fd(v.created_at)} · ${ix[0]}</span>${v.comment?`<span class="sub">${esc(v.comment)}</span>`:''}</div>
+  return `<div class="dpanel"><h4>Версии файла</h4><ul class="dvers">${d.versions.map(v=>{const ix=IDX[v.index_status]||IDX.pending,cur=v.id===d.current;return `
+   <li data-v="${esc(v.id)}"><div><b>Версия ${v.version_no}</b>${cur?' <span class="st st-g">текущая</span>':''} <span class="sub">${esc(v.file_name)} · ${size(v.size_bytes)} · ${fd(v.created_at)} · ${ix[0]}</span>${v.comment?`<span class="sub">${esc(v.comment)}</span>`:''}</div>
     <div class="row-act"><button class="btn o sm" type="button" data-act="view" data-v="${esc(v.id)}">Открыть</button><button class="btn o sm" type="button" data-act="dl" data-v="${esc(v.id)}">Скачать</button>${cur?'':`<button class="btn o sm" type="button" data-act="cur" data-v="${esc(v.id)}">Сделать текущей</button>`}</div></li>`}).join('')}</ul>
-   <form class="form cols" data-form="ver" novalidate><label>Новая версия (файл)<input type="file" name="file" accept=".docx,.doc,.xlsx,.xls,.pdf"></label><label>Что изменилось<input name="comment" maxlength="300"></label>
+   <form class="form cols" data-form="ver" novalidate><label>Загрузить новую версию (файл)<input type="file" name="file" accept=".docx,.doc,.xlsx,.xls,.pdf"></label><label>Что изменилось <small>(необязательно)</small><input name="comment" maxlength="300"></label>
    <div class="full act"><button class="btn p sm" type="submit">Загрузить версию</button><span class="err" role="alert"></span></div></form></div>`;
 }
-function bindList(trash){
+function bindList(){
   const list=$('d-list');if(!list)return;
-  const redraw=async()=>{await loadDocs();drawDocs(trash)};
+  const redraw=async()=>{await loadDocs();drawDocs()};
   list.onclick=async e=>{
     const b=e.target.closest('button[data-act]');if(!b)return;
     const li=b.closest('.ditem'),id=li&&li.dataset.id,d=S.docs.find(x=>x.id===id),a=b.dataset.act;
     try{
       if(a==='view'){const v=d.versions.find(x=>x.id===b.dataset.v)||{};openViewer({versionId:b.dataset.v,title:d.title,file:v.file_name,no:v.version_no});return}
       if(a==='dl'){b.disabled=true;await download(b.dataset.v);b.disabled=false;return}
-      if(a==='vers'){S.open.has(id)?S.open.delete(id):S.open.add(id);return refreshItem(li,d,trash)}
-      if(a==='edit'){S.edit=id;return refreshItem(li,d,trash)}
-      if(a==='cancel'){S.edit=null;return refreshItem(li,d,trash)}
+      if(a==='vers'){S.open.has(id)?S.open.delete(id):S.open.add(id);return refreshItem(li,d)}
+      if(a==='edit'){S.edit=id;return refreshItem(li,d)}
+      if(a==='cancel'){S.edit=null;return refreshItem(li,d)}
       if(a==='cur'){await api.setCurrent(b.dataset.v);return redraw()}
       if(a==='del'){if(!confirm('Удалить «'+d.title+'»? Документ уйдёт в корзину, руководство сможет его восстановить.'))return;await api.remove(id);return redraw()}
       if(a==='restore'){await api.restore(id);return redraw()}
     }catch(x){b.disabled=false;fail(x)}
   };
   list.onsubmit=async e=>{
-    e.preventDefault();const f=e.target,li=f.closest('.ditem'),id=li.dataset.id,d=S.docs.find(x=>x.id===id),er=f.querySelector('.err'),btn=f.querySelector('button[type=submit]');
+    e.preventDefault();const f=e.target,li=f.closest('.ditem'),id=li.dataset.id,er=f.querySelector('.err'),btn=f.querySelector('button[type=submit]');
     try{
       if(f.dataset.form==='edit'){
         const m={title:f.title.value.trim(),doc_type:f.type.value,doc_number:f.num.value.trim()||null,doc_date:f.date.value||null,keywords:f.kw.value.split(',').map(s=>s.trim()).filter(Boolean)};
@@ -259,44 +322,12 @@ function bindList(trash){
     }catch(x){note(er,x.message);btn.disabled=false}
   };
 }
-function refreshItem(li,d,trash){const t=document.createElement('div');t.innerHTML=docHtml(d,trash);li.replaceWith(t.firstElementChild)}
+function refreshItem(li,d){const t=document.createElement('div');t.innerHTML=docHtml(d);li.replaceWith(t.firstElementChild)}
 async function download(vid){
   const u=await api.url(vid,'download');const a=document.createElement('a');a.href=u;a.rel='noopener';a.download='';document.body.appendChild(a);a.click();a.remove();
 }
-
-/* ============ Поиск ============ */
-function drawSearch(){
-  const f=S.f;
-  $('d-body').innerHTML=`<div class="fcard"><form class="form cols dsearch" id="d-sf" novalidate>
-    <label class="full">Что искать<input id="s-q" value="${esc(f.q)}" placeholder="Слово, номер документа, дата: 12.03.2026 или «12 марта 2026»" autocomplete="off"></label>
-    <label>Объект<select id="s-obj">${objOpts(f.object,true)}</select></label>
-    <label>Тип<select id="s-type">${typeOpts(f.type,true)}</select></label>
-    <label>Формат<select id="s-ext"><option value="">Любой</option>${['xlsx','xls','docx','pdf'].map(x=>`<option value="${x}" ${f.ext===x?'selected':''}>${x}</option>`).join('')}</select></label>
-    <label>Дата документа с<input id="s-from" type="date" value="${esc(f.from)}"></label>
-    <label>по<input id="s-to" type="date" value="${esc(f.to)}"></label>
-    <label class="chk"><input id="s-old" type="checkbox" ${f.old?'checked':''}> Искать и в старых версиях</label>
-    <div class="full act"><button class="btn p" type="submit">Найти</button><span class="err" id="s-err" role="alert"></span></div>
-  </form></div><div id="s-res">${S.hits?hitsHtml(S.hits):'<p class="empty">Поиск идёт по тексту всех вкладок Excel, страниц PDF и абзацев Word, а также по названию, номеру и ключевым словам.</p>'}</div>`;
-  $('d-sf').onsubmit=async e=>{
-    e.preventDefault();const er=$('s-err');
-    Object.assign(S.f,{q:$('s-q').value.trim(),object:$('s-obj').value,type:$('s-type').value,ext:$('s-ext').value,from:$('s-from').value,to:$('s-to').value,old:$('s-old').checked});
-    if(!S.f.q){note(er,'Введите, что искать.');return}
-    const b=e.target.querySelector('button[type=submit]');b.disabled=true;note(er,'Ищем…',true);
-    try{S.hits=await api.search(S.f);$('s-res').innerHTML=hitsHtml(S.hits);note(er,'')}catch(x){note(er,x.message)}b.disabled=false;
-  };
-  $('s-res').onclick=e=>{const b=e.target.closest('[data-hit]');if(!b)return;const h=S.hits[+b.dataset.hit];openViewer({versionId:h.version_id,title:h.title,file:h.file_name,no:h.version_no,target:target(h)})};
-}
-function target(h){
-  const loc=h.location||'',m1=loc.match(/Вкладка «(.+)», ячейка ([A-Z]+\d+)/),m2=loc.match(/Страница (\d+)/);
-  const words=[...String(h.snippet||'').matchAll(/\[\[(.+?)\]\]/g)].map(x=>x[1]);
-  return m1?{sheet:m1[1],cell:m1[2],words}:m2?{page:+m2[1],words}:{words};
-}
-function hitsHtml(h){
-  if(!h.length)return '<p class="empty">Ничего не нашли. Попробуйте другое слово или уберите фильтры.</p>';
-  return `<p class="demo">Найдено: ${h.length}. Нажмите на результат, чтобы открыть файл в нужном месте.</p><ul class="dhits">`+h.map((x,i)=>`<li><button type="button" data-hit="${i}" class="fcard">
-   <b>${esc(x.title)}</b><span class="sub">${esc(x.object_name||'')} · ${esc(TYPES[x.doc_type]||'')} · ${esc(x.file_name)}${x.version_no?' · v'+x.version_no:''}</span>
-   <span class="loc">${esc(x.location)}</span><span class="snip">${mark(x.snippet)}</span></button></li>`).join('')+'</ul>';
-}
+/* меню «Ещё» закрывается кликом вне его */
+document.addEventListener('click',e=>document.querySelectorAll('details.dmenu[open]').forEach(d=>{if(!d.contains(e.target))d.removeAttribute('open')}));
 
 /* ============ Просмотр файлов ============ */
 let vw=null,lastFocus=null;
@@ -358,11 +389,6 @@ function showWord(box,html,words){
     const i=low.indexOf(w),mid=n.splitText(i);mid.splitText(w.length);const m=document.createElement('mark');mid.parentNode.replaceChild(m,mid);m.appendChild(mid);m.scrollIntoView({block:'center'});break}
 }
 
-/* ============ Запуск ============ */
-addEventListener('hashchange',()=>{if(location.hash==='#docs')render();else closeViewer()});
-function boot(){
-  access().then(()=>{if(location.hash==='#docs')render()});
-  if(LIVE&&window.BGSb)window.BGSb.load().then(c=>c.auth.onAuthStateChange(()=>access().then(()=>{if(location.hash==='#docs')render()}))).catch(()=>{});
-}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+/* ============ Запуск: раздел встраивается в кабинет ============ */
+window.BGDocs={mount(el){closeViewer();root=el;return render()}};
 })();

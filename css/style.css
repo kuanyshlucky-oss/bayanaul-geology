@@ -690,3 +690,68 @@ body.dv-open{overflow:hidden}
 .dword h1,.dword h2,.dword h3,.dword h4{font-family:inherit;line-height:1.25;margin:1.2em 0 .5em}
 .dword h1{font-size:26px}.dword h2{font-size:22px}.dword h3{font-size:19px}.dword h4{font-size:17px}
 .dword p{margin:0 0 .9em}
+
+/* Рабочее пространство кабинета */
+.wk .wkbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;padding:14px 20px}
+.wk .wkbar b{display:block;font-size:18px}
+.wktabs{overflow-x:auto;max-width:640px}
+.wktabs button{white-space:nowrap;padding:0 14px}
+.wk .dcs{margin-top:0}
+.cabauth[style]{max-width:520px;margin:0}
+/* Документы: поиск сверху */
+.dsb{margin-bottom:14px}
+.dsrow{display:flex;gap:10px;flex-wrap:wrap}
+.dsrow input[type=search]{flex:1 1 280px;min-height:52px;font-size:17px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.dsrow input[type=search]:focus{outline:2px solid var(--red);outline-offset:1px}
+.dsrow .btn{min-height:52px}
+.dflt{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.dcs .dflt.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.dflt[hidden]{display:none}
+.dhint{margin:12px 0 0;color:var(--mute);font-size:14px}
+.dreshead{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
+.dreshead b{font-size:19px}
+.dmh{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.dmh h3{margin:0}
+.dcs .dobj h3{margin-bottom:10px}
+.dobjsel{display:none;width:100%;min-height:46px;margin-bottom:10px}
+.dtrash{margin-top:6px}
+/* загрузка файла */
+.drop{position:relative;display:grid;gap:4px;justify-items:center;text-align:center;padding:26px 16px;border:2px dashed #b9bfc7;border-radius:12px;background:#fafbfc;cursor:pointer}
+.drop input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--red);background:#fff4f4}
+.drop.has{border-style:solid;border-color:#14783a;background:#f1faf4}
+.dropt{font-size:17px}.drops{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.dup .form{display:grid;gap:14px}
+.dup .act{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.dup label small,.dpanel label small{color:var(--mute);font-weight:400}
+details.dmore summary{cursor:pointer;color:var(--red);font-weight:600;padding:6px 0;list-style:none}
+details.dmore summary::-webkit-details-marker{display:none}
+details.dmore[open] summary{margin-bottom:10px}
+.dobj details.dmore{margin-top:8px}
+.dobj details.dmore .form{display:grid;gap:10px}
+/* меню «Ещё» у документа */
+details.dmenu{position:relative}
+details.dmenu summary{list-style:none;cursor:pointer}
+details.dmenu summary::-webkit-details-marker{display:none}
+.dmenup{position:absolute;z-index:5;top:calc(100% + 4px);left:0;min-width:270px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgb(0 0 0/.14);padding:6px;display:grid}
+.dmenup button{text-align:left;min-height:44px;padding:8px 12px;border:0;border-radius:8px;background:none;font:500 15px "Jost",system-ui,sans-serif;color:var(--ink);cursor:pointer}
+.dmenup button:hover{background:var(--bg2)}
+.dmenup .danger{color:#a31212}
+@media(max-width:900px){
+  .dobjsel{display:block}.dobj ul{display:none}
+  .dcs .dflt.cols{grid-template-columns:1fr}
+  .dsrow .btn{flex:1}
+  .dmenup{left:auto;right:0}
+}
+.wk .wkbar{flex-direction:row}
+.dcs .dflt.cols[hidden]{display:none}
+.dcs .dsb{padding:16px 20px}
+.dup .form{grid-template-columns:minmax(0,1fr)}
+.dup .form .act,.dup details.dmore{grid-column:1/-1}
+.dcs .chk{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:500;align-self:end;min-height:48px}
+.dcs .dobj{padding:20px}
+.dcs .dup{padding:22px}
+.wktabs button{flex:0 0 auto;min-width:96px}
+@media(max-width:900px){.wktabs{max-width:none}.wktabs button{padding:0 12px;min-width:0;flex:1 0 auto}}
+details.dmore summary::before{content:'▸ '}
+details.dmore[open] summary::before{content:'▾ '}

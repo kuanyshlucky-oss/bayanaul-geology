@@ -1,9 +1,7 @@
 /* Админка аккаунтов сотрудников. Работает через Edge Function «admin-users», видна только роли admin. */
 (function(){
 'use strict';
-const root=document.getElementById('adm');if(!root)return;
-root.classList.add('adm');
-const link=document.querySelector('a[data-nav="admin"]');
+let root=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROLE={admin:'Руководство',employee:'Сотрудник'};
@@ -32,12 +30,6 @@ async function call(body){
   return r.data;
 }
 
-async function refreshAccess(){
-  let r=null;try{r=await role()}catch(e){}
-  isAdmin=r==='admin';
-  if(link)link.hidden=!isAdmin;
-  if(location.hash==='#admin')render();
-}
 
 function msg(t){root.innerHTML=`<div class="fcard"><p class="demo" style="margin:0">${t}</p></div>`}
 
@@ -45,8 +37,8 @@ async function render(){
   if(!window.BGSb||!window.BGSb.LIVE){msg('Админка заработает после подключения сервера: заполните <code>js/config.js</code> (см. README).');return}
   root.innerHTML='<p class="demo">Загрузка…</p>';
   let r=null;try{r=await role()}catch(e){}
-  isAdmin=r==='admin';if(link)link.hidden=!isAdmin;
-  if(!isAdmin){msg(r?'Эта страница доступна только руководству.':'Войдите в аккаунт руководства: раздел <a href="#cabinet">Кабинет</a>.');return}
+  isAdmin=r==='admin';
+  if(!isAdmin){msg(r?'Эта страница доступна только руководству.':'Войдите в аккаунт руководства.');return}
   let data;try{data=await call({action:'list'})}catch(e){msg('Не удалось загрузить список: '+esc(e.message));return}
   draw(data);
 }
@@ -121,10 +113,5 @@ function draw({me,users},flash={}){
   });
 }
 
-addEventListener('hashchange',()=>{if(location.hash==='#admin')render()});
-function boot(){
-  refreshAccess();
-  if(window.BGSb&&window.BGSb.LIVE){window.BGSb.load().then(c=>c.auth.onAuthStateChange(()=>refreshAccess())).catch(()=>{})}
-}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+window.BGAdmin={mount(el){root=el;root.classList.add('adm');return render()}};
 })();
