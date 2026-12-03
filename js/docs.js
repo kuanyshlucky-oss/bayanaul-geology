@@ -1,0 +1,368 @@
+/* Документы сотрудников: объекты, загрузка, версии, поиск, просмотр Word/Excel/PDF, скачивание.
+   Работает с Supabase (таблицы и функции из supabase/) или в демо-режиме на примерах (js/docs-demo.js). */
+(function(){
+'use strict';
+const root=document.getElementById('dcs');if(!root)return;
+const CFG=window.BG_CONFIG||{},LIVE=!!(CFG.supabaseUrl&&CFG.supabaseKey);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const link=document.querySelector('a[data-nav="docs"]');
+const TYPES={contract:'Договор',report:'Отчёт',estimate:'Смета',act:'Акт',survey:'Изыскания',other:'Другое'};
+const IDX={pending:['В очереди','w'],indexing:['Индексируется','w'],done:['В поиске','g'],error:['Не прочитан','r'],unsupported:['Без поиска','n']};
+const EXT=/\.(docx|doc|xlsx|xls|pdf)$/i,MAXMB=50;
+const size=n=>!n?'':n<1024?n+' Б':n<1048576?Math.round(n/1024)+' КБ':(n/1048576).toFixed(1)+' МБ';
+const fd=d=>{if(!d)return '';try{return new Date(d).toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'})}catch(e){return ''}};
+const note=(el,t,good)=>{if(el){el.textContent=t||'';el.className='err'+(good?' good':'')}};
+const ext=n=>((String(n).match(/\.([A-Za-z0-9]+)$/)||[])[1]||'').toLowerCase();
+const mark=s=>esc(s).replace(/\[\[/g,'<mark>').replace(/\]\]/g,'</mark>');
+const loadJs=src=>new Promise((ok,bad)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>bad(new Error('Не удалось загрузить библиотеку просмотра (нет интернета?)'));document.head.appendChild(s)});
+const libs={};
+const lib=(k,src,test)=>libs[k]||(libs[k]=test()?Promise.resolve():loadJs(src));
+
+/* ============ Данные: сервер ============ */
+let sb=null;
+async function client(){return sb||(sb=await window.BGSb.load())}
+async function fn(name,body){
+  const c=await client();const r=await c.functions.invoke(name,{body});
+  if(r.error){let m=r.error.message||'Ошибка сервера';try{const j=await r.error.context.json();if(j&&j.error)m=j.error}catch(e){}throw new Error(m)}
+  if(r.data&&r.data.error)throw new Error(r.data.error);return r.data;
+}
+const ck=r=>{if(r.error)throw new Error(r.error.message||'Ошибка');return r.data};
+const sha256=async f=>{try{const h=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return null}};
+const DOCSEL='id,object_id,doc_type,title,doc_number,doc_date,keywords,current_version_id,updated_at,deleted_at';
+const live={
+  async me(){const c=await client();const {data}=await c.auth.getSession();const u=data.session&&data.session.user;if(!u)return null;
+    const r=await c.from('profiles').select('role,active').eq('id',u.id).maybeSingle();
+    return r.data&&r.data.active&&['employee','admin'].includes(r.data.role)?{id:u.id,role:r.data.role}:null},
+  async objects(){const c=await client();return ck(await c.from('objects').select('id,name').eq('archived',false).order('name'))||[]},
+  async addObject(name,me){const c=await client();ck(await c.from('objects').insert({name,created_by:me.id}))},
+  async docs(obj,trash){
+    const c=await client();let q=c.from('documents').select(DOCSEL).eq('object_id',obj);
+    q=trash?q.not('deleted_at','is',null):q.is('deleted_at',null);
+    const ds=ck(await q.order('updated_at',{ascending:false}).limit(300))||[];if(!ds.length)return [];
+    const vs=ck(await c.from('document_versions').select('id,document_id,version_no,file_name,size_bytes,created_at,comment,index_status,index_error').in('document_id',ds.map(d=>d.id)).order('version_no',{ascending:false}))||[];
+    return ds.map(d=>({...d,current:d.current_version_id,versions:vs.filter(v=>v.document_id===d.id)}));
+  },
+  async upload(p){
+    const c=await client(),vid=crypto.randomUUID(),path=vid+'/file.'+ext(p.file.name),mime=p.file.type||'application/octet-stream';
+    const up=await c.storage.from('documents').upload(path,p.file,{contentType:mime,upsert:false});if(up.error)throw new Error(up.error.message);
+    const id=ck(await c.rpc('upload_document',{p_document:p.docId||null,p_object:p.docId?null:p.objectId,p_request:null,p_type:p.type||null,p_title:p.title||null,p_version:vid,p_path:path,p_name:p.file.name,p_mime:mime,p_size:p.file.size,p_sha:await sha256(p.file),p_comment:p.comment||null}));
+    if(!p.docId){const m={};if(p.number)m.doc_number=p.number;if(p.date)m.doc_date=p.date;if(p.keywords&&p.keywords.length)m.keywords=p.keywords;
+      if(Object.keys(m).length)await c.from('documents').update(m).eq('id',id)}
+    let idx='';try{const r=await fn('index-document',{version_id:vid});if(r&&r.status&&r.status!=='done')idx=r.message||''}catch(e){idx='Файл загружен, но не прочитан для поиска: '+e.message}
+    return idx;
+  },
+  async update(id,m){const c=await client();ck(await c.from('documents').update(m).eq('id',id))},
+  async setCurrent(vid){const c=await client();ck(await c.rpc('make_current_version',{p_version:vid}))},
+  async remove(id){const c=await client();ck(await c.rpc('delete_document',{p_id:id}))},
+  async restore(id){const c=await client();ck(await c.rpc('restore_document',{p_id:id}))},
+  async search(f){const c=await client();return ck(await c.rpc('search_documents',{q:f.q,p_object:f.object||null,p_type:f.type||null,p_ext:f.ext||null,p_from:f.from||null,p_to:f.to||null,p_old:!!f.old}))||[]},
+  async url(vid,mode){return (await fn('doc-access',{version_id:vid,mode})).url},
+  async bytes(vid){const r=await fetch(await this.url(vid,'view'));if(!r.ok)throw new Error('Не удалось скачать файл ('+r.status+')');return r.arrayBuffer()}
+};
+
+/* ============ Данные: демо (в памяти) ============ */
+const D=()=>window.BGDocsDemo;
+const mem=new Map();
+const demo={
+  async me(){try{return JSON.parse(localStorage.getItem('bg_demo_user'))?{id:'demo',role:'admin'}:null}catch(e){return null}},
+  async objects(){return D().objects.slice()},
+  async addObject(name){D().objects.push({id:'o'+Date.now(),name})},
+  async docs(obj,trash){return D().docs.filter(d=>d.object_id===obj&&!!d.deleted===!!trash).map(d=>({...d,current_version_id:d.current,versions:d.versions.slice().sort((a,b)=>b.version_no-a.version_no)}))},
+  async upload(p){
+    const vid='u'+Date.now(),v={id:vid,version_no:1,file_name:p.file.name,size_bytes:p.file.size,created_at:new Date().toISOString(),comment:p.comment||'',index_status:'unsupported'};mem.set(vid,p.file);
+    if(p.docId){const d=D().docs.find(x=>x.id===p.docId);v.version_no=Math.max(...d.versions.map(x=>x.version_no))+1;d.versions.push(v);d.current=vid;d.updated_at=v.created_at}
+    else D().docs.unshift({id:'d'+Date.now(),object_id:p.objectId,doc_type:p.type||'other',title:p.title||p.file.name,doc_number:p.number||'',doc_date:p.date||'',keywords:p.keywords||[],current:vid,updated_at:v.created_at,versions:[v]});
+    return 'Демо-режим: файл виден только в этом окне, поиск по его тексту работает на сервере.';
+  },
+  async update(id,m){Object.assign(D().docs.find(d=>d.id===id),m)},
+  async setCurrent(vid){const d=D().docs.find(x=>x.versions.some(v=>v.id===vid));d.current=vid;d.updated_at=new Date().toISOString()},
+  async remove(id){D().docs.find(d=>d.id===id).deleted=true},
+  async restore(id){D().docs.find(d=>d.id===id).deleted=false},
+  async search(f){
+    const ws=f.q.toLowerCase().split(/\s+/).filter(Boolean),out=[];
+    for(const d of D().docs){if(d.deleted||(f.object&&d.object_id!==f.object)||(f.type&&d.doc_type!==f.type))continue;
+      const vs=f.old?d.versions:d.versions.filter(v=>v.id===d.current);
+      for(const v of vs){if(f.ext&&ext(v.file_name)!==f.ext)continue;
+        const o=D().objects.find(x=>x.id===d.object_id),base={document_id:d.id,version_id:v.id,version_no:v.version_no,title:d.title,object_name:o&&o.name,file_name:v.file_name,doc_type:d.doc_type};
+        const src=v.chunksOf||v.id,hit=[];
+        for(const c of D().chunks){if(c.v!==src)continue;const t=c.t.toLowerCase();if(ws.every(w=>t.includes(w))){
+          const sn=c.t.replace(new RegExp('('+ws.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','gi'),'[[$1]]');
+          hit.push({...base,location:c.s?'Вкладка «'+c.s+'», ячейка '+c.r:c.p?'Страница '+c.p:c.h?'Колонтитул':'Раздел «'+(c.c||'документ')+'»',snippet:sn,rank:1})}}
+        out.push(...hit.slice(0,5));
+        if(!hit.length&&(d.title.toLowerCase().includes(f.q.toLowerCase())||String(d.doc_number).toLowerCase()===f.q.toLowerCase()))out.push({...base,location:'Название и реквизиты',snippet:d.title,rank:2});
+      }}
+    return out;
+  },
+  async url(vid){const v=D().docs.flatMap(d=>d.versions).find(x=>x.id===vid);if(v&&v.url)return v.url;const f=mem.get(vid);if(f)return URL.createObjectURL(f);throw new Error('Файл недоступен')},
+  async bytes(vid){const f=mem.get(vid);if(f)return f.arrayBuffer();const r=await fetch(await this.url(vid));if(!r.ok)throw new Error('Не удалось открыть демо-файл (запустите сайт через Live Server)');return r.arrayBuffer()}
+};
+const api=LIVE?live:demo;
+
+/* ============ Состояние и каркас ============ */
+const S={up:false,me:null,objects:[],obj:null,tab:'docs',docs:[],open:new Set(),edit:null,hits:null,f:{q:'',object:'',type:'',ext:'',from:'',to:'',old:false}};
+const isAdmin=()=>S.me&&S.me.role==='admin';
+const msg=t=>{root.innerHTML=`<div class="fcard"><p class="demo" style="margin:0">${t}</p></div>`};
+const fail=(e,el)=>{note(el||$('d-msg'),(e&&e.message)||String(e))};
+
+async function access(){
+  let me=null;try{if(!LIVE||window.BGSb)me=await api.me()}catch(e){}
+  S.me=me;if(link)link.hidden=!me;return me;
+}
+async function render(){
+  if(!(await access())){msg('Раздел для сотрудников. Войдите в аккаунт: <a href="#cabinet">Кабинет</a>.');return}
+  if(!LIVE&&!D()){try{await loadJs('js/docs-demo.js')}catch(e){msg('Не удалось загрузить демо-данные.');return}}
+  root.innerHTML='<p class="demo">Загрузка…</p>';
+  try{S.objects=await api.objects()}catch(e){msg('Не удалось загрузить объекты: '+esc(e.message));return}
+  if(!S.obj||!S.objects.some(o=>o.id===S.obj))S.obj=S.objects[0]?S.objects[0].id:null;
+  shell();await tab(S.tab);
+}
+function shell(){
+  const t=(k,l)=>`<button type="button" data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`;
+  root.innerHTML=`<div class="tabs dtabs" role="tablist">${t('docs','Документы')}${t('search','Поиск')}${isAdmin()?t('trash','Корзина'):''}</div><p class="err" id="d-msg" role="alert"></p><div id="d-body"></div>`;
+  root.querySelector('.dtabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)tab(b.dataset.tab)};
+}
+async function tab(k){
+  S.tab=k;root.querySelectorAll('.dtabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===k));note($('d-msg'),'');
+  if(k==='search')return drawSearch();
+  await loadDocs();drawDocs(k==='trash');
+}
+async function loadDocs(){
+  S.docs=[];if(!S.obj)return;
+  try{S.docs=await api.docs(S.obj,S.tab==='trash')}catch(e){fail(e)}
+}
+
+/* ============ Документы по объектам ============ */
+const typeOpts=(sel,all)=>(all?`<option value="">Любой тип</option>`:'')+Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===sel?'selected':''}>${v}</option>`).join('');
+const objOpts=(sel,all)=>(all?`<option value="">Все объекты</option>`:'')+S.objects.map(o=>`<option value="${esc(o.id)}" ${o.id===sel?'selected':''}>${esc(o.name)}</option>`).join('');
+
+function drawDocs(trash){
+  const body=$('d-body');
+  body.innerHTML=`<div class="dgrid">
+   <aside class="fcard dobj"><h3>Объекты</h3>
+    <ul id="d-objs">${S.objects.map(o=>`<li><button type="button" data-obj="${esc(o.id)}" class="${o.id===S.obj?'on':''}">${esc(o.name)}</button></li>`).join('')||'<li class="empty">Объектов пока нет.</li>'}</ul>
+    ${isAdmin()?`<form class="form" id="d-newobj" novalidate><label class="full">Новый объект<input id="d-objname" maxlength="200" placeholder="Например: Баянаул, участок 2"></label><div class="full act"><button class="btn o sm" type="submit">Добавить</button></div></form>`:'<p class="demo">Новые объекты добавляет руководство.</p>'}
+   </aside>
+   <div class="dmain">
+    ${trash?'<div class="fcard"><h3>Корзина</h3><p class="demo" style="margin-top:0">Удалённые документы объекта. Восстановить может руководство.</p></div>':uploadForm()}
+    <div id="d-list">${listHtml(trash)}</div>
+   </div></div>`;
+  $('d-objs').onclick=async e=>{const b=e.target.closest('button[data-obj]');if(!b)return;S.obj=b.dataset.obj;S.open.clear();S.edit=null;await loadDocs();drawDocs(trash)};
+  const no=$('d-newobj');if(no)no.onsubmit=async e=>{e.preventDefault();const n=$('d-objname').value.trim();if(!n)return;try{await api.addObject(n,S.me);S.objects=await api.objects();const o=S.objects.find(x=>x.name===n);if(o)S.obj=o.id;await loadDocs();drawDocs(trash)}catch(x){fail(x)}};
+  bindUpload();bindList(trash);
+}
+function uploadForm(){
+  if(!S.obj)return '<div class="fcard"><p class="empty" style="margin:0">Сначала нужен объект: его создаёт руководство.</p></div>';
+  const btn=`<div class="dtop"><button class="btn ${S.up?'o':'p'}" type="button" id="d-upbtn" aria-expanded="${S.up}">${S.up?'Свернуть форму':'Загрузить документ'}</button></div>`;
+  if(!S.up)return btn;
+  return btn+`<div class="fcard"><h3>Загрузить документ</h3>
+   <form class="form cols" id="d-up" novalidate>
+    <label class="full">Файл (Word, Excel или PDF, до ${MAXMB} МБ)<input id="u-file" type="file" accept=".docx,.doc,.xlsx,.xls,.pdf"></label>
+    <label>Название<input id="u-title" maxlength="250" placeholder="По умолчанию — имя файла"></label>
+    <label>Тип<select id="u-type">${typeOpts('other')}</select></label>
+    <label>Номер<input id="u-num" maxlength="60" placeholder="Если не указан, найдём в файле"></label>
+    <label>Дата документа<input id="u-date" type="date"></label>
+    <label class="full">Ключевые слова (через запятую)<input id="u-kw" maxlength="200"></label>
+    <div class="full act"><button class="btn p" type="submit">Загрузить</button><span class="err" id="u-err" role="alert"></span></div>
+   </form></div>`;
+}
+function bindUpload(){
+  const tb=$('d-upbtn');if(tb)tb.onclick=()=>{S.up=!S.up;drawDocs(false)};
+  const f=$('d-up');if(!f)return;
+  f.onsubmit=async e=>{
+    e.preventDefault();const er=$('u-err'),file=$('u-file').files[0];
+    const bad=checkFile(file);if(bad){note(er,bad);return}
+    const b=f.querySelector('button[type=submit]');b.disabled=true;note(er,'Загружаем и читаем файл…',true);
+    try{
+      const w=await api.upload({file,objectId:S.obj,title:$('u-title').value.trim(),type:$('u-type').value,number:$('u-num').value.trim(),date:$('u-date').value,keywords:$('u-kw').value.split(',').map(s=>s.trim()).filter(Boolean)});
+      S.up=false;await loadDocs();drawDocs(false);note($('d-msg'),w||'Документ загружен.',!w);
+    }catch(x){note(er,x.message);b.disabled=false}
+  };
+}
+function checkFile(f){
+  if(!f)return 'Выберите файл.';
+  if(!EXT.test(f.name))return 'Допустимы файлы Word, Excel и PDF.';
+  if(f.size>MAXMB*1048576)return 'Файл больше '+MAXMB+' МБ.';
+  if(!f.size)return 'Файл пустой.';
+  return '';
+}
+function listHtml(trash){
+  if(!S.obj)return '';
+  if(!S.docs.length)return `<div class="fcard"><p class="empty" style="margin:0">${trash?'В корзине пусто.':'В этом объекте пока нет документов. Загрузите первый выше.'}</p></div>`;
+  return '<ul class="dlist">'+S.docs.map(d=>docHtml(d,trash)).join('')+'</ul>';
+}
+function docHtml(d,trash){
+  const cur=d.versions.find(v=>v.id===d.current)||d.versions[0]||{};
+  const ix=IDX[cur.index_status]||IDX.pending;
+  const meta=[TYPES[d.doc_type]||'',d.doc_number?'№ '+d.doc_number:'',d.doc_date?fd(d.doc_date):''].filter(Boolean).join(' · ');
+  const open=S.open.has(d.id),edit=S.edit===d.id;
+  return `<li class="fcard ditem" data-id="${esc(d.id)}">
+   <div class="dh"><div><b class="dt">${esc(d.title)}</b><span class="sub">${esc(meta)}</span></div>
+    <div class="dbadges"><span class="st st-${ix[1]}" ${cur.index_error?`title="${esc(cur.index_error)}"`:''}>${ix[0]}</span>${cur.version_no?`<span class="st st-v">v${cur.version_no}</span>`:''}</div></div>
+   <p class="dfile">${esc(cur.file_name||'')} <small>${size(cur.size_bytes)} · обновлён ${fd(d.updated_at)}</small></p>
+   ${(d.keywords||[]).length?`<p class="dkw">${d.keywords.map(k=>`<span>${esc(k)}</span>`).join('')}</p>`:''}
+   <div class="row-act">
+    ${trash?(isAdmin()?`<button class="btn o sm" type="button" data-act="restore">Восстановить</button>`:''):`
+    <button class="btn p sm" type="button" data-act="view" data-v="${esc(cur.id)}">Открыть</button>
+    <button class="btn o sm" type="button" data-act="dl" data-v="${esc(cur.id)}">Скачать</button>
+    <button class="btn o sm" type="button" data-act="vers">Версии (${d.versions.length})</button>
+    <button class="btn o sm" type="button" data-act="edit">Изменить</button>
+    <button class="btn o sm" type="button" data-act="del">Удалить</button>`}
+   </div>
+   ${edit?editHtml(d):''}${open?versHtml(d):''}
+  </li>`;
+}
+function editHtml(d){
+  return `<form class="form cols dpanel" data-form="edit" novalidate>
+   <label>Название<input name="title" maxlength="250" value="${esc(d.title)}"></label>
+   <label>Тип<select name="type">${typeOpts(d.doc_type)}</select></label>
+   <label>Номер<input name="num" maxlength="60" value="${esc(d.doc_number||'')}"></label>
+   <label>Дата<input name="date" type="date" value="${esc(d.doc_date||'')}"></label>
+   <label class="full">Ключевые слова (через запятую)<input name="kw" maxlength="200" value="${esc((d.keywords||[]).join(', '))}"></label>
+   <div class="full act"><button class="btn p sm" type="submit">Сохранить</button><button class="btn o sm" type="button" data-act="cancel">Отмена</button><span class="err" role="alert"></span></div></form>`;
+}
+function versHtml(d){
+  return `<div class="dpanel"><h4>История версий</h4><ul class="dvers">${d.versions.map(v=>{const ix=IDX[v.index_status]||IDX.pending,cur=v.id===d.current;return `
+   <li data-v="${esc(v.id)}"><div><b>v${v.version_no}</b>${cur?' <span class="st st-g">текущая</span>':''} <span class="sub">${esc(v.file_name)} · ${size(v.size_bytes)} · ${fd(v.created_at)} · ${ix[0]}</span>${v.comment?`<span class="sub">${esc(v.comment)}</span>`:''}</div>
+    <div class="row-act"><button class="btn o sm" type="button" data-act="view" data-v="${esc(v.id)}">Открыть</button><button class="btn o sm" type="button" data-act="dl" data-v="${esc(v.id)}">Скачать</button>${cur?'':`<button class="btn o sm" type="button" data-act="cur" data-v="${esc(v.id)}">Сделать текущей</button>`}</div></li>`}).join('')}</ul>
+   <form class="form cols" data-form="ver" novalidate><label>Новая версия (файл)<input type="file" name="file" accept=".docx,.doc,.xlsx,.xls,.pdf"></label><label>Что изменилось<input name="comment" maxlength="300"></label>
+   <div class="full act"><button class="btn p sm" type="submit">Загрузить версию</button><span class="err" role="alert"></span></div></form></div>`;
+}
+function bindList(trash){
+  const list=$('d-list');if(!list)return;
+  const redraw=async()=>{await loadDocs();drawDocs(trash)};
+  list.onclick=async e=>{
+    const b=e.target.closest('button[data-act]');if(!b)return;
+    const li=b.closest('.ditem'),id=li&&li.dataset.id,d=S.docs.find(x=>x.id===id),a=b.dataset.act;
+    try{
+      if(a==='view'){const v=d.versions.find(x=>x.id===b.dataset.v)||{};openViewer({versionId:b.dataset.v,title:d.title,file:v.file_name,no:v.version_no});return}
+      if(a==='dl'){b.disabled=true;await download(b.dataset.v);b.disabled=false;return}
+      if(a==='vers'){S.open.has(id)?S.open.delete(id):S.open.add(id);return refreshItem(li,d,trash)}
+      if(a==='edit'){S.edit=id;return refreshItem(li,d,trash)}
+      if(a==='cancel'){S.edit=null;return refreshItem(li,d,trash)}
+      if(a==='cur'){await api.setCurrent(b.dataset.v);return redraw()}
+      if(a==='del'){if(!confirm('Удалить «'+d.title+'»? Документ уйдёт в корзину, руководство сможет его восстановить.'))return;await api.remove(id);return redraw()}
+      if(a==='restore'){await api.restore(id);return redraw()}
+    }catch(x){b.disabled=false;fail(x)}
+  };
+  list.onsubmit=async e=>{
+    e.preventDefault();const f=e.target,li=f.closest('.ditem'),id=li.dataset.id,d=S.docs.find(x=>x.id===id),er=f.querySelector('.err'),btn=f.querySelector('button[type=submit]');
+    try{
+      if(f.dataset.form==='edit'){
+        const m={title:f.title.value.trim(),doc_type:f.type.value,doc_number:f.num.value.trim()||null,doc_date:f.date.value||null,keywords:f.kw.value.split(',').map(s=>s.trim()).filter(Boolean)};
+        if(!m.title){note(er,'Укажите название.');return}
+        btn.disabled=true;await api.update(id,m);S.edit=null;return redraw();
+      }
+      const file=f.file.files[0],bad=checkFile(file);if(bad){note(er,bad);return}
+      btn.disabled=true;note(er,'Загружаем и читаем файл…',true);
+      const w=await api.upload({file,docId:id,comment:f.comment.value.trim()});S.open.add(id);await redraw();note($('d-msg'),w||'Версия загружена.',!w);
+    }catch(x){note(er,x.message);btn.disabled=false}
+  };
+}
+function refreshItem(li,d,trash){const t=document.createElement('div');t.innerHTML=docHtml(d,trash);li.replaceWith(t.firstElementChild)}
+async function download(vid){
+  const u=await api.url(vid,'download');const a=document.createElement('a');a.href=u;a.rel='noopener';a.download='';document.body.appendChild(a);a.click();a.remove();
+}
+
+/* ============ Поиск ============ */
+function drawSearch(){
+  const f=S.f;
+  $('d-body').innerHTML=`<div class="fcard"><form class="form cols dsearch" id="d-sf" novalidate>
+    <label class="full">Что искать<input id="s-q" value="${esc(f.q)}" placeholder="Слово, номер документа, дата: 12.03.2026 или «12 марта 2026»" autocomplete="off"></label>
+    <label>Объект<select id="s-obj">${objOpts(f.object,true)}</select></label>
+    <label>Тип<select id="s-type">${typeOpts(f.type,true)}</select></label>
+    <label>Формат<select id="s-ext"><option value="">Любой</option>${['xlsx','xls','docx','pdf'].map(x=>`<option value="${x}" ${f.ext===x?'selected':''}>${x}</option>`).join('')}</select></label>
+    <label>Дата документа с<input id="s-from" type="date" value="${esc(f.from)}"></label>
+    <label>по<input id="s-to" type="date" value="${esc(f.to)}"></label>
+    <label class="chk"><input id="s-old" type="checkbox" ${f.old?'checked':''}> Искать и в старых версиях</label>
+    <div class="full act"><button class="btn p" type="submit">Найти</button><span class="err" id="s-err" role="alert"></span></div>
+  </form></div><div id="s-res">${S.hits?hitsHtml(S.hits):'<p class="empty">Поиск идёт по тексту всех вкладок Excel, страниц PDF и абзацев Word, а также по названию, номеру и ключевым словам.</p>'}</div>`;
+  $('d-sf').onsubmit=async e=>{
+    e.preventDefault();const er=$('s-err');
+    Object.assign(S.f,{q:$('s-q').value.trim(),object:$('s-obj').value,type:$('s-type').value,ext:$('s-ext').value,from:$('s-from').value,to:$('s-to').value,old:$('s-old').checked});
+    if(!S.f.q){note(er,'Введите, что искать.');return}
+    const b=e.target.querySelector('button[type=submit]');b.disabled=true;note(er,'Ищем…',true);
+    try{S.hits=await api.search(S.f);$('s-res').innerHTML=hitsHtml(S.hits);note(er,'')}catch(x){note(er,x.message)}b.disabled=false;
+  };
+  $('s-res').onclick=e=>{const b=e.target.closest('[data-hit]');if(!b)return;const h=S.hits[+b.dataset.hit];openViewer({versionId:h.version_id,title:h.title,file:h.file_name,no:h.version_no,target:target(h)})};
+}
+function target(h){
+  const loc=h.location||'',m1=loc.match(/Вкладка «(.+)», ячейка ([A-Z]+\d+)/),m2=loc.match(/Страница (\d+)/);
+  const words=[...String(h.snippet||'').matchAll(/\[\[(.+?)\]\]/g)].map(x=>x[1]);
+  return m1?{sheet:m1[1],cell:m1[2],words}:m2?{page:+m2[1],words}:{words};
+}
+function hitsHtml(h){
+  if(!h.length)return '<p class="empty">Ничего не нашли. Попробуйте другое слово или уберите фильтры.</p>';
+  return `<p class="demo">Найдено: ${h.length}. Нажмите на результат, чтобы открыть файл в нужном месте.</p><ul class="dhits">`+h.map((x,i)=>`<li><button type="button" data-hit="${i}" class="fcard">
+   <b>${esc(x.title)}</b><span class="sub">${esc(x.object_name||'')} · ${esc(TYPES[x.doc_type]||'')} · ${esc(x.file_name)}${x.version_no?' · v'+x.version_no:''}</span>
+   <span class="loc">${esc(x.location)}</span><span class="snip">${mark(x.snippet)}</span></button></li>`).join('')+'</ul>';
+}
+
+/* ============ Просмотр файлов ============ */
+let vw=null,lastFocus=null;
+function closeViewer(){if(!vw)return;if(vw.url)URL.revokeObjectURL(vw.url);vw.el.remove();vw=null;document.body.classList.remove('dv-open');document.removeEventListener('keydown',onKey);if(lastFocus)lastFocus.focus()}
+function onKey(e){if(e.key==='Escape')closeViewer()}
+async function openViewer(o){
+  closeViewer();lastFocus=document.activeElement;
+  const el=document.createElement('div');el.className='dvw';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',o.title);
+  el.innerHTML=`<div class="dvbox"><div class="dvh"><div><b>${esc(o.title)}</b><span class="sub">${esc(o.file||'')}${o.no?' · v'+o.no:''}</span></div>
+   <div class="row-act"><button class="btn o sm" type="button" id="dv-dl">Скачать</button><button class="btn p sm" type="button" id="dv-x">Закрыть</button></div></div>
+   <div class="dvb" id="dv-body"><p class="demo">Открываем файл…</p></div></div>`;
+  document.body.appendChild(el);document.body.classList.add('dv-open');vw={el,url:null};
+  $('dv-x').onclick=closeViewer;el.addEventListener('click',e=>{if(e.target===el)closeViewer()});document.addEventListener('keydown',onKey);$('dv-x').focus();
+  $('dv-dl').onclick=async e=>{try{e.target.disabled=true;await download(o.versionId)}catch(x){body().innerHTML=`<p class="err">${esc(x.message)}</p>`}e.target.disabled=false};
+  const body=()=>$('dv-body');
+  try{
+    const e=ext(o.file||''),tg=o.target||{};
+    if(e==='pdf'){
+      const buf=await api.bytes(o.versionId);if(!vw)return;vw.url=URL.createObjectURL(new Blob([buf],{type:'application/pdf'}));
+      body().innerHTML=`<iframe class="dvpdf" title="${esc(o.title)}" src="${vw.url}${tg.page?'#page='+tg.page:''}"></iframe><p class="demo">Если файл не отображается, нажмите «Скачать».</p>`;
+    }else if(e==='xlsx'||e==='xls'){
+      await lib('xlsx','https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',()=>window.XLSX);
+      const buf=await api.bytes(o.versionId);if(!vw)return;showExcel(body(),window.XLSX.read(buf,{type:'array',cellDates:true,cellText:true}),tg);
+    }else if(e==='docx'){
+      await lib('mammoth','https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js',()=>window.mammoth);
+      const buf=await api.bytes(o.versionId);if(!vw)return;const r=await window.mammoth.convertToHtml({arrayBuffer:buf});if(!vw)return;showWord(body(),r.value,tg.words||[]);
+    }else body().innerHTML='<p class="empty">Файлы в старом формате .doc нельзя показать в браузере. Скачайте файл или пересохраните его как .docx.</p>';
+  }catch(x){if(vw)body().innerHTML=`<p class="err">${esc(x.message)}</p>`}
+}
+const MAXR=3000,MAXC=60;
+function showExcel(box,wb,tg){
+  const names=wb.SheetNames;let cur=names.includes(tg.sheet)?tg.sheet:names[0];
+  const X=window.XLSX;
+  const draw=()=>{
+    const ws=wb.Sheets[cur];let html='';
+    if(ws&&ws['!ref']){
+      const r=X.utils.decode_range(ws['!ref']),r1=Math.min(r.e.r,r.s.r+MAXR-1),c1=Math.min(r.e.c,r.s.c+MAXC-1);
+      html='<table class="dxl"><tbody>';
+      for(let i=r.s.r;i<=r1;i++){html+=`<tr><th>${i+1}</th>`;for(let j=r.s.c;j<=c1;j++){const a=X.utils.encode_cell({r:i,c:j}),c=ws[a],t=c?String(c.w??c.v??''):'';html+=`<td data-a="${a}"${cur===tg.sheet&&a===tg.cell?' class="hit"':''}>${esc(t)}</td>`}html+='</tr>'}
+      html+='</tbody></table>'+(r.e.r>r1||r.e.c>c1?'<p class="demo">Показана часть листа. Полный файл можно скачать.</p>':'');
+    }else html='<p class="empty">Лист пустой.</p>';
+    box.querySelector('.dxb').innerHTML=html;
+    const h=box.querySelector('.hit');if(h)h.scrollIntoView({block:'center',inline:'center'});
+  };
+  box.innerHTML=`<div class="dxt" role="tablist">${names.map(n=>`<button type="button" data-s="${esc(n)}">${esc(n)}</button>`).join('')}</div><div class="dxb"></div>`;
+  const sync=()=>box.querySelectorAll('.dxt button').forEach(b=>b.classList.toggle('on',b.dataset.s===cur));
+  box.querySelector('.dxt').onclick=e=>{const b=e.target.closest('button[data-s]');if(b){cur=b.dataset.s;sync();draw()}};
+  sync();draw();
+}
+function showWord(box,html,words){
+  const t=new DOMParser().parseFromString(html,'text/html');
+  t.querySelectorAll('script,iframe,object,embed,style,link').forEach(n=>n.remove());
+  t.querySelectorAll('*').forEach(n=>[...n.attributes].forEach(a=>{if(/^on/i.test(a.name)||(/^(href|src)$/i.test(a.name)&&/^\s*javascript:/i.test(a.value)))n.removeAttribute(a.name)}));
+  box.innerHTML='<article class="dword"></article>';const art=box.firstChild;art.innerHTML=t.body.innerHTML;
+  if(!art.textContent.trim())art.innerHTML='<p class="empty">В документе нет текста.</p>';
+  const ws=words.map(w=>w.toLowerCase()).filter(Boolean);if(!ws.length)return;
+  const tw=document.createTreeWalker(art,NodeFilter.SHOW_TEXT);let n;
+  while((n=tw.nextNode())){const low=n.nodeValue.toLowerCase();const w=ws.find(x=>low.includes(x));if(!w)continue;
+    const i=low.indexOf(w),mid=n.splitText(i);mid.splitText(w.length);const m=document.createElement('mark');mid.parentNode.replaceChild(m,mid);m.appendChild(mid);m.scrollIntoView({block:'center'});break}
+}
+
+/* ============ Запуск ============ */
+addEventListener('hashchange',()=>{if(location.hash==='#docs')render();else closeViewer()});
+function boot(){
+  access().then(()=>{if(location.hash==='#docs')render()});
+  if(LIVE&&window.BGSb)window.BGSb.load().then(c=>c.auth.onAuthStateChange(()=>access().then(()=>{if(location.hash==='#docs')render()}))).catch(()=>{});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();

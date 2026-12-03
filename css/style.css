@@ -630,3 +630,63 @@ nav a{color:#2c3238}
 .adm select{min-height:40px}
 .adm .st-off{background:#eee;color:#666}.adm .st-on{background:#dcf5e5;color:#14783a}
 @media(max-width:900px){.adm .cols{grid-template-columns:1fr}.adm thead{display:none}.adm tr{display:block;border:1px solid var(--line);border-radius:10px;margin-bottom:12px;padding:6px 4px}.adm td{display:block;border:0;padding:6px 10px}}
+
+/* Документы сотрудников */
+.dcs{margin-top:28px}
+.dcs .dtabs{max-width:520px}
+.dcs .dtabs button{min-height:44px}
+.dgrid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start}
+.dmain{display:grid;gap:20px}
+.dobj ul{list-style:none;margin:10px 0 16px;padding:0;display:grid;gap:6px}
+.dobj li button{width:100%;text-align:left;min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;font:500 16px "Jost",system-ui,sans-serif;color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
+.dobj li button:hover{border-color:var(--ink)}
+.dobj li button.on{border-color:var(--red);background:#fff4f4;font-weight:600}
+.dcs .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.dcs .cols .full{grid-column:1/-1}
+.dcs .chk{flex-direction:row;align-items:center;gap:8px;font-weight:500}
+.dcs .chk input{width:auto}
+.dcs .sub{display:block;color:var(--mute);font-size:14px;font-weight:400}
+.dlist,.dhits{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.ditem .dh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.ditem .dt{font-size:18px;overflow-wrap:anywhere}
+.dbadges{display:flex;gap:8px;flex-wrap:wrap}
+.dfile{margin:10px 0 6px;overflow-wrap:anywhere}.dfile small{color:var(--mute)}
+.dkw{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.dkw span{font-size:13px;background:var(--bg2);border-radius:99px;padding:2px 10px;color:var(--mute)}
+.dcs .row-act{display:flex;gap:8px;flex-wrap:wrap}
+.dpanel{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.dpanel h4{margin:0 0 10px;font-size:17px}
+.dvers{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:10px}
+.dvers li{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.dcs .st-g{background:#dcf5e5;color:#14783a}.dcs .st-w{background:#fff3d6;color:#8a5a00}.dcs .st-r{background:#fde8e8;color:#a31212}.dcs .st-n{background:#eee;color:#666}.dcs .st-v{background:#e8f1ff;color:#1a4fa0}
+.dhits li button{width:100%;text-align:left;cursor:pointer;display:grid;gap:4px;font:inherit;color:inherit;border:1px solid var(--line)}
+.dhits li button:hover{border-color:var(--red)}
+.dhits .loc{color:var(--red);font-weight:600;font-size:14px}
+.dhits .snip{overflow-wrap:anywhere}
+.dcs mark,.dvw mark{background:#ffe27a;color:inherit;border-radius:3px;padding:0 2px}
+/* окно просмотра */
+body.dv-open{overflow:hidden}
+.dvw{position:fixed;inset:0;z-index:100;background:rgb(15 18 22/.66);display:flex;align-items:stretch;justify-content:center;padding:20px}
+.dvbox{background:#fff;border-radius:12px;display:flex;flex-direction:column;width:min(1200px,100%);min-height:0}
+.dvh{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dvh b{font-size:18px;overflow-wrap:anywhere}.dvh .sub{display:block;color:var(--mute);font-size:14px}
+.dvb{flex:1;min-height:0;overflow:auto;padding:0;display:flex;flex-direction:column}
+.dvb>.demo,.dvb>.empty,.dvb>.err{padding:18px}
+.dvpdf{flex:1;width:100%;min-height:60vh;border:0}
+.dxt{display:flex;gap:4px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--bg2)}
+.dxt button{min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:8px 8px 0 0;background:#fff;font:600 14px "Jost",system-ui,sans-serif;cursor:pointer;color:var(--mute)}
+.dxt button.on{color:var(--ink);border-color:var(--red);box-shadow:inset 0 -3px 0 var(--red)}
+.dxb{flex:1;overflow:auto;padding:12px 14px}
+.dxl{border-collapse:collapse;font-size:14px}
+.dxl td,.dxl th{border:1px solid var(--line);padding:4px 8px;white-space:pre-wrap;max-width:360px;vertical-align:top}
+.dxl th{background:var(--bg2);color:var(--mute);font-weight:600;position:sticky;left:0}
+.dxl td.hit{background:#ffe27a;outline:2px solid var(--red)}
+.dword{padding:22px 28px;max-width:860px;margin:0 auto;overflow-wrap:anywhere}
+.dword table{border-collapse:collapse}.dword td,.dword th{border:1px solid var(--line);padding:6px 10px}
+.dword img{max-width:100%;height:auto}
+@media(max-width:900px){.dgrid{grid-template-columns:1fr}.dcs .cols{grid-template-columns:1fr}.dvw{padding:0}.dvbox{border-radius:0}.dword{padding:16px}}
+.dtop{display:flex}
+.dword{font:16px/1.65 "Jost",system-ui,sans-serif}
+.dword h1,.dword h2,.dword h3,.dword h4{font-family:inherit;line-height:1.25;margin:1.2em 0 .5em}
+.dword h1{font-size:26px}.dword h2{font-size:22px}.dword h3{font-size:19px}.dword h4{font-size:17px}
+.dword p{margin:0 0 .9em}

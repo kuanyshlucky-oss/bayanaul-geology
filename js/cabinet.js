@@ -17,12 +17,13 @@ const ru=m=>{m=String(m||'');
   return 'Не получилось: '+m};
 
 /* ---------- Хранилище: два одинаковых по интерфейсу бэкенда ---------- */
-let sb=null;
-async function loadSb(){
-  if(sb)return sb;
-  await new Promise((ok,bad)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';s.onload=ok;s.onerror=()=>bad(new Error('Не удалось загрузить Supabase (нет интернета?)'));document.head.appendChild(s)});
-  sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}});
-  return sb;
+let sbp=null;
+function loadSb(){
+  /* один общий запрос: раздел кабинета, админка и документы просят клиент одновременно */
+  return sbp||(sbp=(async()=>{
+    await new Promise((ok,bad)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';s.onload=ok;s.onerror=()=>bad(new Error('Не удалось загрузить Supabase (нет интернета?)'));document.head.appendChild(s)});
+    return window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}});
+  })().catch(e=>{sbp=null;throw e}));
 }
 const live={
   async user(){const c=await loadSb();const {data}=await c.auth.getSession();return data.session?data.session.user:null},
