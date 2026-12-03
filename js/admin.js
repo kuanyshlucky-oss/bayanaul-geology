@@ -82,6 +82,8 @@ function draw({me,users},flash={}){
   </div>`;
 
   const redraw=async f=>{try{draw(await call({action:'list'}),f)}catch(e){msg('Не удалось обновить список: '+esc(e.message))}};
+  root.insertAdjacentHTML('beforeend','<div class="fcard" id="a-store"></div><div class="fcard" id="a-log"></div>');
+  store();auditLog();
 
   const sync=()=>{$('a-pwl').hidden=root.querySelector('input[name=a-mode]:checked').value!=='password'};
   root.querySelectorAll('input[name=a-mode]').forEach(r=>r.onchange=sync);sync();
@@ -124,6 +126,53 @@ function draw({me,users},flash={}){
       await redraw({msg:on?'Сотрудник заблокирован.':'Сотрудник разблокирован.'});
     }catch(x){$('a-msg').textContent=x.message;b.disabled=false}
   });
+}
+
+/* ---------- Хранилище и корзина ---------- */
+const STORAGE_LIMIT_MB=1024; /* лимит тарифа Supabase Free; при смене тарифа поменяйте число */
+const mb=n=>n>=1073741824?(n/1073741824).toFixed(2)+' ГБ':(n/1048576).toFixed(1)+' МБ';
+async function store(){
+  const box=$('a-store');if(!box)return;
+  box.innerHTML='<h3>Хранилище</h3><p class="demo">Считаем…</p>';
+  let u;try{const r=await sb.rpc('storage_usage');if(r.error||!r.data)throw r.error||new Error('нет данных');u=r.data}catch(e){box.innerHTML='<h3>Хранилище</h3><p class="err">Не удалось получить данные: '+esc(e.message)+'</p>';return}
+  const pct=Math.min(100,Math.round(u.bytes/(STORAGE_LIMIT_MB*1048576)*100));
+  box.innerHTML=`<h3>Хранилище</h3>
+  <p style="margin:0 0 8px">Занято <b>${mb(u.bytes)}</b> из ${STORAGE_LIMIT_MB>=1024?(STORAGE_LIMIT_MB/1024)+' ГБ':STORAGE_LIMIT_MB+' МБ'} (${pct}%), файлов: ${u.files}.</p>
+  <div class="bar2" aria-hidden="true"><i style="width:${pct}%${pct>=80?';background:#c8161d':''}"></i></div>
+  ${pct>=80?'<p class="err" style="margin:8px 0">Место почти закончилось. Освободите корзину или перейдите на тариф с большим объёмом.</p>':''}
+  <p class="demo" style="margin:10px 0">В корзине: ${u.trash_docs} док., ${mb(u.trash_bytes)}. Старше 30 дней: ${u.old_trash_docs}.</p>
+  <div class="row-act"><button class="btn o sm" type="button" id="a-purge" ${u.old_trash_docs?'':'disabled'}>Удалить из корзины всё старше 30 дней</button></div>
+  <p class="demo" id="a-pmsg" role="status" style="margin:8px 0 0"></p>`;
+  $('a-purge').onclick=async()=>{
+    if(!confirm('Окончательно удалить '+u.old_trash_docs+' док. из корзины вместе с файлами? Восстановить их будет нельзя. Запись в журнале останется.'))return;
+    const b=$('a-purge');b.disabled=true;
+    try{const r=await call({action:'purgeTrash',days:30});await store();const m=$('a-pmsg');if(m)m.textContent='Удалено документов: '+r.docs+', файлов: '+r.files+'.';auditLog()}catch(x){$('a-pmsg').textContent=x.message;b.disabled=false}
+  };
+}
+
+/* ---------- Журнал действий ---------- */
+const ACT={'doc.view':'Открыл документ','doc.download':'Скачал документ','doc.upload':'Загрузил документ','doc.new_version':'Загрузил новую версию','doc.restore_version':'Вернул старую версию','doc.delete':'Удалил в корзину','doc.undelete':'Восстановил из корзины','doc.purge':'Удалил окончательно','doc.index':'Файл прочитан для поиска','doc.integrity_mismatch':'Контрольная сумма не совпала','auth.login':'Вход','auth.logout':'Выход','auth.mfa_enroll':'Привязал 2FA','user.create':'Создал аккаунт','user.role':'Сменил роль','user.block':'Заблокировал аккаунт','user.unblock':'Разблокировал аккаунт','user.mfa_reset':'Сбросил 2FA','user.temp_password':'Выдал временный пароль','user.reset_password':'Отправил письмо сброса'};
+const GROUPS=[['','Все события'],['doc.','Документы'],['auth.','Входы'],['user.','Аккаунты']];
+let logState={rows:[],filter:'',done:false};
+async function auditLog(reset=true){
+  const box=$('a-log');if(!box)return;
+  if(reset)logState={rows:[],filter:logState.filter,done:false};
+  if(!$('a-lrows'))box.innerHTML=`<h3>Журнал действий</h3>
+    <div class="row-act" style="margin-bottom:10px"><label style="display:flex;gap:8px;align-items:center">Показать<select id="a-lf">${GROUPS.map(([v,l])=>`<option value="${v}" ${v===logState.filter?'selected':''}>${l}</option>`).join('')}</select></label></div>
+    <div class="tw"><table><thead><tr><th>Когда</th><th>Кто</th><th>Что</th><th>Подробности</th></tr></thead><tbody id="a-lrows"></tbody></table></div>
+    <div class="row-act" style="margin-top:10px"><button class="btn o sm" type="button" id="a-lmore">Показать ещё</button></div><p class="demo" id="a-lmsg" role="status" style="margin:8px 0 0"></p>`;
+  $('a-lf').onchange=e=>{logState.filter=e.target.value;auditLog(true)};
+  $('a-lmore').onclick=()=>auditLog(false);
+  const before=logState.rows.length?logState.rows[logState.rows.length-1].id:null;
+  $('a-lmore').disabled=true;$('a-lmsg').textContent='Загрузка…';
+  try{
+    const r=await sb.rpc('audit_list',{p_limit:50,p_before:before,p_action:logState.filter||null});if(r.error)throw r.error;
+    const d=Array.isArray(r.data)?r.data:[];
+    logState.rows=reset?d:logState.rows.concat(d);logState.done=d.length<50;
+  }catch(e){$('a-lmsg').textContent='Не удалось загрузить журнал: '+e.message;return}
+  const det=x=>{const d=x.details||{};const t=[d.title,d.file,d.email,d.role&&('роль '+d.role)].filter(Boolean);return esc(t.join(' · '))};
+  $('a-lrows').innerHTML=logState.rows.map(x=>`<tr><td>${esc(ago(x.at))}</td><td><b>${esc(x.who_name||'—')}</b><span class="sub">${esc(x.who_email||'')}</span></td><td>${esc(ACT[x.action]||x.action)}</td><td>${det(x)}</td></tr>`).join('')||'<tr><td colspan="4">Записей пока нет.</td></tr>';
+  $('a-lmsg').textContent='';$('a-lmore').hidden=logState.done;$('a-lmore').disabled=false;
 }
 
 window.BGAdmin={mount(el){root=el;root.classList.add('adm');return render()}};

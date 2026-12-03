@@ -20,7 +20,7 @@ Deno.serve(async (req) => {
   if (!vid || !/^[0-9a-f-]{36}$/i.test(vid)) return fail('Не указана версия файла');
 
   const { data: v } = await db.from('document_versions')
-    .select('id,document_id,storage_path,file_name,size_bytes,index_status').eq('id', vid).maybeSingle();
+    .select('id,document_id,storage_path,file_name,size_bytes,index_status,sha256').eq('id', vid).maybeSingle();
   if (!v) return fail('Версия не найдена', 404);
   if (v.index_status === 'indexing') return reply({ status: 'indexing' });
 
@@ -31,7 +31,21 @@ Deno.serve(async (req) => {
     const file = await db.storage.from('documents').download(v.storage_path);
     if (file.error || !file.data) throw new Error('Файл не найден в хранилище');
     if (file.data.size > MAX_BYTES) throw new Error('Файл больше 50 МБ');
-    let res = await extract(v.file_name, new Uint8Array(await file.data.arrayBuffer()));
+    const bytes = new Uint8Array(await file.data.arrayBuffer());
+    // Контрольная сумма файла: защита от подмены и поиск повторов.
+    const sha = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).map((b) => b.toString(16).padStart(2, '0')).join('');
+    if (v.sha256 && v.sha256 !== sha) {
+      await db.from('audit_log').insert({ user_id: user!.id, action: 'doc.integrity_mismatch', target: v.document_id, details: { version: vid, expected: v.sha256, actual: sha } });
+      throw new Error('Контрольная сумма файла не совпала: файл повреждён или изменён. Загрузите его заново.');
+    }
+    if (!v.sha256) await setStatus({ sha256: sha });
+    const same = await db.from('document_versions')
+      .select('document_id,documents!document_versions_document_id_fkey(title,deleted_at)').eq('sha256', sha).neq('id', vid).limit(5);
+    const duplicates = (same.data ?? [])
+      .map((x: { document_id: string; documents: { title: string; deleted_at: string | null } | { title: string; deleted_at: string | null }[] | null }) => ({ id: x.document_id, d: Array.isArray(x.documents) ? x.documents[0] : x.documents }))
+      .filter((x) => x.d && !x.d.deleted_at && x.id !== v.document_id)
+      .map((x) => ({ document_id: x.id, title: x.d!.title }));
+    let res = await extract(v.file_name, bytes);
     // Скан без текстового слоя: берём текст, распознанный в браузере.
     if (res.ok && res.chunks.length === 0 && Array.isArray(body.ocr_pages) && body.ocr_pages.length) {
       const chunks = ocrChunks(body.ocr_pages);
@@ -40,7 +54,7 @@ Deno.serve(async (req) => {
 
     if (!res.ok) {
       await setStatus({ index_status: res.reason === 'unsupported' ? 'unsupported' : 'error', index_error: res.message, indexed_at: new Date().toISOString() });
-      return reply({ status: res.reason, message: res.message });
+      return reply({ status: res.reason, message: res.message, duplicates });
     }
 
     // Старый индекс этой версии заменяем целиком.
@@ -66,7 +80,7 @@ Deno.serve(async (req) => {
 
     await setStatus({ index_status: 'done', indexed_at: new Date().toISOString() });
     await db.from('audit_log').insert({ user_id: user!.id, action: 'doc.index', target: v.document_id, details: { version: vid, chunks: res.chunks.length, truncated: res.truncated } });
-    return reply({ status: 'done', chunks: res.chunks.length, truncated: res.truncated, docNumber: res.docNumber ?? null, docDate: res.docDate ?? null });
+    return reply({ status: 'done', duplicates, chunks: res.chunks.length, truncated: res.truncated, docNumber: res.docNumber ?? null, docDate: res.docDate ?? null });
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     await setStatus({ index_status: 'error', index_error: message.slice(0, 500) });

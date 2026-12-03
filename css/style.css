@@ -810,3 +810,6 @@ footer[hidden]{display:none!important}
 /* кабинет: без пустого места сверху, одна вкладка не показывается */
 #cabinet.band{padding-top:clamp(20px,3vw,32px)}
 .wktabs[hidden]{display:none}
+
+.bar2{height:8px;border-radius:99px;background:var(--bg2,#eceef1);overflow:hidden}.bar2 i{display:block;height:100%;background:#1d7a46;border-radius:99px}
+.adm .tw{overflow-x:auto}

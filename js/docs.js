@@ -54,9 +54,9 @@ const live={
     const id=ck(await c.rpc('upload_document',{p_document:p.docId||null,p_object:p.docId?null:p.objectId,p_request:null,p_type:p.type||null,p_title:p.title||null,p_version:vid,p_path:path,p_name:p.file.name,p_mime:mime,p_size:p.file.size,p_sha:await sha256(p.file),p_comment:p.comment||null}));
     if(!p.docId){const m={};if(p.number)m.doc_number=p.number;if(p.date)m.doc_date=p.date;if(p.keywords&&p.keywords.length)m.keywords=p.keywords;
       if(Object.keys(m).length)await c.from('documents').update(m).eq('id',id)}
-    let idx='';try{const r=await fn('index-document',{version_id:vid});if(r&&r.status&&r.status!=='done')idx=r.message||''}catch(e){idx='Файл загружен, но не прочитан для поиска: '+e.message}
+    let idx='',dup='';try{const r=await fn('index-document',{version_id:vid});if(r&&r.duplicates&&r.duplicates.length)dup=' Внимание: такой же файл уже есть в документе «'+r.duplicates[0].title+'»'+(r.duplicates.length>1?' (и ещё '+(r.duplicates.length-1)+')':'')+'.';if(r&&r.status&&r.status!=='done')idx=r.message||''}catch(e){idx='Файл загружен, но не прочитан для поиска: '+e.message}
     if(p.ocr){try{const pages=await p.ocr;if(pages&&pages.some(x=>x.text&&x.text.trim().length>10)){const r=await fn('index-document',{version_id:vid,ocr_pages:pages});if(r&&r.status==='done')idx=''}else idx=idx||'Скан не удалось распознать: поиск по тексту недоступен.'}catch(e){idx='Файл загружен, но распознать скан не получилось: '+e.message}}
-    return idx;
+    return idx||dup?(idx||'Документ загружен.')+dup:'';
   },
   async update(id,m){const c=await client();ck(await c.from('documents').update(m).eq('id',id))},
   async setCurrent(vid){const c=await client();ck(await c.rpc('make_current_version',{p_version:vid}))},

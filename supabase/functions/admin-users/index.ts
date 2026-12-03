@@ -158,6 +158,29 @@ Deno.serve(async (req) => {
         return reply({ ok: true });
       }
 
+      case 'purgeTrash': {
+        // Окончательно удаляет из корзины документы старше N дней вместе с файлами. Журнал остаётся.
+        const days = Math.max(7, Math.min(3650, Number(body.days ?? 30) || 30));
+        const cutoff = new Date(Date.now() - days * 86400000).toISOString();
+        const old = await db.from('documents').select('id,title').not('deleted_at', 'is', null).lt('deleted_at', cutoff);
+        if (old.error) return fail('Не удалось прочитать корзину: ' + old.error.message);
+        let docs = 0, files = 0;
+        for (const d of old.data ?? []) {
+          const vs = await db.from('document_versions').select('storage_path').eq('document_id', d.id);
+          const paths = (vs.data ?? []).map((x: { storage_path: string }) => x.storage_path).filter(Boolean);
+          if (paths.length) {
+            const rm = await db.storage.from('documents').remove(paths);
+            if (rm.error) return fail('Не удалось удалить файлы: ' + rm.error.message);
+            files += paths.length;
+          }
+          const del = await db.from('documents').delete().eq('id', d.id);
+          if (del.error) return fail('Не удалось удалить запись: ' + del.error.message);
+          docs++;
+          await log('doc.purge', d.id, { title: d.title, files: paths.length, older_than_days: days });
+        }
+        return reply({ ok: true, docs, files });
+      }
+
       default:
         return fail('Неизвестное действие');
     }

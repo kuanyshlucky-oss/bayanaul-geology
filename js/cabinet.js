@@ -39,7 +39,8 @@ const live={
   async signIn(email,pass){const c=await loadSb();const {data,error}=await c.auth.signInWithPassword({email,password:pass});if(error)throw error;return data.user},
   async signOut(){const c=await loadSb();await c.auth.signOut({scope:'local'})},
   async setPassword(p){const c=await loadSb();const s=await c.auth.getSession();if(!s.data.session)throw new Error('Auth session missing!');const {error}=await c.auth.updateUser({password:p,data:{must_change_password:false}});if(error)throw error},
-  async claim(){const c=await loadSb();await c.rpc('claim_session')},
+  async claim(){const c=await loadSb();await c.rpc('claim_session');await c.rpc('log_event',{p_action:'auth.login'})},
+  async logOut(){try{const c=await loadSb();await c.rpc('log_event',{p_action:'auth.logout'})}catch(e){}},
   async sessionOk(){const c=await loadSb();const {data,error}=await c.rpc('session_ok');if(error)return true;return data!==false},
   async aal(){const c=await loadSb();const {data,error}=await c.auth.mfa.getAuthenticatorAssuranceLevel();if(error)throw error;return data},
   async mfaFactorId(){const c=await loadSb();const {data,error}=await c.auth.mfa.listFactors();if(error)throw error;const f=(data.totp||[])[0];return f?f.id:null},
@@ -64,7 +65,7 @@ const demo={
   async signOut(){wr('user',null)},
   async setPassword(){},
   async aal(){return {currentLevel:'aal1',nextLevel:'aal1'}},
-  async claim(){},async sessionOk(){return true},
+  async claim(){},async logOut(){},async sessionOk(){return true},
   async reset(){},
   async role(){return 'admin'},
   async profile(){return rd('profile',{full_name:'',phone:''})},
@@ -116,7 +117,7 @@ function shellAuth(){navName('');
 function mustSetPassword(){return LIVE&&(LINK||(user&&user.user_metadata&&user.user_metadata.must_change_password===true))}
 /* Кнопка в шапке: после входа показывает имя сотрудника вместо «Кабинет» */
 let ACC=null;
-async function doOut(){closeAcc();try{await api.signOut()}catch(e){}user=null;goTab=null;shellAuth()}
+async function doOut(){closeAcc();try{await api.logOut()}catch(e){}try{await api.signOut()}catch(e){}user=null;goTab=null;shellAuth()}
 function closeAcc(){const m=document.getElementById('accmenu');if(m)m.hidden=true;const b=document.getElementById('cabbtn');if(b)b.setAttribute('aria-expanded','false')}
 function navName(n,mail){const b=document.getElementById('cabbtn');if(!b)return;try{if(n)localStorage.setItem('bg_name',n);else localStorage.removeItem('bg_name')}catch(e){}b.textContent=n||'Кабинет';b.title=n?'Кабинет: '+n:'';ACC=n?{n,mail:mail||''}:null;
   const nm=document.getElementById('accmenu');if(nm){nm.querySelector('.an').textContent=n||'';nm.querySelector('.am').textContent=mail||''}
