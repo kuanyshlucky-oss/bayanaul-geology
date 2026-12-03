@@ -115,7 +115,26 @@ function shellAuth(){navName('');
 /* Первый вход по приглашению / временному паролю / сбросу: сотрудник сам задаёт пароль */
 function mustSetPassword(){return LIVE&&(LINK||(user&&user.user_metadata&&user.user_metadata.must_change_password===true))}
 /* Кнопка в шапке: после входа показывает имя сотрудника вместо «Кабинет» */
-function navName(n){const b=document.getElementById('cabbtn');if(!b)return;try{if(n)localStorage.setItem('bg_name',n);else localStorage.removeItem('bg_name')}catch(e){}b.textContent=n||'Кабинет';b.title=n?'Кабинет: '+n:''}
+let ACC=null;
+async function doOut(){closeAcc();try{await api.signOut()}catch(e){}user=null;goTab=null;shellAuth()}
+function closeAcc(){const m=document.getElementById('accmenu');if(m)m.hidden=true;const b=document.getElementById('cabbtn');if(b)b.setAttribute('aria-expanded','false')}
+function navName(n,mail){const b=document.getElementById('cabbtn');if(!b)return;try{if(n)localStorage.setItem('bg_name',n);else localStorage.removeItem('bg_name')}catch(e){}b.textContent=n||'Кабинет';b.title=n?'Кабинет: '+n:'';ACC=n?{n,mail:mail||''}:null;
+  const nm=document.getElementById('accmenu');if(nm){nm.querySelector('.an').textContent=n||'';nm.querySelector('.am').textContent=mail||''}
+  const o=document.getElementById('navout');if(o)o.hidden=!n;
+  if(n){b.setAttribute('aria-haspopup','menu');b.setAttribute('aria-expanded','false')}else{b.removeAttribute('aria-haspopup');b.removeAttribute('aria-expanded');closeAcc()}}
+/* меню аккаунта в шапке: по нажатию на имя — выйти */
+(function(){
+  const b=document.getElementById('cabbtn');if(!b)return;
+  const m=document.createElement('div');m.id='accmenu';m.className='accmenu';m.hidden=true;m.setAttribute('role','menu');
+  m.innerHTML='<b class="an"></b><span class="am"></span><a href="#cabinet" role="menuitem" class="ao">Открыть кабинет</a><button type="button" role="menuitem" class="ax">Выйти</button>';
+  b.insertAdjacentElement('afterend',m);
+  b.addEventListener('click',e=>{if(!ACC)return;e.preventDefault();const open=m.hidden;m.hidden=!open;b.setAttribute('aria-expanded',String(open))});
+  m.querySelector('.ax').addEventListener('click',doOut);
+  m.querySelector('.ao').addEventListener('click',closeAcc);
+  document.addEventListener('click',e=>{if(!m.hidden&&!m.contains(e.target)&&e.target!==b)closeAcc()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAcc()});
+  const o=document.getElementById('navout');if(o)o.addEventListener('click',()=>{const mn=document.getElementById('menu');doOut();if(mn&&mn.getAttribute('aria-expanded')==='true')mn.click()});
+})();
 let FRESH=false,WATCH=null;
 async function kicked(){clearInterval(WATCH);try{await api.signOut()}catch(e){}user=null;shellAuth();const e=document.getElementById('c-err');if(e)note(e,'Выполнен вход с другого устройства: этот сеанс завершён. Войдите снова, если это были вы.')}
 async function afterLogin(){
@@ -195,15 +214,13 @@ async function showCab(){
   }
   const tabs=[staff&&['docs','Документы'],role==='admin'&&['staff','Сотрудники']].filter(Boolean);
   if(!tabs.some(t=>t[0]===WK))WK=tabs[0]?tabs[0][0]:'';
-  const name=prof.full_name||user.email;navName(name);
+  const name=prof.full_name||user.email;navName(name,user.email);
   root.innerHTML=`
   <div class="wk">
-    <div class="fcard wkbar"><div><b id="wk-name">${esc(name)}</b><span class="mail" style="margin:0">${esc(user.email||'')}</span></div><button class="btn o sm" id="c-out" type="button">Выйти</button></div>
     <div class="tabs wktabs" role="tablist">${tabs.map(t=>`<button type="button" role="tab" data-wk="${t[0]}">${t[1]}</button>`).join('')}</div>
     <div id="wk-body"></div>
     ${LIVE?'':'<p class="demo">Демо-режим: кабинет пока не подключён к серверу, данные хранятся только в этом браузере.</p>'}
   </div>`;
-  $('c-out').onclick=async()=>{try{await api.signOut()}catch(e){}user=null;goTab=null;shellAuth()};
   const sel=k=>{WK=k;root.querySelectorAll('.wktabs button').forEach(b=>{const on=b.dataset.wk===k;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});paintTab(k,prof)};
   root.querySelector('.wktabs').onclick=e=>{const b=e.target.closest('button[data-wk]');if(b)sel(b.dataset.wk)};
   goTab=k=>{if(tabs.some(t=>t[0]===k))sel(k)};
@@ -255,7 +272,7 @@ function paintProfile(body,prof){
   </div>`;
   if(LIVE)api.aal().then(a=>{const p=$('p-mfa');if(p)p.innerHTML=a.nextLevel==='aal2'?'<b>Двухфакторная защита включена.</b> При входе нужен код из приложения. Если потеряли телефон, попросите руководство сбросить её.':'Двухфакторная защита не включена.'}).catch(()=>{});
   $('proform').onsubmit=async e=>{e.preventDefault();const p={full_name:$('p-name').value.trim(),phone:$('p-phone').value.trim()},er=$('p-err');
-    try{await api.saveProfile(user,p);prof.full_name=p.full_name;prof.phone=p.phone;note(er,'Сохранено',true);const n=$('wk-name');if(n)n.textContent=p.full_name||user.email;navName(p.full_name||user.email)}catch(x){note(er,ru(x.message))}};
+    try{await api.saveProfile(user,p);prof.full_name=p.full_name;prof.phone=p.phone;note(er,'Сохранено',true);navName(p.full_name||user.email,user.email)}catch(x){note(er,ru(x.message))}};
 }
 function renderList(a){
   if(!a.length)return '<p class="empty">Заявок пока нет. Отправьте первую — она появится здесь, и вы увидите статус.</p>';
