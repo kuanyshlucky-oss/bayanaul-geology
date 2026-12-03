@@ -1,0 +1,70 @@
+// Edge Function «index-document»: читает загруженный файл, раскладывает текст по частям и записывает в document_chunks.
+// Вызывается сайтом сразу после upload_document: { version_id }. Повторный вызов переиндексирует файл.
+// Деплой: supabase functions deploy index-document --import-map supabase/functions/import_map.json
+import { cors, fail, reply, requireStaff } from '../_shared/http.ts';
+import { extract } from '../_shared/extract.ts';
+
+const MAX_BYTES = 50 * 1024 * 1024;
+const BATCH = 500;
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  if (req.method !== 'POST') return fail('Метод не поддерживается', 405);
+  const auth = await requireStaff(req);
+  if (auth.error) return auth.error;
+  const { db, user } = auth;
+
+  let body: { version_id?: string };
+  try { body = await req.json(); } catch { return fail('Неверный запрос'); }
+  const vid = body.version_id;
+  if (!vid || !/^[0-9a-f-]{36}$/i.test(vid)) return fail('Не указана версия файла');
+
+  const { data: v } = await db.from('document_versions')
+    .select('id,document_id,storage_path,file_name,size_bytes,index_status').eq('id', vid).maybeSingle();
+  if (!v) return fail('Версия не найдена', 404);
+  if (v.index_status === 'indexing') return reply({ status: 'indexing' });
+
+  const setStatus = (patch: Record<string, unknown>) => db.from('document_versions').update(patch).eq('id', vid);
+  await setStatus({ index_status: 'indexing', index_error: null });
+
+  try {
+    const file = await db.storage.from('documents').download(v.storage_path);
+    if (file.error || !file.data) throw new Error('Файл не найден в хранилище');
+    if (file.data.size > MAX_BYTES) throw new Error('Файл больше 50 МБ');
+    const res = await extract(v.file_name, new Uint8Array(await file.data.arrayBuffer()));
+
+    if (!res.ok) {
+      await setStatus({ index_status: res.reason === 'unsupported' ? 'unsupported' : 'error', index_error: res.message, indexed_at: new Date().toISOString() });
+      return reply({ status: res.reason, message: res.message });
+    }
+
+    // Старый индекс этой версии заменяем целиком.
+    const del = await db.from('document_chunks').delete().eq('version_id', vid);
+    if (del.error) throw del.error;
+    for (let i = 0; i < res.chunks.length; i += BATCH) {
+      const rows = res.chunks.slice(i, i + BATCH).map((c) => ({
+        version_id: vid, kind: c.kind, sheet: c.sheet ?? null, cell_ref: c.cell_ref ?? null,
+        page_no: c.page_no ?? null, section: c.section ?? null, text: c.text, idx: c.idx, cells: c.cells ?? null,
+      }));
+      const ins = await db.from('document_chunks').insert(rows);
+      if (ins.error) throw ins.error;
+    }
+
+    // Реквизиты подставляем только туда, где сотрудник их не заполнил.
+    const doc = await db.from('documents').select('doc_number,doc_date,current_version_id').eq('id', v.document_id).maybeSingle();
+    if (doc.data && doc.data.current_version_id === vid) {
+      const patch: Record<string, unknown> = {};
+      if (!doc.data.doc_number && res.docNumber) patch.doc_number = res.docNumber;
+      if (!doc.data.doc_date && res.docDate) patch.doc_date = res.docDate;
+      if (Object.keys(patch).length) await db.from('documents').update(patch).eq('id', v.document_id);
+    }
+
+    await setStatus({ index_status: 'done', indexed_at: new Date().toISOString() });
+    await db.from('audit_log').insert({ user_id: user!.id, action: 'doc.index', target: v.document_id, details: { version: vid, chunks: res.chunks.length, truncated: res.truncated } });
+    return reply({ status: 'done', chunks: res.chunks.length, truncated: res.truncated, docNumber: res.docNumber ?? null, docDate: res.docDate ?? null });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    await setStatus({ index_status: 'error', index_error: message.slice(0, 500) });
+    return fail('Не удалось прочитать файл: ' + message, 500);
+  }
+});

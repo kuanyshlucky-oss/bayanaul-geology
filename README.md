@@ -24,7 +24,7 @@
 
 Пока `js/config.js` пустой, кабинет работает в **демо-режиме** (данные только в браузере). Чтобы подключить сервер:
 1. Создайте бесплатный проект на https://supabase.com.
-2. В **SQL Editor** по очереди выполните `supabase/migrations/001_client_cabinet.sql` и `002_staff_roles.sql` (таблицы, правила доступа RLS, роли, журнал, автосоздание профиля).
+2. В **SQL Editor** по очереди выполните `supabase/migrations/001_client_cabinet.sql`, `002_staff_roles.sql` и `003_documents.sql` (таблицы, правила доступа RLS, роли, журнал, документы, версии, поиск, закрытое хранилище файлов `documents`).
 3. В **Project Settings → API** скопируйте *Project URL* и *anon public key* в `js/config.js`.
 4. В **Authentication → URL Configuration** укажите адрес сайта (Site URL) и добавьте его же в Redirect URLs — нужно для писем-приглашений и сброса пароля.
 5. **Закройте регистрацию:** Authentication → Sign In / Providers (Sign In / Up) → отключите **Allow new users to sign up**. Создание аккаунтов через «Админку» при этом продолжит работать.
@@ -40,8 +40,12 @@
    - `supabase login` и `supabase link --project-ref ВАШ_REF`
    - `supabase secrets set SITE_URL=https://kuanyshlucky-oss.github.io/bayanaul-geology/`
    - `supabase functions deploy admin-users`
+   - `supabase functions deploy index-document --import-map supabase/functions/import_map.json` (читает Excel, Word, PDF для поиска)
+   - `supabase functions deploy doc-access` (временные ссылки на просмотр и скачивание, с записью в журнал)
 3. Войдите в «Кабинет» под своим аккаунтом — в меню появится «Админка». Новый сотрудник по приглашению или временному паролю при первом входе сам задаёт пароль.
 
 Сервисный ключ Supabase (`service_role`) нужен только функции, Supabase подставляет его сам. Никогда не добавляйте его в код сайта или в GitHub.
 
-Проверка кода: `cd supabase/functions/admin-users && deno test logic_test.ts`.
+Проверка кода: `cd supabase/functions && deno test -A --import-map=import_map.json admin-users/logic_test.ts _shared/extract_test.ts`.
+
+Документы (этап 2): загрузка идёт в закрытое хранилище, затем вызываются `upload_document` (версия) и `index-document` (текст в индекс). Поиск: `search_documents(...)` находит слово, номер, дату в любом формате; для Excel показывает вкладку и ячейку. Файлы `.doc`/`.xls` старого формата индексируются частично (`.doc` — нет): пересохраните в `.docx`/`.xlsx`.
