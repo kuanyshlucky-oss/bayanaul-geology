@@ -300,8 +300,8 @@ function docHtml(d){
   return `<li class="fcard ditem" data-id="${esc(d.id)}">
    <div class="dh"><div class="dhl">${fico(cur.file_name)}<div><b class="dt">${esc(d.title)}</b>${meta?`<span class="sub">${esc(meta)}</span>`:''}</div></div>
     <div class="dbadges">${cur.index_status&&cur.index_status!=='done'?`<span class="st st-${ix[1]}" ${cur.index_error?`title="${esc(cur.index_error)}"`:''}>${ix[0]}</span>`:''}${d.versions.length>1?`<span class="st st-v">версия ${cur.version_no}</span>`:''}</div></div>
+   <div class="dfr">
    <p class="dfile">${esc(cur.file_name||'')} <small>${size(cur.size_bytes)} · обновлён ${fd(d.updated_at)}</small></p>
-   ${(d.keywords||[]).length?`<p class="dkw">${d.keywords.map(k=>`<span>${esc(k)}</span>`).join('')}</p>`:''}
    <div class="row-act">
     ${trash?(isAdmin()?`<button class="btn o sm" type="button" data-act="restore">Восстановить</button>`:''):`
     <button class="btn p sm" type="button" data-act="view" data-v="${esc(cur.id)}">Открыть</button>
@@ -310,7 +310,8 @@ function docHtml(d){
      <button type="button" data-act="vers">Версии и обновление файла (${d.versions.length})</button>
      <button type="button" data-act="edit">Изменить название и данные</button>
      <button type="button" data-act="del" class="danger">Удалить</button></div></details>`}
-   </div>
+   </div></div>
+   ${(d.keywords||[]).length?`<p class="dkw">${d.keywords.map(k=>`<span>${esc(k)}</span>`).join('')}</p>`:''}
    ${edit?editHtml(d):''}${open?versHtml(d):''}
   </li>`;
 }

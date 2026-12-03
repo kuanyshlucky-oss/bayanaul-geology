@@ -785,3 +785,10 @@ footer[hidden]{display:none!important}
 .dvh .btn.sm{min-height:36px;padding:0 14px;font-size:14px;font-weight:500;border-width:1px}
 .dhits .loc{font-weight:500;font-size:13px}
 .dcs details.dmenu summary{font-weight:500}
+
+/* карточка документа: файл слева, кнопки справа в одну строку */
+.dfr{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-top:6px}
+.dfr .dfile{margin:0;flex:1 1 220px;min-width:0}
+.dfr .row-act{flex:0 0 auto;margin:0;flex-wrap:nowrap}
+.dkw{margin:8px 0 0}
+@media(max-width:560px){.dfr .row-act{flex:1 1 100%}}
