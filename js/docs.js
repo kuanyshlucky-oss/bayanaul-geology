@@ -365,8 +365,24 @@ function showExcel(box,wb,tg){
     const ws=wb.Sheets[cur];let html='';
     if(ws&&ws['!ref']){
       const r=X.utils.decode_range(ws['!ref']),r1=Math.min(r.e.r,r.s.r+MAXR-1),c1=Math.min(r.e.c,r.s.c+MAXC-1);
-      html='<table class="dxl"><tbody>';
-      for(let i=r.s.r;i<=r1;i++){html+=`<tr><th>${i+1}</th>`;for(let j=r.s.c;j<=c1;j++){const a=X.utils.encode_cell({r:i,c:j}),c=ws[a],t=c?String(c.w??c.v??''):'';html+=`<td data-a="${a}"${cur===tg.sheet&&a===tg.cell?' class="hit"':''}>${esc(t)}</td>`}html+='</tr>'}
+      /* объединённые ячейки, ширина столбцов и высота строк, как в самом файле */
+      const skip=new Set(),span={};
+      (ws['!merges']||[]).forEach(m=>{for(let i=m.s.r;i<=m.e.r;i++)for(let j=m.s.c;j<=m.e.c;j++)skip.add(i+','+j);skip.delete(m.s.r+','+m.s.c);span[m.s.r+','+m.s.c]=[m.e.r-m.s.r+1,m.e.c-m.s.c+1]});
+      const used=new Set();for(const k in ws){if(k[0]==='!')continue;const p=X.utils.decode_cell(k);if(ws[k].v!==undefined&&ws[k].v!=='')used.add(p.c)}
+      (ws['!merges']||[]).forEach(m=>{for(let j=m.s.c;j<=m.e.c;j++)used.add(j)});
+      const cols=[];for(let j=r.s.c;j<=c1;j++)if(used.has(j)){const w=(ws['!cols']||[])[j];cols.push([j,w?(w.wpx||(w.wch?w.wch*7+10:0)||(w.width?w.width*7+10:0)):64])}
+      const hid=(ws['!cols']||[]);
+      const vis=cols.filter(([j])=>!(hid[j]&&hid[j].hidden));
+      const tw=44+vis.reduce((s,[,w])=>s+Math.max(24,Math.round(w)),0);
+      html=`<table class="dxl" style="width:${tw}px"><colgroup><col style="width:44px">${vis.map(([j,w])=>`<col style="width:${Math.max(24,Math.round(w))}px">`).join('')}</colgroup><tbody>`;
+      for(let i=r.s.r;i<=r1;i++){
+        const rw=(ws['!rows']||[])[i];if(rw&&rw.hidden)continue;
+        html+=`<tr${rw&&(rw.hpx||rw.hpt)?` style="height:${Math.round(rw.hpx||rw.hpt*1.33)}px"`:''}><th>${i+1}</th>`;
+        for(const [j] of cols){if(hid[j]&&hid[j].hidden)continue;if(skip.has(i+','+j))continue;
+          const a=X.utils.encode_cell({r:i,c:j}),c=ws[a],t=c?String(c.w??c.v??''):'',s=span[i+','+j];
+          const nx=ws[X.utils.encode_cell({r:i,c:j+1})],flow=t&&!(s&&s[1]>1)&&(!nx||nx.v===undefined||nx.v==='')&&!/\n/.test(t);
+          html+=`<td data-a="${a}"${s&&s[0]>1?` rowspan="${s[0]}"`:''}${s&&s[1]>1?` colspan="${s[1]}"`:''}${(flow||cur===tg.sheet&&a===tg.cell)?` class="${flow?'fl ':''}${cur===tg.sheet&&a===tg.cell?'hit':''}"`:''}>${esc(t)}</td>`}
+        html+='</tr>'}
       html+='</tbody></table>'+(r.e.r>r1||r.e.c>c1?'<p class="demo">Показана часть листа. Полный файл можно скачать.</p>':'');
     }else html='<p class="empty">Лист пустой.</p>';
     box.querySelector('.dxb').innerHTML=html;
