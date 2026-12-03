@@ -217,7 +217,7 @@ async function showCab(){
   const name=prof.full_name||user.email;navName(name,user.email);
   root.innerHTML=`
   <div class="wk">
-    <div class="tabs wktabs" role="tablist">${tabs.map(t=>`<button type="button" role="tab" data-wk="${t[0]}">${t[1]}</button>`).join('')}</div>
+    <div class="tabs wktabs" role="tablist"${tabs.length<2?' hidden':''}>${tabs.map(t=>`<button type="button" role="tab" data-wk="${t[0]}">${t[1]}</button>`).join('')}</div>
     <div id="wk-body"></div>
     ${LIVE?'':'<p class="demo">Демо-режим: кабинет пока не подключён к серверу, данные хранятся только в этом браузере.</p>'}
   </div>`;
