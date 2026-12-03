@@ -755,3 +755,5 @@ details.dmenu summary::-webkit-details-marker{display:none}
 @media(max-width:900px){.wktabs{max-width:none}.wktabs button{padding:0 12px;min-width:0;flex:1 0 auto}}
 details.dmore summary::before{content:'▸ '}
 details.dmore[open] summary::before{content:'▾ '}
+.cabauth .chk{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:500}
+.cabauth .chk input{width:auto}

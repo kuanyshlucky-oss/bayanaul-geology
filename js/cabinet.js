@@ -17,12 +17,19 @@ const ru=m=>{m=String(m||'');
   return 'Не получилось: '+m};
 
 /* ---------- Хранилище: два одинаковых по интерфейсу бэкенда ---------- */
+/* Сессия: «запомнить на этом устройстве» — localStorage (вход один раз), иначе sessionStorage (до закрытия вкладки) */
+const REM=()=>{try{return localStorage.getItem('bg_remember')!=='0'}catch(e){return true}};
+const store={
+  getItem(k){try{return localStorage.getItem(k)??sessionStorage.getItem(k)}catch(e){return null}},
+  setItem(k,v){try{const a=REM()?localStorage:sessionStorage,b=REM()?sessionStorage:localStorage;a.setItem(k,v);b.removeItem(k)}catch(e){}},
+  removeItem(k){try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch(e){}}
+};
 let sbp=null;
 function loadSb(){
   /* один общий запрос: раздел кабинета, админка и документы просят клиент одновременно */
   return sbp||(sbp=(async()=>{
     await new Promise((ok,bad)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';s.onload=ok;s.onerror=()=>bad(new Error('Не удалось загрузить Supabase (нет интернета?)'));document.head.appendChild(s)});
-    return window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}});
+    return window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storage:store}});
   })().catch(e=>{sbp=null;throw e}));
 }
 const live={
@@ -69,12 +76,14 @@ function shellAuth(){
     <form class="form" id="cabform" novalidate>
       <label class="full">Email<input id="c-email" type="email" autocomplete="email" required></label>
       <label class="full">Пароль<input id="c-pass" type="password" autocomplete="current-password" required></label>
+      <label class="full chk"><input id="c-rem" type="checkbox" ${REM()?'checked':''}> Запомнить меня на этом устройстве</label>
       <div class="full act"><button class="btn p" type="submit">Войти</button><span class="err" id="c-err" role="alert"></span></div>
       ${LIVE?'<div class="full"><button type="button" class="lnk" id="c-reset">Забыли пароль?</button></div>':''}
     </form>
     ${LIVE?'':'<p class="demo">Демо-режим: кабинет пока не подключён к серверу, данные хранятся только в этом браузере.</p>'}
   </div>`;
   const f=$('cabform'),err=$('c-err');
+  try{const m=localStorage.getItem('bg_email');if(m)$('c-email').value=m}catch(e){}
   f.onsubmit=async e=>{
     e.preventDefault();
     const email=$('c-email').value.trim(),pass=$('c-pass').value;
@@ -82,6 +91,7 @@ function shellAuth(){
     if(!pass){note(err,'Введите пароль.');return}
     const btn=f.querySelector('button[type=submit]');btn.disabled=true;note(err,'Подождите…',true);
     try{
+      try{localStorage.setItem('bg_remember',$('c-rem').checked?'1':'0');if($('c-rem').checked)localStorage.setItem('bg_email',email);else localStorage.removeItem('bg_email')}catch(e){}
       user=await api.signIn(email,pass);
       await afterLogin();
     }catch(x){note(err,ru(x.message));btn.disabled=false}
