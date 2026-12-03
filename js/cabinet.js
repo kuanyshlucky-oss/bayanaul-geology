@@ -126,14 +126,14 @@ let ACC=null;
 async function doOut(){closeAcc();try{await api.logOut()}catch(e){}try{await api.signOut()}catch(e){}user=null;goTab=null;shellAuth()}
 function closeAcc(){const m=document.getElementById('accmenu');if(m)m.hidden=true;const b=document.getElementById('cabbtn');if(b)b.setAttribute('aria-expanded','false')}
 function navName(n,mail){const b=document.getElementById('cabbtn');if(!b)return;try{if(n)localStorage.setItem('bg_name',n);else localStorage.removeItem('bg_name')}catch(e){}b.textContent=n||'Кабинет';b.title=n?'Кабинет: '+n:'';ACC=n?{n,mail:mail||''}:null;
-  const nm=document.getElementById('accmenu');if(nm){nm.querySelector('.an').textContent=n||'';nm.querySelector('.am').textContent=mail||''}
+  const nm=document.getElementById('accmenu');if(nm){nm.querySelector('.an').textContent=n||'';nm.querySelector('.av').textContent=(n||'?').trim().charAt(0).toUpperCase();nm.querySelector('.am').textContent=mail||''}
   const o=document.getElementById('navout');if(o)o.hidden=!n;
   if(n){b.setAttribute('aria-haspopup','menu');b.setAttribute('aria-expanded','false')}else{b.removeAttribute('aria-haspopup');b.removeAttribute('aria-expanded');closeAcc()}}
 /* меню аккаунта в шапке: по нажатию на имя — выйти */
 (function(){
   const b=document.getElementById('cabbtn');if(!b)return;
   const m=document.createElement('div');m.id='accmenu';m.className='accmenu';m.hidden=true;m.setAttribute('role','menu');
-  m.innerHTML='<b class="an"></b><span class="am"></span><a href="#cabinet" role="menuitem" class="ao">Открыть кабинет</a><button type="button" role="menuitem" class="ax">Выйти</button>';
+  m.innerHTML='<div class="ah"><span class="av" aria-hidden="true"></span><div class="at"><b class="an"></b><span class="am"></span></div></div><a href="#cabinet" role="menuitem" class="ai ao"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v4H4zM14 15h6v4h-6z"/></svg>Открыть кабинет</a><button type="button" role="menuitem" class="ai ax"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H9"/></svg>Выйти</button>';
   b.insertAdjacentElement('afterend',m);
   b.addEventListener('click',e=>{if(!ACC)return;e.preventDefault();const open=m.hidden;m.hidden=!open;b.setAttribute('aria-expanded',String(open))});
   m.querySelector('.ax').addEventListener('click',doOut);
