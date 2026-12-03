@@ -829,3 +829,19 @@ footer[hidden]{display:none!important}
 .accmenu .ax{color:#b3141b}
 .accmenu .ax:hover,.accmenu .ax:focus-visible{background:#fdeeee;color:#b3141b;border:0}
 .accmenu .ao{border-top:0;padding:0 12px}
+
+/* история документа */
+.dhist .hl{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.dhist .hl li{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;padding:10px 0;border-top:1px solid var(--line)}
+.dhist .hl li:first-child{border-top:0}
+.dhist .hw{color:var(--mute);font-size:13px}
+.dhist .hl .sub{display:block;color:var(--mute);font-size:14px}
+.dhist .hl b{font-weight:500}
+@media(max-width:560px){.dhist .hl li{grid-template-columns:1fr}}
+
+.dhist .hwho{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:14px;color:var(--ink,#1b1f27);margin-top:2px}
+.dhist .hwho a{color:var(--red,#c8161d);text-decoration:none;overflow-wrap:anywhere}
+.dhist .hwho a:hover{text-decoration:underline}
+.dhist .hchk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin:0 0 6px;cursor:pointer}
+.dhist .hchk input{width:16px;height:16px;margin:0}
+.dhist h4{margin:0 0 8px}

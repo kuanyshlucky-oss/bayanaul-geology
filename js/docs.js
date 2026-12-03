@@ -62,6 +62,7 @@ const live={
   async setCurrent(vid){const c=await client();ck(await c.rpc('make_current_version',{p_version:vid}))},
   async remove(id){const c=await client();ck(await c.rpc('delete_document',{p_id:id}))},
   async restore(id){const c=await client();ck(await c.rpc('restore_document',{p_id:id}))},
+  async history(id,all){const c=await client();return ck(await c.rpc('doc_history',{p_doc:id,p_all:!!all}))||[]},
   async search(f){const c=await client();return ck(await c.rpc('search_documents',{q:f.q,p_object:f.object||null,p_type:f.type||null,p_ext:f.ext||null,p_from:f.from||null,p_to:f.to||null,p_old:!!f.old}))||[]},
   async url(vid,mode){return (await fn('doc-access',{version_id:vid,mode})).url},
   async bytes(vid){const r=await fetch(await this.url(vid,'view'));if(!r.ok)throw new Error('Не удалось скачать файл ('+r.status+')');return r.arrayBuffer()}
@@ -85,6 +86,7 @@ const demo={
   async setCurrent(vid){const d=D().docs.find(x=>x.versions.some(v=>v.id===vid));d.current=vid;d.updated_at=new Date().toISOString()},
   async remove(id){D().docs.find(d=>d.id===id).deleted=true},
   async restore(id){D().docs.find(d=>d.id===id).deleted=false},
+  async history(id){const d=D().docs.find(x=>x.id===id);return d?d.versions.map(v=>({id:v.id,at:v.created_at,action:v.version_no>1?'doc.new_version':'doc.upload',details:{version:v.version_no,file:v.file_name},who_name:'Демо',who_email:'demo@example.com'})).reverse():[]},
   async search(f){
     const ws=f.q.toLowerCase().split(/\s+/).filter(Boolean),out=[];
     for(const d of D().docs){if(d.deleted||(f.object&&d.object_id!==f.object)||(f.type&&d.doc_type!==f.type))continue;
@@ -106,7 +108,7 @@ const demo={
 const api=LIVE?live:demo;
 
 /* ============ Состояние и каркас ============ */
-const S={up:false,me:null,objects:[],obj:null,trash:false,docs:[],open:new Set(),edit:null,hits:null,fl:false,f:{q:'',object:'',type:'',ext:'',from:'',to:'',old:false}};
+const S={hist:new Set(),histAll:false,up:false,me:null,objects:[],obj:null,trash:false,docs:[],open:new Set(),edit:null,hits:null,fl:false,f:{q:'',object:'',type:'',ext:'',from:'',to:'',old:false}};
 const isAdmin=()=>S.me&&S.me.role==='admin';
 const msg=t=>{root.innerHTML=`<div class="fcard"><p class="demo" style="margin:0">${t}</p></div>`};
 const fail=(e,el)=>{note(el||$('d-msg'),(e&&e.message)||String(e))};
@@ -212,6 +214,7 @@ function drawDocs(){
   const tr=$('d-trash');if(tr)tr.onclick=async()=>{S.trash=!S.trash;S.up=false;S.open.clear();S.edit=null;await loadDocs();drawDocs()};
   const no=$('d-newobj');if(no)no.onsubmit=async e=>{e.preventDefault();const nm=$('d-objname').value.trim();if(!nm)return;try{await api.addObject(nm,S.me);S.objects=await api.objects();const o=S.objects.find(x=>x.name===nm);if(o)S.obj=o.id;S.trash=false;await loadDocs();drawDocs()}catch(x){fail(x)}};
   bindUpload();bindList();
+  document.querySelectorAll('.ditem [data-hist]').forEach(b=>fillHist(b.closest('.ditem')));
 }
 function uploadForm(){
   if(!S.obj||!S.up)return '';
@@ -308,11 +311,12 @@ function docHtml(d){
     <button class="btn o sm" type="button" data-act="dl" data-v="${esc(cur.id)}" data-n="${esc(cur.file_name)}">Скачать</button>
     <details class="dmenu"><summary class="btn o sm">Ещё</summary><div class="dmenup">
      <button type="button" data-act="vers">Версии и обновление файла (${d.versions.length})</button>
+     <button type="button" data-act="hist">История документа</button>
      <button type="button" data-act="edit">Изменить название и данные</button>
      <button type="button" data-act="del" class="danger">Удалить</button></div></details>`}
    </div></div>
    ${(d.keywords||[]).length?`<p class="dkw">${d.keywords.map(k=>`<span>${esc(k)}</span>`).join('')}</p>`:''}
-   ${edit?editHtml(d):''}${open?versHtml(d):''}
+   ${edit?editHtml(d):''}${open?versHtml(d):''}${S.hist.has(d.id)?'<div class="dpanel dhist" data-hist="'+esc(d.id)+'"><p class="demo">Загрузка истории…</p></div>':''}
   </li>`;
 }
 function editHtml(d){
@@ -341,6 +345,8 @@ function bindList(){
       if(a==='view'){const v=d.versions.find(x=>x.id===b.dataset.v)||{};openViewer({versionId:b.dataset.v,title:d.title,file:v.file_name,no:v.version_no});return}
       if(a==='dl'){b.disabled=true;await download(b.dataset.v,b.dataset.n);b.disabled=false;return}
       if(a==='vers'){S.open.has(id)?S.open.delete(id):S.open.add(id);return refreshItem(li,d)}
+      if(a==='hist'){S.hist.has(id)?S.hist.delete(id):S.hist.add(id);return refreshItem(li,d)}
+      if(a==='hclose'){S.hist.delete(id);return refreshItem(li,d)}
       if(a==='edit'){S.edit=id;return refreshItem(li,d)}
       if(a==='cancel'){S.edit=null;return refreshItem(li,d)}
       if(a==='vcancel'){S.open.delete(id);return refreshItem(li,d)}
@@ -363,7 +369,24 @@ function bindList(){
     }catch(x){note(er,x.message);btn.disabled=false}
   };
 }
-function refreshItem(li,d){const t=document.createElement('div');t.innerHTML=docHtml(d);li.replaceWith(t.firstElementChild)}
+function refreshItem(li,d){const t=document.createElement('div');t.innerHTML=docHtml(d);const n=t.firstElementChild;li.replaceWith(n);fillHist(n)}
+/* история документа: кто и когда загрузил, изменил, удалил */
+const HA={'doc.upload':'Загрузил документ','doc.new_version':'Загрузил новую версию','doc.restore_version':'Сделал текущей другую версию','doc.edit':'Изменил данные','doc.delete':'Удалил в корзину','doc.undelete':'Восстановил из корзины','doc.view':'Открыл','doc.download':'Скачал','doc.integrity_mismatch':'Файл не прошёл проверку целостности'};
+const HF={title:'название',doc_type:'тип',doc_number:'номер',doc_date:'дату',keywords:'ключевые слова',object:'объект'};
+const hv=(k,v)=>v==null||v===''?'—':k==='doc_type'?(TYPES[v]||v):k==='doc_date'?fd(v):Array.isArray(v)?(v.join(', ')||'—'):String(v);
+const hdet=x=>{const d=x.details||{};
+  if(x.action==='doc.edit'&&d.changes)return Object.entries(d.changes).map(([k,c])=>k==='object'?'перенёс в другой объект':HF[k]+': '+esc(hv(k,c.from))+' → '+esc(hv(k,c.to))).join('<br>');
+  if(d.file)return 'версия '+esc(d.version)+' · '+esc(d.file);if(d.version&&x.action==='doc.restore_version')return '';return ''};
+const hwhen=d=>{try{return new Date(d).toLocaleString('ru-RU',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
+async function fillHist(root){
+  const box=(root&&root.querySelector&&root.querySelector('[data-hist]'))||null;if(!box)return;
+  const id=box.dataset.hist;
+  let rows;try{rows=await api.history(id,S.histAll)}catch(e){box.innerHTML='<p class="err">Не удалось загрузить историю: '+esc(e.message)+'</p>';return}
+  box.innerHTML='<h4>История документа</h4><label class="hchk"><input type="checkbox" data-hall '+(S.histAll?'checked':'')+'> Показывать открытия и скачивания</label>'+
+   (rows.length?'<ol class="hl">'+rows.map(x=>'<li><span class="hw">'+esc(hwhen(x.at))+'</span><div><b>'+esc(HA[x.action]||x.action)+'</b><span class="hwho">'+esc(x.who_name||'')+(x.who_email?'<a href="mailto:'+esc(x.who_email)+'">'+esc(x.who_email)+'</a>':'')+'</span>'+(hdet(x)?'<span class="sub">'+hdet(x)+'</span>':'')+'</div></li>').join('')+'</ol>':'<p class="empty">Записей пока нет. История ведётся с 3 декабря 2026.</p>')+
+   '<div class="row-act" style="margin-top:10px"><button class="btn o sm" type="button" data-act="hclose">Закрыть</button></div>';
+  const cb=box.querySelector('[data-hall]');cb.onchange=()=>{S.histAll=cb.checked;fillHist(root)};
+}
 async function download(vid,name){
   const u=await api.url(vid,'download');
   /* сначала скачиваем файл сами и сохраняем под его именем; если браузер не даёт, открываем ссылку напрямую */
