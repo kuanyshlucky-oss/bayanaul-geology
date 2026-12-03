@@ -24,7 +24,7 @@
 
 Пока `js/config.js` пустой, кабинет работает в **демо-режиме** (данные только в браузере). Чтобы подключить сервер:
 1. Создайте бесплатный проект на https://supabase.com.
-2. В **SQL Editor** по очереди выполните `supabase/migrations/001_client_cabinet.sql`, `002_staff_roles.sql` и `003_documents.sql` (таблицы, правила доступа RLS, роли, журнал, документы, версии, поиск, закрытое хранилище файлов `documents`).
+2. В **SQL Editor** по очереди выполните `supabase/migrations/001_client_cabinet.sql`, `002_staff_roles.sql`, `003_documents.sql` и `004_grants.sql` (последняя выдаёт права на таблицы) (таблицы, правила доступа RLS, роли, журнал, документы, версии, поиск, закрытое хранилище файлов `documents`).
 3. В **Project Settings → API** скопируйте *Project URL* и *anon public key* в `js/config.js`.
 4. В **Authentication → URL Configuration** укажите адрес сайта (Site URL) и добавьте его же в Redirect URLs — нужно для писем-приглашений и сброса пароля.
 5. **Закройте регистрацию:** Authentication → Sign In / Providers (Sign In / Up) → отключите **Allow new users to sign up**. Создание аккаунтов через «Админку» при этом продолжит работать.
