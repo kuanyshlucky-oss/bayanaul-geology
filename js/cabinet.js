@@ -26,9 +26,9 @@ async function loadSb(){
 }
 const live={
   async user(){const c=await loadSb();const {data}=await c.auth.getSession();return data.session?data.session.user:null},
-  async signUp(email,pass,name,phone){const c=await loadSb();const {data,error}=await c.auth.signUp({email,password:pass,options:{data:{full_name:name,phone}}});if(error)throw error;return {user:data.session?data.user:null,confirm:!data.session}},
   async signIn(email,pass){const c=await loadSb();const {data,error}=await c.auth.signInWithPassword({email,password:pass});if(error)throw error;return data.user},
   async signOut(){const c=await loadSb();await c.auth.signOut()},
+  async setPassword(p){const c=await loadSb();const {error}=await c.auth.updateUser({password:p,data:{must_change_password:false}});if(error)throw error},
   async reset(email){const c=await loadSb();const {error}=await c.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+'#cabinet'});if(error)throw error},
   async profile(u){const c=await loadSb();const {data}=await c.from('profiles').select('full_name,phone').eq('id',u.id).maybeSingle();return data||{full_name:'',phone:''}},
   async saveProfile(u,p){const c=await loadSb();const {error}=await c.from('profiles').update({full_name:p.full_name,phone:p.phone}).eq('id',u.id);if(error)throw error},
@@ -40,9 +40,9 @@ const rd=(k,d)=>{try{return JSON.parse(localStorage.getItem(K+k))??d}catch(e){re
 const wr=(k,v)=>{try{localStorage.setItem(K+k,JSON.stringify(v))}catch(e){}};
 const demo={
   async user(){return rd('user',null)},
-  async signUp(email,pass,name,phone){const u={id:'demo',email};wr('user',u);wr('profile',{full_name:name,phone});return {user:u,confirm:false}},
   async signIn(email){const u={id:'demo',email};wr('user',u);return u},
   async signOut(){wr('user',null)},
+  async setPassword(){},
   async reset(){},
   async profile(){return rd('profile',{full_name:'',phone:''})},
   async saveProfile(u,p){wr('profile',p)},
@@ -54,40 +54,59 @@ window.BGSb={LIVE,load:loadSb};
 
 /* ---------- Интерфейс ---------- */
 const root=$('cab');if(!root)return;
-let user=null,mode='in';
+let user=null,LINK=LIVE&&/access_token=/.test(location.hash)&&/type=(invite|recovery)/.test(location.hash);
 const fmt=d=>{try{return new Date(d).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})}catch(e){return ''}};
 const note=(el,t,good)=>{el.textContent=t||'';el.className='err'+(good?' good':'')};
 
 function shellAuth(){
   root.innerHTML=`
   <div class="cabauth fcard">
-    <div class="tabs" role="tablist"><button type="button" role="tab" data-m="in" class="${mode==='in'?'on':''}">Вход</button><button type="button" role="tab" data-m="up" class="${mode==='up'?'on':''}">Регистрация</button></div>
+    <h3>Вход для сотрудников</h3>
+    <p class="mail">Аккаунт создаёт руководство. Самостоятельная регистрация отключена.</p>
     <form class="form" id="cabform" novalidate>
-      ${mode==='up'?`<label class="full">Имя<input id="c-name" autocomplete="name" required></label><label class="full">Телефон<input id="c-phone" type="tel" autocomplete="tel" placeholder="+7"></label>`:''}
       <label class="full">Email<input id="c-email" type="email" autocomplete="email" required></label>
-      <label class="full">Пароль<input id="c-pass" type="password" autocomplete="${mode==='in'?'current-password':'new-password'}" minlength="6" required></label>
-      <div class="full act"><button class="btn p" type="submit">${mode==='in'?'Войти':'Создать кабинет'}</button><span class="err" id="c-err" role="alert"></span></div>
-      ${mode==='in'&&LIVE?'<div class="full"><button type="button" class="lnk" id="c-reset">Забыли пароль?</button></div>':''}
+      <label class="full">Пароль<input id="c-pass" type="password" autocomplete="current-password" required></label>
+      <div class="full act"><button class="btn p" type="submit">Войти</button><span class="err" id="c-err" role="alert"></span></div>
+      ${LIVE?'<div class="full"><button type="button" class="lnk" id="c-reset">Забыли пароль?</button></div>':''}
     </form>
     ${LIVE?'':'<p class="demo">Демо-режим: кабинет пока не подключён к серверу, данные хранятся только в этом браузере.</p>'}
   </div>`;
-  root.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;shellAuth()});
   const f=$('cabform'),err=$('c-err');
   f.onsubmit=async e=>{
     e.preventDefault();
     const email=$('c-email').value.trim(),pass=$('c-pass').value;
     if(!/^\S+@\S+\.\S+$/.test(email)){note(err,'Проверьте адрес email.');return}
-    if(pass.length<6){note(err,'Пароль — минимум 6 символов.');return}
-    let name='',phone='';
-    if(mode==='up'){name=$('c-name').value.trim();phone=$('c-phone').value.trim();if(!name){note(err,'Укажите имя.');return}}
+    if(!pass){note(err,'Введите пароль.');return}
     const btn=f.querySelector('button[type=submit]');btn.disabled=true;note(err,'Подождите…',true);
     try{
-      if(mode==='up'){const r=await api.signUp(email,pass,name,phone);if(r.confirm){note(err,'Готово! Мы отправили письмо — подтвердите email и войдите.',true);btn.disabled=false;return}user=r.user}
-      else user=await api.signIn(email,pass);
-      await showCab();
+      user=await api.signIn(email,pass);
+      await afterLogin();
     }catch(x){note(err,ru(x.message));btn.disabled=false}
   };
-  const rs=$('c-reset');if(rs)rs.onclick=async()=>{const email=$('c-email').value.trim();if(!email){note(err,'Введите email и нажмите снова.');return}try{await api.reset(email);note(err,'Письмо для сброса пароля отправлено.',true)}catch(x){note(err,ru(x.message))}};
+  const rs=$('c-reset');if(rs)rs.onclick=async()=>{const email=$('c-email').value.trim();if(!email){note(err,'Введите email и нажмите снова.');return}try{await api.reset(email);note(err,'Если такой аккаунт есть, мы отправили письмо для сброса пароля.',true)}catch(x){note(err,ru(x.message))}};
+}
+
+/* Первый вход по приглашению / временному паролю / сбросу: сотрудник сам задаёт пароль */
+function mustSetPassword(){return LIVE&&(LINK||(user&&user.user_metadata&&user.user_metadata.must_change_password===true))}
+async function afterLogin(){mustSetPassword()?showSetPassword():await showCab()}
+function showSetPassword(){
+  root.innerHTML=`
+  <div class="cabauth fcard">
+    <h3>Задайте пароль</h3>
+    <p class="mail">${esc(user&&user.email||'')}</p>
+    <form class="form" id="pwform" novalidate>
+      <label class="full">Новый пароль (не короче 8 символов)<input id="n-pass" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label class="full">Повторите пароль<input id="n-pass2" type="password" autocomplete="new-password" required></label>
+      <div class="full act"><button class="btn p" type="submit">Сохранить и войти</button><span class="err" id="n-err" role="alert"></span></div>
+    </form>
+  </div>`;
+  $('pwform').onsubmit=async e=>{
+    e.preventDefault();const er=$('n-err'),p1=$('n-pass').value,p2=$('n-pass2').value;
+    if(p1.length<8){note(er,'Пароль — минимум 8 символов.');return}
+    if(p1!==p2){note(er,'Пароли не совпадают.');return}
+    const b=e.target.querySelector('button[type=submit]');b.disabled=true;
+    try{await api.setPassword(p1);LINK=false;user=await api.user();await showCab()}catch(x){note(er,ru(x.message));b.disabled=false}
+  };
 }
 
 async function showCab(){
@@ -122,7 +141,7 @@ async function showCab(){
       </div>
     </div>
   </div>`;
-  $('c-out').onclick=async()=>{try{await api.signOut()}catch(e){}user=null;mode='in';shellAuth()};
+  $('c-out').onclick=async()=>{try{await api.signOut()}catch(e){}user=null;shellAuth()};
   $('proform').onsubmit=async e=>{e.preventDefault();const p={full_name:$('p-name').value.trim(),phone:$('p-phone').value.trim()},er=$('p-err');
     try{await api.saveProfile(user,p);note(er,'Сохранено',true);root.querySelector('.cabside h3').textContent=p.full_name||user.email}catch(x){note(er,ru(x.message))}};
   $('newform').onsubmit=async e=>{e.preventDefault();const er=$('n-err'),msg=$('n-msg').value.trim();
@@ -143,10 +162,11 @@ async function init(){
   if(started)return;started=true;
   root.innerHTML='<p class="demo">Загрузка…</p>';
   try{user=await api.user()}catch(x){root.innerHTML=`<p class="err">${esc(ru(x.message))}</p>`;started=false;return}
-  user?showCab():shellAuth();
+  user?await afterLogin():shellAuth();
 }
 addEventListener('hashchange',()=>{if(location.hash==='#cabinet')init()});
-if(location.hash==='#cabinet')init();
+if(LINK){api.user().then(()=>{location.hash='#cabinet';init()}).catch(()=>{location.hash='#cabinet';init()})}
+else if(location.hash==='#cabinet')init();
 else if(LIVE)api.user().then(u=>{const b=$('cabbtn');if(b&&u)b.textContent='Мой кабинет'}).catch(()=>{});
 
 /* заявка с главной формы тоже попадает в базу */
