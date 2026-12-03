@@ -72,7 +72,9 @@ Deno.serve(async (req) => {
           if (r.error && !/already|registered/i.test(r.error.message)) return fail('Не удалось отправить приглашение: ' + r.error.message);
           id = r.data?.user?.id;
         } else {
-          tempPassword = genPassword();
+          const given = String(body.password ?? '');
+          if (given && (given.length < 8 || given.length > 72)) return fail('Пароль: от 8 до 72 символов.');
+          tempPassword = given || genPassword();
           const r = await db.auth.admin.createUser({ email, password: tempPassword, email_confirm: true, user_metadata: { full_name: name, must_change_password: true } });
           if (r.error && !/already|registered/i.test(r.error.message)) return fail('Не удалось создать аккаунт: ' + r.error.message);
           id = r.data?.user?.id;

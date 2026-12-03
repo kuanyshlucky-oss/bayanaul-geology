@@ -52,13 +52,14 @@ function draw({me,users},flash={}){
       <label>Имя<input id="a-name" autocomplete="off" required></label>
       <label>Email<input id="a-email" type="email" autocomplete="off" required></label>
       <label>Роль<select id="a-role"><option value="employee">Сотрудник</option><option value="admin">Руководство</option></select></label>
+      <label class="full" id="a-pwl" hidden>Пароль (от 8 символов; если оставить пустым, сгенерируем)<input id="a-pw" type="text" autocomplete="off" minlength="8" maxlength="72"></label>
       <div class="full seg" role="radiogroup" aria-label="Способ входа">
-        <label><input type="radio" name="a-mode" value="invite" checked> Отправить приглашение на email</label>
-        <label><input type="radio" name="a-mode" value="password"> Выдать временный пароль</label>
+                <label><input type="radio" name="a-mode" value="password" checked> Создать с логином и паролем (без письма)</label>
+        <label><input type="radio" name="a-mode" value="invite"> Отправить приглашение на email</label>
       </div>
       <div class="full act"><button class="btn p" type="submit">Создать</button><span class="err ${flash.formGood?'good':''}" id="a-err" role="alert">${esc(flash.form||'')}</span></div>
     </form>
-    <div id="a-out">${flash.pw?`<div class="pw"><p style="margin:0 0 8px">Временный пароль для <b>${esc(flash.pw.email)}</b> — показывается только сейчас, передайте его сотруднику:</p><code>${esc(flash.pw.value)}</code></div>`:''}</div>
+    <div id="a-out">${flash.pw?`<div class="pw"><p style="margin:0 0 8px">Пароль для <b>${esc(flash.pw.email)}</b> — показывается только сейчас, передайте его сотруднику:</p><code>${esc(flash.pw.value)}</code></div>`:''}</div>
   </div>
   <div class="fcard">
     <h3>Сотрудники</h3>
@@ -81,10 +82,13 @@ function draw({me,users},flash={}){
 
   const redraw=async f=>{try{draw(await call({action:'list'}),f)}catch(e){msg('Не удалось обновить список: '+esc(e.message))}};
 
+  const sync=()=>{$('a-pwl').hidden=root.querySelector('input[name=a-mode]:checked').value!=='password'};
+  root.querySelectorAll('input[name=a-mode]').forEach(r=>r.onchange=sync);sync();
   $('af').onsubmit=async e=>{
     e.preventDefault();
     const er=$('a-err');
     const body={action:'create',full_name:$('a-name').value.trim(),email:$('a-email').value.trim(),role:$('a-role').value,mode:root.querySelector('input[name=a-mode]:checked').value};
+    if(body.mode==='password'){const pw=$('a-pw').value;if(pw&&(pw.length<8||pw.length>72)){note(er,'Пароль: от 8 до 72 символов.');return}if(pw)body.password=pw}
     if(!body.full_name){note(er,'Укажите имя.');return}
     if(!/^\S+@\S+\.\S+$/.test(body.email)){note(er,'Проверьте адрес email.');return}
     const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;note(er,'Создаём…',true);
