@@ -866,3 +866,16 @@ footer[hidden]{display:none!important}
 .dxte button:hover{background:#e6e6e6}
 .dxte button.on{background:#fff;color:#1d7a46;font-weight:700;box-shadow:inset 0 -2px 0 #1d7a46,0 1px 3px rgb(0 0 0/.18)}
 .dxte button[style*="--tc"]::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;background:var(--tc);border-radius:2px}
+
+/* подсказки поиска */
+.dsq{position:relative;flex:1 1 280px;min-width:0}
+.dsq input[type=search]{width:100%;box-sizing:border-box}
+.dsg{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;margin:0;padding:6px;list-style:none;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px rgb(20 24 31/.16);max-height:min(420px,60vh);overflow:auto}
+.dsg[hidden]{display:none}
+.dsg li{display:flex;align-items:center;gap:12px;min-height:44px;padding:6px 12px;border-radius:10px;cursor:pointer;font-size:16px}
+.dsg li.on{background:var(--bg2,#f2f3f5)}
+.dsg svg{width:18px;height:18px;flex:0 0 auto;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dsg .sgt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsg .sgt b{font-weight:600;color:var(--ink)}
+.dsg .sgh{flex:0 1 auto;max-width:45%;color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:560px){.dsg .sgh{display:none}}

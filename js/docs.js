@@ -62,6 +62,7 @@ const live={
   async setCurrent(vid){const c=await client();ck(await c.rpc('make_current_version',{p_version:vid}))},
   async remove(id){const c=await client();ck(await c.rpc('delete_document',{p_id:id}))},
   async restore(id){const c=await client();ck(await c.rpc('restore_document',{p_id:id}))},
+  async suggest(q){const c=await client();return ck(await c.rpc('suggest_documents',{q,lim:8}))||[]},
   async history(id,all){const c=await client();return ck(await c.rpc('doc_history',{p_doc:id,p_all:!!all}))||[]},
   async search(f){const c=await client();return ck(await c.rpc('search_documents',{q:f.q,p_object:f.object||null,p_type:f.type||null,p_ext:f.ext||null,p_from:f.from||null,p_to:f.to||null,p_old:!!f.old}))||[]},
   async url(vid,mode){return (await fn('doc-access',{version_id:vid,mode})).url},
@@ -86,6 +87,12 @@ const demo={
   async setCurrent(vid){const d=D().docs.find(x=>x.versions.some(v=>v.id===vid));d.current=vid;d.updated_at=new Date().toISOString()},
   async remove(id){D().docs.find(d=>d.id===id).deleted=true},
   async restore(id){D().docs.find(d=>d.id===id).deleted=false},
+  async suggest(q){const t=q.trim().toLowerCase(),out=[],kws=new Set();
+    for(const d of D().docs){if(d.deleted)continue;const cur=d.versions.find(v=>v.id===d.current)||d.versions[0]||{};
+      const ti=d.title.toLowerCase(),r=ti.startsWith(t)?0:ti.includes(' '+t)?1:(d.doc_number||'').toLowerCase().startsWith(t)?1:(cur.file_name||'').toLowerCase().startsWith(t)?2:null;
+      if(r!==null)out.push({r,kind:'doc',label:d.title,doc_id:d.id,hint:[TYPES[d.doc_type]||'',d.doc_number?'№ '+d.doc_number:''].filter(Boolean).join(' · ')});
+      (d.keywords||[]).forEach(k=>{if(k.toLowerCase().startsWith(t)&&!kws.has(k)){kws.add(k);out.push({r:1,kind:'kw',label:k,doc_id:null,hint:'Ключевое слово'})}})}
+    return out.sort((a,b)=>a.r-b.r||(a.kind==='kw')-(b.kind==='kw')||a.label.length-b.label.length).slice(0,8)},
   async history(id){const d=D().docs.find(x=>x.id===id);return d?d.versions.map(v=>({id:v.id,at:v.created_at,action:v.version_no>1?'doc.new_version':'doc.upload',details:{version:v.version_no,file:v.file_name},who_name:'Демо',who_email:'demo@example.com'})).reverse():[]},
   async search(f){
     const ws=f.q.toLowerCase().split(/\s+/).filter(Boolean),out=[];
@@ -138,7 +145,7 @@ function shell(){
   root.innerHTML=`
   <form class="fcard dsb" id="d-sf" role="search" novalidate>
     <div class="dsrow">
-      <input id="s-q" type="search" value="${esc(f.q)}" placeholder="Найти документ: слово из файла, номер, дата (12.03.2026)" autocomplete="off" aria-label="Поиск по документам">
+      <div class="dsq"><input id="s-q" type="search" value="${esc(f.q)}" placeholder="Найти документ: слово из файла, номер, дата (12.03.2026)" autocomplete="off" aria-label="Поиск по документам" role="combobox" aria-expanded="false" aria-controls="s-sg" aria-autocomplete="list"><ul id="s-sg" class="dsg" role="listbox" hidden></ul></div>
       <button class="btn p" type="submit">Найти</button>
       <button class="btn o" type="button" id="s-fl" aria-expanded="${S.fl}" aria-controls="s-filters"></button>
     </div>
@@ -156,6 +163,7 @@ function shell(){
   <div id="d-view"></div>`;
   const label=()=>{const n=nFilters();$('s-fl').textContent='Фильтры'+(n?' ('+n+')':'')};label();
   $('s-fl').onclick=()=>{S.fl=!S.fl;$('s-filters').hidden=!S.fl;$('s-fl').setAttribute('aria-expanded',S.fl)};
+  suggestBox();
   $('d-sf').onsubmit=async e=>{
     e.preventDefault();note($('d-msg'),'');
     Object.assign(S.f,{q:$('s-q').value.trim(),object:$('s-obj').value,type:$('s-type').value,ext:$('s-ext').value,from:$('s-from').value,to:$('s-to').value,old:$('s-old').checked});label();
@@ -163,6 +171,38 @@ function shell(){
     const b=e.target.querySelector('button[type=submit]');b.disabled=true;$('d-view').innerHTML='<p class="demo">Ищем…</p>';
     try{S.hits=await api.search(S.f);drawHits()}catch(x){S.hits=null;await view();fail(x)}b.disabled=false;
   };
+}
+/* подсказки при вводе, как в YouTube: набираете «ку» — появляются документы и слова, которые так начинаются */
+function suggestBox(){
+  const q=$('s-q'),ul=$('s-sg'),form=$('d-sf');if(!q||!ul)return;
+  let items=[],act=-1,tm=null,seq=0;
+  const hide=()=>{ul.hidden=true;q.setAttribute('aria-expanded','false');act=-1;q.removeAttribute('aria-activedescendant')};
+  const hl=(t,p)=>{const i=t.toLowerCase().indexOf(p.toLowerCase());return i<0?esc(t):esc(t.slice(0,i+p.length))+'<b>'+esc(t.slice(i+p.length))+'</b>'};
+  const draw=p=>{
+    if(!items.length){hide();return}
+    ul.innerHTML=items.map((x,i)=>`<li role="option" id="sg${i}" data-i="${i}" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true">${x.kind==='kw'?'<path d="M20 12l-8 8-8-8V4h8z"/><circle cx="8.5" cy="8.5" r="1.2"/>':'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'}</svg><span class="sgt">${hl(x.label,p)}</span>${x.hint?`<span class="sgh">${esc(x.hint)}</span>`:''}</li>`).join('');
+    ul.hidden=false;q.setAttribute('aria-expanded','true');act=-1;
+  };
+  const mark=n=>{act=n;[...ul.children].forEach((li,i)=>{li.classList.toggle('on',i===n);li.setAttribute('aria-selected',i===n)});if(n>=0){q.setAttribute('aria-activedescendant','sg'+n);ul.children[n].scrollIntoView({block:'nearest'})}else q.removeAttribute('aria-activedescendant')};
+  const pick=i=>{const x=items[i];if(!x)return;q.value=x.label;hide();form.requestSubmit()};
+  q.addEventListener('input',()=>{
+    clearTimeout(tm);const p=q.value.trim();
+    if(!p){items=[];hide();return}
+    tm=setTimeout(async()=>{const my=++seq;let r=[];try{r=await api.suggest(p)}catch(e){}if(my!==seq||q.value.trim()!==p)return;items=r;draw(p)},140);
+  });
+  q.addEventListener('keydown',e=>{
+    if(ul.hidden)return;
+    if(e.key==='ArrowDown'){e.preventDefault();mark((act+1)%items.length)}
+    else if(e.key==='ArrowUp'){e.preventDefault();mark(act<=0?items.length-1:act-1)}
+    else if(e.key==='Enter'&&act>=0){e.preventDefault();pick(act)}
+    else if(e.key==='Escape'){hide()}
+  });
+  ul.addEventListener('mousedown',e=>{e.preventDefault()});   /* не терять фокус поля */
+  ul.addEventListener('click',e=>{const li=e.target.closest('li[data-i]');if(li)pick(+li.dataset.i)});
+  ul.addEventListener('mousemove',e=>{const li=e.target.closest('li[data-i]');if(li&&+li.dataset.i!==act)mark(+li.dataset.i)});
+  q.addEventListener('blur',()=>setTimeout(hide,120));
+  q.addEventListener('focus',()=>{if(items.length&&q.value.trim())draw(q.value.trim())});
+  form.addEventListener('submit',()=>{clearTimeout(tm);seq++;hide()});
 }
 async function view(){
   if(S.hits)return drawHits();
