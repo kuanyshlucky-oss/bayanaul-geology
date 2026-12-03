@@ -53,6 +53,9 @@ const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 const fail = (error: string, status = 400) => reply({ error }, status);
 /** Уровень проверки из JWT (токен уже проверен через getUser). */
+const sessionOf = (t: string): string => {
+  try { return String(JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).session_id ?? ''); } catch { return ''; }
+};
 const aalOf = (t: string): string => {
   try { return String(JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal ?? ''); } catch { return ''; }
 };
@@ -77,8 +80,9 @@ Deno.serve(async (req) => {
   if (aalOf(token) !== 'aal2') return fail('Нужен код двухфакторной защиты. Выйдите и войдите заново.', 403);
 
   const db = createClient(url, service, { auth: { persistSession: false } });
-  const me = await db.from('profiles').select('role,active').eq('id', caller.id).maybeSingle();
+  const me = await db.from('profiles').select('role,active,current_session').eq('id', caller.id).maybeSingle();
   if (!me.data || me.data.role !== 'admin' || !me.data.active) return fail('Доступ только для руководства', 403);
+  if (me.data.current_session && me.data.current_session !== sessionOf(token)) return fail('Вход выполнен с другого устройства. Войдите заново.', 401);
 
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return fail('Неверный запрос'); }

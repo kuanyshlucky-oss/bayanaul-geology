@@ -37,8 +37,10 @@ function loadSb(){
 const live={
   async user(){const c=await loadSb();const {data}=await c.auth.getSession();return data.session?data.session.user:null},
   async signIn(email,pass){const c=await loadSb();const {data,error}=await c.auth.signInWithPassword({email,password:pass});if(error)throw error;return data.user},
-  async signOut(){const c=await loadSb();await c.auth.signOut()},
+  async signOut(){const c=await loadSb();await c.auth.signOut({scope:'local'})},
   async setPassword(p){const c=await loadSb();const s=await c.auth.getSession();if(!s.data.session)throw new Error('Auth session missing!');const {error}=await c.auth.updateUser({password:p,data:{must_change_password:false}});if(error)throw error},
+  async claim(){const c=await loadSb();await c.rpc('claim_session')},
+  async sessionOk(){const c=await loadSb();const {data,error}=await c.rpc('session_ok');if(error)return true;return data!==false},
   async aal(){const c=await loadSb();const {data,error}=await c.auth.mfa.getAuthenticatorAssuranceLevel();if(error)throw error;return data},
   async mfaFactorId(){const c=await loadSb();const {data,error}=await c.auth.mfa.listFactors();if(error)throw error;const f=(data.totp||[])[0];return f?f.id:null},
   async mfaStart(){const c=await loadSb();const l=await c.auth.mfa.listFactors();if(l.error)throw l.error;
@@ -62,6 +64,7 @@ const demo={
   async signOut(){wr('user',null)},
   async setPassword(){},
   async aal(){return {currentLevel:'aal1',nextLevel:'aal1'}},
+  async claim(){},async sessionOk(){return true},
   async reset(){},
   async role(){return 'admin'},
   async profile(){return rd('profile',{full_name:'',phone:''})},
@@ -102,7 +105,7 @@ function shellAuth(){
     const btn=f.querySelector('button[type=submit]');btn.disabled=true;note(err,'Подождите…',true);
     try{
       try{localStorage.setItem('bg_remember',$('c-rem').checked?'1':'0');if($('c-rem').checked)localStorage.setItem('bg_email',email);else localStorage.removeItem('bg_email')}catch(e){}
-      user=await api.signIn(email,pass);
+      user=await api.signIn(email,pass);FRESH=true;
       await afterLogin();
     }catch(x){note(err,ru(x.message));btn.disabled=false}
   };
@@ -111,6 +114,8 @@ function shellAuth(){
 
 /* Первый вход по приглашению / временному паролю / сбросу: сотрудник сам задаёт пароль */
 function mustSetPassword(){return LIVE&&(LINK||(user&&user.user_metadata&&user.user_metadata.must_change_password===true))}
+let FRESH=false,WATCH=null;
+async function kicked(){clearInterval(WATCH);try{await api.signOut()}catch(e){}user=null;shellAuth();const e=document.getElementById('c-err');if(e)note(e,'Выполнен вход с другого устройства: этот сеанс завершён. Войдите снова, если это были вы.')}
 async function afterLogin(){
   if(mustSetPassword())return showSetPassword();
   if(await mfaGate())return;
@@ -168,7 +173,7 @@ function showSetPassword(){
     if(p1.length<10){note(er,'Пароль — минимум 10 символов.');return}
     if(p1!==p2){note(er,'Пароли не совпадают.');return}
     const b=e.target.querySelector('button[type=submit]');b.disabled=true;
-    try{await api.setPassword(p1);LINK=false;user=await api.user();await afterLogin()}catch(x){note(er,ru(x.message));b.disabled=false}
+    try{await api.setPassword(p1);LINK=false;user=await api.user();FRESH=true;await afterLogin()}catch(x){note(er,ru(x.message));b.disabled=false}
   };
 }
 
@@ -180,6 +185,12 @@ async function showCab(){
   let role=null,prof={full_name:'',phone:''};
   try{[role,prof]=await Promise.all([api.role(user),api.profile(user)])}catch(x){}
   const staff=role==='employee'||role==='admin';
+  if(LIVE&&staff){
+    if(FRESH){FRESH=false;try{await api.claim()}catch(e){}}
+    else if(!(await api.sessionOk())){kicked();return}
+    clearInterval(WATCH);WATCH=setInterval(async()=>{if(user&&!(await api.sessionOk()))kicked()},20000);
+    window.onfocus=async()=>{if(user&&!(await api.sessionOk()))kicked()};
+  }
   const tabs=[staff&&['docs','Документы'],['reqs','Заявки'],['me','Профиль'],role==='admin'&&['staff','Сотрудники']].filter(Boolean);
   if(!tabs.some(t=>t[0]===WK))WK=tabs[0][0];
   const name=prof.full_name||user.email;

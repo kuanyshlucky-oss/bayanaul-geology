@@ -21,6 +21,9 @@ const fail = (error: string, status = 400) => reply({ error }, status);
 function aalOf(t: string): string {
   try { return String(JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal ?? ''); } catch { return ''; }
 }
+function sessionOf(t: string): string {
+  try { return String(JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).session_id ?? ''); } catch { return ''; }
+}
 
 /** Возвращает вызывающего сотрудника (employee/admin, активного) и клиент базы с правами сервиса. */
 async function requireStaff(req: Request) {
@@ -31,8 +34,9 @@ async function requireStaff(req: Request) {
   if (who.error || !who.data.user) return { error: fail('Нужно войти', 401) };
   if (aalOf(token) !== 'aal2') return { error: fail('Нужен код двухфакторной защиты. Выйдите и войдите заново.', 403) };
   const db = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
-  const me = await db.from('profiles').select('role,active').eq('id', who.data.user.id).maybeSingle();
+  const me = await db.from('profiles').select('role,active,current_session').eq('id', who.data.user.id).maybeSingle();
   if (!me.data || !me.data.active || !['employee', 'admin'].includes(me.data.role)) return { error: fail('Доступ только для сотрудников', 403) };
+  if (me.data.current_session && me.data.current_session !== sessionOf(token)) return { error: fail('Вход выполнен с другого устройства. Войдите заново.', 401) };
   return { user: who.data.user, role: me.data.role as string, db };
 }
 
