@@ -40,12 +40,12 @@
    - `supabase login` и `supabase link --project-ref ВАШ_REF`
    - `supabase secrets set SITE_URL=https://kuanyshlucky-oss.github.io/bayanaul-geology/`
    - `supabase functions deploy admin-users`
-   - `supabase functions deploy index-document --import-map supabase/functions/import_map.json` (читает Excel, Word, PDF для поиска)
+   - `supabase functions deploy index-document` (читает Excel, Word, PDF для поиска)
    - `supabase functions deploy doc-access` (временные ссылки на просмотр и скачивание, с записью в журнал)
 3. Войдите в «Кабинет» под своим аккаунтом — в меню появится «Админка». Новый сотрудник по приглашению или временному паролю при первом входе сам задаёт пароль.
 
 Сервисный ключ Supabase (`service_role`) нужен только функции, Supabase подставляет его сам. Никогда не добавляйте его в код сайта или в GitHub.
 
-Проверка кода: `cd supabase/functions && deno test -A --import-map=import_map.json admin-users/logic_test.ts _shared/extract_test.ts`.
+Проверка кода: `cd supabase/functions && deno test -A admin-users/logic_test.ts _shared/extract_test.ts`.
 
 Документы (этап 2): загрузка идёт в закрытое хранилище, затем вызываются `upload_document` (версия) и `index-document` (текст в индекс). Поиск: `search_documents(...)` находит слово, номер, дату в любом формате; для Excel показывает вкладку и ячейку. Файлы `.doc`/`.xls` старого формата индексируются частично (`.doc` — нет): пересохраните в `.docx`/`.xlsx`.

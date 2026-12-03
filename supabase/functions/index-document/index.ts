@@ -1,6 +1,6 @@
 // Edge Function «index-document»: читает загруженный файл, раскладывает текст по частям и записывает в document_chunks.
 // Вызывается сайтом сразу после upload_document: { version_id }. Повторный вызов переиндексирует файл.
-// Деплой: supabase functions deploy index-document --import-map supabase/functions/import_map.json
+// Деплой: supabase functions deploy index-document
 import { cors, fail, reply, requireStaff } from '../_shared/http.ts';
 import { extract } from '../_shared/extract.ts';
 

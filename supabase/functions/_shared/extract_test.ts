@@ -1,4 +1,4 @@
-// deno test -A --import-map=../import_map.json extract_test.ts
+// deno test -A extract_test.ts
 import assert from 'node:assert/strict';
 import { dateTokens, extract, findDates } from './extract.ts';
 

@@ -1,6 +1,6 @@
 // Собрано из исходников командой `python3 bundle.py`. Не править руками: правьте исходные файлы.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import * as XLSX from 'https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs';
+import * as XLSX from 'npm:xlsx@0.18.5';
 import mammoth from 'npm:mammoth@1.8.0';
 import JSZip from 'npm:jszip@3.10.1';
 import { extractText, getDocumentProxy } from 'npm:unpdf@0.12.1';
@@ -32,7 +32,8 @@ async function requireStaff(req: Request) {
 
 // ===== _shared/extract.ts =====
 // Чтение текста из Excel (все вкладки), Word и PDF для поиска. Работает и в Supabase Edge Functions, и в Deno.
-// SheetJS берётся с официального сайта (версия с исправлениями безопасности; в npm лежит устаревшая 0.18.5).
+// SheetJS из npm (0.18.5). Новая 0.20.x лежит только на cdn.sheetjs.com, а Supabase при сборке функции туда не ходит.
+// Загружать файлы могут только сотрудники, поэтому уязвимости 0.18.5 при чтении чужих файлов здесь приемлемы.
 
 interface Cell { r: string; v: string }
 interface Chunk {

@@ -1,5 +1,0 @@
-{
-  "imports": {
-    "https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs": "npm:xlsx@0.18.5"
-  }
-}
