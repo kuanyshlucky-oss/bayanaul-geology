@@ -81,7 +81,7 @@ let user=null,LINK=LIVE&&/access_token=/.test(location.hash)&&/type=(invite|reco
 const fmt=d=>{try{return new Date(d).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})}catch(e){return ''}};
 const note=(el,t,good)=>{el.textContent=t||'';el.className='err'+(good?' good':'')};
 
-function shellAuth(){
+function shellAuth(){navName('');
   root.innerHTML=`
   <div class="cabauth fcard">
     <h3>Вход для сотрудников</h3>
@@ -114,6 +114,8 @@ function shellAuth(){
 
 /* Первый вход по приглашению / временному паролю / сбросу: сотрудник сам задаёт пароль */
 function mustSetPassword(){return LIVE&&(LINK||(user&&user.user_metadata&&user.user_metadata.must_change_password===true))}
+/* Кнопка в шапке: после входа показывает имя сотрудника вместо «Кабинет» */
+function navName(n){const b=document.getElementById('cabbtn');if(!b)return;try{if(n)localStorage.setItem('bg_name',n);else localStorage.removeItem('bg_name')}catch(e){}b.textContent=n||'Кабинет';b.title=n?'Кабинет: '+n:''}
 let FRESH=false,WATCH=null;
 async function kicked(){clearInterval(WATCH);try{await api.signOut()}catch(e){}user=null;shellAuth();const e=document.getElementById('c-err');if(e)note(e,'Выполнен вход с другого устройства: этот сеанс завершён. Войдите снова, если это были вы.')}
 async function afterLogin(){
@@ -193,7 +195,7 @@ async function showCab(){
   }
   const tabs=[staff&&['docs','Документы'],['reqs','Заявки'],['me','Профиль'],role==='admin'&&['staff','Сотрудники']].filter(Boolean);
   if(!tabs.some(t=>t[0]===WK))WK=tabs[0][0];
-  const name=prof.full_name||user.email;
+  const name=prof.full_name||user.email;navName(name);
   root.innerHTML=`
   <div class="wk">
     <div class="fcard wkbar"><div><b id="wk-name">${esc(name)}</b><span class="mail" style="margin:0">${esc(user.email||'')}</span></div><button class="btn o sm" id="c-out" type="button">Выйти</button></div>
@@ -253,7 +255,7 @@ function paintProfile(body,prof){
   </div>`;
   if(LIVE)api.aal().then(a=>{const p=$('p-mfa');if(p)p.innerHTML=a.nextLevel==='aal2'?'<b>Двухфакторная защита включена.</b> При входе нужен код из приложения. Если потеряли телефон, попросите руководство сбросить её.':'Двухфакторная защита не включена.'}).catch(()=>{});
   $('proform').onsubmit=async e=>{e.preventDefault();const p={full_name:$('p-name').value.trim(),phone:$('p-phone').value.trim()},er=$('p-err');
-    try{await api.saveProfile(user,p);prof.full_name=p.full_name;prof.phone=p.phone;note(er,'Сохранено',true);const n=$('wk-name');if(n)n.textContent=p.full_name||user.email}catch(x){note(er,ru(x.message))}};
+    try{await api.saveProfile(user,p);prof.full_name=p.full_name;prof.phone=p.phone;note(er,'Сохранено',true);const n=$('wk-name');if(n)n.textContent=p.full_name||user.email;navName(p.full_name||user.email)}catch(x){note(er,ru(x.message))}};
 }
 function renderList(a){
   if(!a.length)return '<p class="empty">Заявок пока нет. Отправьте первую — она появится здесь, и вы увидите статус.</p>';
@@ -278,7 +280,8 @@ addEventListener('hashchange',()=>{const t=GO[hid()];if(t){WK=t;if(goTab)goTab(t
 if(LINK){api.user().then(()=>{location.hash='#cabinet';init()}).catch(()=>{location.hash='#cabinet';init()})}
 else if(GO[hid()]){WK=GO[hid()];init()}
 else if(hid()==='cabinet')init();
-else if(LIVE)api.user().then(u=>{const b=$('cabbtn');if(b&&u)b.textContent='Мой кабинет'}).catch(()=>{});
+else if(LIVE){let s='';try{s=localStorage.getItem('bg_name')||''}catch(e){}if(s)navName(s);
+  api.user().then(async u=>{if(!u){navName('');return}const p=await api.profile(u).catch(()=>null);navName((p&&p.full_name)||u.email)}).catch(()=>{})}
 
 /* заявка с главной формы тоже попадает в базу */
 window.BGCab={async submitRequest(r){try{let u=null;try{u=await api.user()}catch(e){}if(!LIVE&&!u)return;await api.add(u,r)}catch(e){console.warn('Заявка не сохранена в кабинете:',e.message)}}};

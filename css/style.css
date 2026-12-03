@@ -586,7 +586,7 @@ nav a{color:#2c3238}
 @media(prefers-reduced-motion:reduce){[data-enter] .hbox,[data-enter] }
 
 /* Личный кабинет */
-.cabbtn{min-height:44px;padding:0 18px}
+.cabbtn{min-height:44px;padding:0 18px;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cab{margin-top:28px}
 .cabauth{max-width:460px;margin:0 auto}
 .tabs{display:flex;gap:6px;background:var(--bg2);border-radius:10px;padding:4px;margin-bottom:20px}
