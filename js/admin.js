@@ -71,7 +71,8 @@ function draw({me,users},flash={}){
         <td><span class="st ${u.active?'st-on':'st-off'}">${u.active?'Активен':'Заблокирован'}</span></td>
         <td>${esc(ago(u.last_sign_in_at))}</td>
         <td><div class="row-act">
-          <button class="btn o sm" type="button" data-act="reset">Сбросить пароль</button>
+          <button class="btn o sm" type="button" data-act="temp">Новый временный пароль</button>
+          <button class="btn o sm" type="button" data-act="reset">Письмо для сброса</button>
           <button class="btn o sm" type="button" data-act="toggle" data-active="${u.active?'1':'0'}" ${self||lastAdmin?'disabled':''}>${u.active?'Заблокировать':'Разблокировать'}</button>
         </div></td></tr>`}).join('')||'<tr><td colspan="5">Сотрудников пока нет.</td></tr>'}
     </tbody></table>
@@ -104,6 +105,10 @@ function draw({me,users},flash={}){
     const tr=b.closest('tr'),id=tr.dataset.id,email=tr.dataset.email;
     b.disabled=true;
     try{
+      if(b.dataset.act==='temp'){
+        if(!confirm('Выдать '+email+' новый временный пароль? Старый пароль перестанет работать.')){b.disabled=false;return}
+        const r=await call({action:'setTempPassword',id});
+        await redraw({msg:'Готово.',pw:{email,value:r.tempPassword}});return}
       if(b.dataset.act==='reset'){await call({action:'resetPassword',email});$('a-msg').textContent='Письмо для сброса пароля отправлено на '+email+'.';b.disabled=false;return}
       const on=b.dataset.active==='1';
       if(on&&!confirm('Заблокировать '+email+'? Он потеряет доступ сразу.')){b.disabled=false;return}

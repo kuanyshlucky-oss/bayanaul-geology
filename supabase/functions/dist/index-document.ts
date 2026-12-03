@@ -177,7 +177,7 @@ async function extract(fileName: string, bytes: Uint8Array): Promise<Result> {
 // ===== index-document/index.ts =====
 // Edge Function «index-document»: читает загруженный файл, раскладывает текст по частям и записывает в document_chunks.
 // Вызывается сайтом сразу после upload_document: { version_id }. Повторный вызов переиндексирует файл.
-// Деплой: supabase functions deploy index-document --import-map supabase/functions/import_map.json
+// Деплой: supabase functions deploy index-document
 
 const MAX_BYTES = 50 * 1024 * 1024;
 const BATCH = 500;

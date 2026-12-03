@@ -13,7 +13,7 @@ const ru=m=>{m=String(m||'');
   if(/Password should be/i.test(m))return 'Пароль слишком простой: минимум 6 символов.';
   if(/session missing|session_not_found|JWT expired|invalid.*(token|jwt)/i.test(m))return 'Сессия не найдена: ссылка из письма уже использована или устарела. Нажмите «Забыли пароль?» на странице входа, чтобы получить новую ссылку, или войдите по паролю.';
   if(/Email not confirmed/i.test(m))return 'Подтвердите email по ссылке из письма и войдите снова.';
-  if(/rate limit/i.test(m))return 'Слишком много попыток. Подождите минуту.';
+  if(/rate limit|too many/i.test(m))return 'Слишком много писем: у сервера лимит на отправку (несколько писем в час). Подождите около часа или попросите руководство выдать временный пароль: Кабинет → Сотрудники → «Новый временный пароль».';
   if(/valid email|invalid.*email/i.test(m))return 'Проверьте адрес email.';
   return 'Не получилось: '+m};
 

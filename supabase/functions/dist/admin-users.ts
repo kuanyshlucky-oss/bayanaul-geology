@@ -161,6 +161,17 @@ Deno.serve(async (req) => {
         return reply({ ok: true });
       }
 
+      case 'setTempPassword': {
+        // Новый временный пароль без отправки письма (у Supabase строгий лимит писем в час).
+        const id = String(body.id ?? '');
+        if (!id) return fail('Не указан сотрудник.');
+        const pw = genPassword();
+        const r = await db.auth.admin.updateUserById(id, { password: pw, user_metadata: { must_change_password: true } });
+        if (r.error) return fail('Не удалось выдать пароль: ' + r.error.message);
+        await log('user.temp_password', id);
+        return reply({ ok: true, tempPassword: pw });
+      }
+
       default:
         return fail('Неизвестное действие');
     }
