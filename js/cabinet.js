@@ -193,8 +193,8 @@ async function showCab(){
     clearInterval(WATCH);WATCH=setInterval(async()=>{if(user&&!(await api.sessionOk()))kicked()},20000);
     window.onfocus=async()=>{if(user&&!(await api.sessionOk()))kicked()};
   }
-  const tabs=[staff&&['docs','Документы'],['me','Профиль'],role==='admin'&&['staff','Сотрудники']].filter(Boolean);
-  if(!tabs.some(t=>t[0]===WK))WK=tabs[0][0];
+  const tabs=[staff&&['docs','Документы'],role==='admin'&&['staff','Сотрудники']].filter(Boolean);
+  if(!tabs.some(t=>t[0]===WK))WK=tabs[0]?tabs[0][0]:'';
   const name=prof.full_name||user.email;navName(name);
   root.innerHTML=`
   <div class="wk">
@@ -215,7 +215,7 @@ async function paintTab(k,prof){
   const body=$('wk-body');
   if(k==='docs'){body.innerHTML='<div class="dcs"></div>';const el=body.firstChild,m=await mod('BGDocs');if(m&&WK==='docs')return m.mount(el);if(!m)el.innerHTML='<p class="err">Не удалось загрузить раздел.</p>';return}
   if(k==='staff'){body.innerHTML='<div></div>';const el=body.firstChild,m=await mod('BGAdmin');if(m&&WK==='staff')return m.mount(el);if(!m)el.innerHTML='<p class="err">Не удалось загрузить раздел.</p>';return}
-  if(k==='me')return paintProfile(body,prof);
+  if(k==='me'||!k){body.innerHTML='<p class="demo">Доступ к разделам кабинета выдаёт администратор.</p>';return}
   body.innerHTML='<p class="demo">Загрузка…</p>';
   let list=[],fail='';try{list=await api.list(user)}catch(x){fail=ru(x.message)}
   if(WK!=='reqs')return;
