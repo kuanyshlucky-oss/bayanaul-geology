@@ -12,6 +12,7 @@ const ru=m=>{m=String(m||'');
   if(/already registered|already been registered/i.test(m))return 'Этот email уже зарегистрирован — войдите.';
   if(/Password should be/i.test(m))return 'Пароль слишком простой: минимум 6 символов.';
   if(/session missing|session_not_found|JWT expired|invalid.*(token|jwt)/i.test(m))return 'Сессия не найдена: ссылка из письма уже использована или устарела. Нажмите «Забыли пароль?» на странице входа, чтобы получить новую ссылку, или войдите по паролю.';
+  if(/invalid totp|mfa.*(verification|challenge).*(fail|invalid)|code.*invalid/i.test(m))return 'Неверный код. Введите свежий 6-значный код из приложения и проверьте время на телефоне.';
   if(/Email not confirmed/i.test(m))return 'Подтвердите email по ссылке из письма и войдите снова.';
   if(/rate limit|too many/i.test(m))return 'Слишком много писем: у сервера лимит на отправку (несколько писем в час). Подождите около часа или попросите руководство выдать временный пароль: Кабинет → Сотрудники → «Новый временный пароль».';
   if(/valid email|invalid.*email/i.test(m))return 'Проверьте адрес email.';
@@ -38,6 +39,13 @@ const live={
   async signIn(email,pass){const c=await loadSb();const {data,error}=await c.auth.signInWithPassword({email,password:pass});if(error)throw error;return data.user},
   async signOut(){const c=await loadSb();await c.auth.signOut()},
   async setPassword(p){const c=await loadSb();const s=await c.auth.getSession();if(!s.data.session)throw new Error('Auth session missing!');const {error}=await c.auth.updateUser({password:p,data:{must_change_password:false}});if(error)throw error},
+  async aal(){const c=await loadSb();const {data,error}=await c.auth.mfa.getAuthenticatorAssuranceLevel();if(error)throw error;return data},
+  async mfaFactorId(){const c=await loadSb();const {data,error}=await c.auth.mfa.listFactors();if(error)throw error;const f=(data.totp||[])[0];return f?f.id:null},
+  async mfaStart(){const c=await loadSb();const l=await c.auth.mfa.listFactors();if(l.error)throw l.error;
+    for(const f of (l.data.all||[]))if(f.status==='unverified')await c.auth.mfa.unenroll({factorId:f.id});
+    const {data,error}=await c.auth.mfa.enroll({factorType:'totp',issuer:'Bayanaul Geology',friendlyName:'Телефон '+new Date().toISOString().slice(0,10)});if(error)throw error;
+    return {id:data.id,qr:data.totp.qr_code,secret:data.totp.secret}},
+  async mfaVerify(id,code){const c=await loadSb();const {error}=await c.auth.mfa.challengeAndVerify({factorId:id,code});if(error)throw error},
   async reset(email){const c=await loadSb();const {error}=await c.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+'#cabinet'});if(error)throw error},
   async role(u){const c=await loadSb();const {data}=await c.from('profiles').select('role,active').eq('id',u.id).maybeSingle();return data&&data.active?data.role:null},
   async profile(u){const c=await loadSb();const {data}=await c.from('profiles').select('full_name,phone').eq('id',u.id).maybeSingle();return data||{full_name:'',phone:''}},
@@ -53,6 +61,7 @@ const demo={
   async signIn(email){const u={id:'demo',email};wr('user',u);return u},
   async signOut(){wr('user',null)},
   async setPassword(){},
+  async aal(){return {currentLevel:'aal1',nextLevel:'aal1'}},
   async reset(){},
   async role(){return 'admin'},
   async profile(){return rd('profile',{full_name:'',phone:''})},
@@ -102,24 +111,64 @@ function shellAuth(){
 
 /* Первый вход по приглашению / временному паролю / сбросу: сотрудник сам задаёт пароль */
 function mustSetPassword(){return LIVE&&(LINK||(user&&user.user_metadata&&user.user_metadata.must_change_password===true))}
-async function afterLogin(){mustSetPassword()?showSetPassword():await showCab()}
+async function afterLogin(){
+  if(mustSetPassword())return showSetPassword();
+  if(await mfaGate())return;
+  await showCab();
+}
+/* Двухфакторная защита: у сотрудников обязательна. Вход с кодом из приложения (Google Authenticator, Microsoft Authenticator, Authy и т. п.) */
+async function mfaGate(){
+  if(!LIVE)return false;
+  let a,role=null;
+  try{[a,role]=await Promise.all([api.aal(),api.role(user)])}catch(x){return false}
+  if(a.nextLevel==='aal2'&&a.currentLevel!=='aal2'){await showMfaChallenge();return true}
+  if(a.nextLevel!=='aal2'&&(role==='employee'||role==='admin')){await showMfaEnroll();return true}
+  return false;
+}
+const mfaShell=(title,lead,body)=>{root.innerHTML=`<div class="cabauth fcard"><h3>${title}</h3><p class="mail">${lead}</p>${body}</div>`};
+const codeField=()=>`<label class="full">Код из приложения (6 цифр)<input id="m-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" required></label>`;
+async function showMfaChallenge(){
+  mfaShell('Введите код','Откройте приложение-аутентификатор на телефоне и введите 6-значный код для Bayanaul Geology.',
+   `<form class="form" id="mfaform" novalidate>${codeField()}<div class="full act"><button class="btn p" type="submit">Войти</button><button class="btn o" type="button" id="m-out">Выйти</button><span class="err" id="m-err" role="alert"></span></div></form>`);
+  const er=$('m-err');$('m-code').focus();
+  $('m-out').onclick=async()=>{try{await api.signOut()}catch(e){}user=null;shellAuth()};
+  $('mfaform').onsubmit=async e=>{e.preventDefault();const code=$('m-code').value.replace(/\D/g,'');if(code.length!==6){note(er,'Введите 6 цифр.');return}
+    const b=e.target.querySelector('button[type=submit]');b.disabled=true;
+    try{const id=await api.mfaFactorId();if(!id)throw new Error('Фактор не найден');await api.mfaVerify(id,code);await showCab()}catch(x){note(er,ru(x.message));b.disabled=false;$('m-code').select()}};
+}
+async function showMfaEnroll(){
+  mfaShell('Включите двухфакторную защиту','Для сотрудников она обязательна: даже если пароль узнают, без кода с вашего телефона в раздел не войти. Нужно один раз.','<p class="demo">Готовим код…</p>');
+  let f;try{f=await api.mfaStart()}catch(x){mfaShell('Двухфакторная защита',esc(ru(x.message)),'<div class="act"><button class="btn o" type="button" id="m-out">Выйти</button></div>');$('m-out').onclick=async()=>{try{await api.signOut()}catch(e){}user=null;shellAuth()};return}
+  mfaShell('Включите двухфакторную защиту','Для сотрудников она обязательна: даже если пароль узнают, без кода с вашего телефона в раздел не войти. Нужно один раз.',
+   `<ol class="mfa-steps"><li>Установите на телефон приложение <b>Google Authenticator</b>, Microsoft Authenticator или Authy.</li>
+     <li>В приложении выберите «Добавить аккаунт» и отсканируйте этот QR-код.</li></ol>
+    <div class="mfa-qr"><img src="${esc(f.qr)}" alt="QR-код для приложения-аутентификатора" width="200" height="200"></div>
+    <p class="demo">Не получается сканировать? Введите ключ вручную: <code class="mfa-key">${esc(f.secret)}</code></p>
+    <form class="form" id="mfaform" novalidate><p class="mail" style="margin:0">3. Введите 6-значный код, который покажет приложение.</p>${codeField()}
+     <div class="full act"><button class="btn p" type="submit">Включить и войти</button><button class="btn o" type="button" id="m-out">Выйти</button><span class="err" id="m-err" role="alert"></span></div></form>`);
+  const er=$('m-err');
+  $('m-out').onclick=async()=>{try{await api.signOut()}catch(e){}user=null;shellAuth()};
+  $('mfaform').onsubmit=async e=>{e.preventDefault();const code=$('m-code').value.replace(/\D/g,'');if(code.length!==6){note(er,'Введите 6 цифр.');return}
+    const b=e.target.querySelector('button[type=submit]');b.disabled=true;
+    try{await api.mfaVerify(f.id,code);await showCab()}catch(x){note(er,ru(x.message));b.disabled=false;$('m-code').select()}};
+}
 function showSetPassword(){
   root.innerHTML=`
   <div class="cabauth fcard">
     <h3>Задайте пароль</h3>
     <p class="mail">${esc(user&&user.email||'')}</p>
     <form class="form" id="pwform" novalidate>
-      <label class="full">Новый пароль (не короче 8 символов)<input id="n-pass" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label class="full">Новый пароль (не короче 10 символов)<input id="n-pass" type="password" autocomplete="new-password" minlength="10" required></label>
       <label class="full">Повторите пароль<input id="n-pass2" type="password" autocomplete="new-password" required></label>
       <div class="full act"><button class="btn p" type="submit">Сохранить и войти</button><span class="err" id="n-err" role="alert"></span></div>
     </form>
   </div>`;
   $('pwform').onsubmit=async e=>{
     e.preventDefault();const er=$('n-err'),p1=$('n-pass').value,p2=$('n-pass2').value;
-    if(p1.length<8){note(er,'Пароль — минимум 8 символов.');return}
+    if(p1.length<10){note(er,'Пароль — минимум 10 символов.');return}
     if(p1!==p2){note(er,'Пароли не совпадают.');return}
     const b=e.target.querySelector('button[type=submit]');b.disabled=true;
-    try{await api.setPassword(p1);LINK=false;user=await api.user();await showCab()}catch(x){note(er,ru(x.message));b.disabled=false}
+    try{await api.setPassword(p1);LINK=false;user=await api.user();await afterLogin()}catch(x){note(er,ru(x.message));b.disabled=false}
   };
 }
 
@@ -189,7 +238,9 @@ function paintProfile(body,prof){
       <label class="full">Телефон<input id="p-phone" type="tel" value="${esc(prof.phone)}" autocomplete="tel"></label>
       <div class="full act"><button class="btn p" type="submit">Сохранить</button><span class="err" id="p-err" role="status"></span></div>
     </form>
+    ${LIVE?'<p class="mail" id="p-mfa" style="margin-top:18px"></p>':''}
   </div>`;
+  if(LIVE)api.aal().then(a=>{const p=$('p-mfa');if(p)p.innerHTML=a.nextLevel==='aal2'?'<b>Двухфакторная защита включена.</b> При входе нужен код из приложения. Если потеряли телефон, попросите руководство сбросить её.':'Двухфакторная защита не включена.'}).catch(()=>{});
   $('proform').onsubmit=async e=>{e.preventDefault();const p={full_name:$('p-name').value.trim(),phone:$('p-phone').value.trim()},er=$('p-err');
     try{await api.saveProfile(user,p);prof.full_name=p.full_name;prof.phone=p.phone;note(er,'Сохранено',true);const n=$('wk-name');if(n)n.textContent=p.full_name||user.email}catch(x){note(er,ru(x.message))}};
 }

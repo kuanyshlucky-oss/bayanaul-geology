@@ -52,7 +52,7 @@ function draw({me,users},flash={}){
       <label>Имя<input id="a-name" autocomplete="off" required></label>
       <label>Email<input id="a-email" type="email" autocomplete="off" required></label>
       <label>Роль<select id="a-role"><option value="employee">Сотрудник</option><option value="admin">Руководство</option></select></label>
-      <label class="full" id="a-pwl" hidden>Пароль (от 8 символов; если оставить пустым, сгенерируем)<input id="a-pw" type="text" autocomplete="off" minlength="8" maxlength="72"></label>
+      <label class="full" id="a-pwl" hidden>Пароль (от 10 символов; если оставить пустым, сгенерируем)<input id="a-pw" type="text" autocomplete="off" minlength="10" maxlength="72"></label>
       <div class="full seg" role="radiogroup" aria-label="Способ входа">
                 <label><input type="radio" name="a-mode" value="password" checked> Создать с логином и паролем (без письма)</label>
         <label><input type="radio" name="a-mode" value="invite"> Отправить приглашение на email</label>
@@ -74,6 +74,7 @@ function draw({me,users},flash={}){
         <td><div class="row-act">
           <button class="btn o sm" type="button" data-act="temp">Новый временный пароль</button>
           <button class="btn o sm" type="button" data-act="reset">Письмо для сброса</button>
+          <button class="btn o sm" type="button" data-act="mfa">Сбросить 2FA</button>
           <button class="btn o sm" type="button" data-act="toggle" data-active="${u.active?'1':'0'}" ${self||lastAdmin?'disabled':''}>${u.active?'Заблокировать':'Разблокировать'}</button>
         </div></td></tr>`}).join('')||'<tr><td colspan="5">Сотрудников пока нет.</td></tr>'}
     </tbody></table>
@@ -88,7 +89,7 @@ function draw({me,users},flash={}){
     e.preventDefault();
     const er=$('a-err');
     const body={action:'create',full_name:$('a-name').value.trim(),email:$('a-email').value.trim(),role:$('a-role').value,mode:root.querySelector('input[name=a-mode]:checked').value};
-    if(body.mode==='password'){const pw=$('a-pw').value;if(pw&&(pw.length<8||pw.length>72)){note(er,'Пароль: от 8 до 72 символов.');return}if(pw)body.password=pw}
+    if(body.mode==='password'){const pw=$('a-pw').value;if(pw&&(pw.length<10||pw.length>72)){note(er,'Пароль: от 10 до 72 символов.');return}if(pw)body.password=pw}
     if(!body.full_name){note(er,'Укажите имя.');return}
     if(!/^\S+@\S+\.\S+$/.test(body.email)){note(er,'Проверьте адрес email.');return}
     const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;note(er,'Создаём…',true);
@@ -113,6 +114,9 @@ function draw({me,users},flash={}){
         if(!confirm('Выдать '+email+' новый временный пароль? Старый пароль перестанет работать.')){b.disabled=false;return}
         const r=await call({action:'setTempPassword',id});
         await redraw({msg:'Готово.',pw:{email,value:r.tempPassword}});return}
+      if(b.dataset.act==='mfa'){
+        if(!confirm('Сбросить двухфакторную защиту у '+email+'? При следующем входе сотрудник заново привяжет телефон.')){b.disabled=false;return}
+        await call({action:'resetMfa',id});await redraw({msg:'Двухфакторная защита сброшена: при входе нужно привязать телефон заново.'});return}
       if(b.dataset.act==='reset'){await call({action:'resetPassword',email});$('a-msg').textContent='Письмо для сброса пароля отправлено на '+email+'.';b.disabled=false;return}
       const on=b.dataset.active==='1';
       if(on&&!confirm('Заблокировать '+email+'? Он потеряет доступ сразу.')){b.disabled=false;return}

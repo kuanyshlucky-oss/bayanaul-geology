@@ -52,6 +52,10 @@ const cors = {
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 const fail = (error: string, status = 400) => reply({ error }, status);
+/** Уровень проверки из JWT (токен уже проверен через getUser). */
+const aalOf = (t: string): string => {
+  try { return String(JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal ?? ''); } catch { return ''; }
+};
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -68,6 +72,9 @@ Deno.serve(async (req) => {
   const who = await createClient(url, anon).auth.getUser(token);
   const caller = who.data.user;
   if (who.error || !caller) return fail('Нужно войти', 401);
+
+  // 1б. Сессия должна быть подтверждена кодом двухфакторной защиты (aal2).
+  if (aalOf(token) !== 'aal2') return fail('Нужен код двухфакторной защиты. Выйдите и войдите заново.', 403);
 
   const db = createClient(url, service, { auth: { persistSession: false } });
   const me = await db.from('profiles').select('role,active').eq('id', caller.id).maybeSingle();
@@ -113,7 +120,7 @@ Deno.serve(async (req) => {
           id = r.data?.user?.id;
         } else {
           const given = String(body.password ?? '');
-          if (given && (given.length < 8 || given.length > 72)) return fail('Пароль: от 8 до 72 символов.');
+          if (given && (given.length < 10 || given.length > 72)) return fail('Пароль: от 10 до 72 символов.');
           tempPassword = given || genPassword();
           const r = await db.auth.admin.createUser({ email, password: tempPassword, email_confirm: true, user_metadata: { full_name: name, must_change_password: true } });
           if (r.error && !/already|registered/i.test(r.error.message)) return fail('Не удалось создать аккаунт: ' + r.error.message);
@@ -172,6 +179,19 @@ Deno.serve(async (req) => {
         if (r.error) return fail('Не удалось выдать пароль: ' + r.error.message);
         await log('user.temp_password', id);
         return reply({ ok: true, tempPassword: pw });
+      }
+
+      case 'resetMfa': {
+        const id = String(body.id ?? '');
+        if (!id) return fail('Не указан сотрудник.');
+        const f = await db.auth.admin.mfa.listFactors({ userId: id });
+        if (f.error) return fail('Не удалось получить факторы: ' + f.error.message);
+        for (const x of f.data.factors) {
+          const d = await db.auth.admin.mfa.deleteFactor({ id: x.id, userId: id });
+          if (d.error) return fail('Не удалось сбросить: ' + d.error.message);
+        }
+        await log('user.mfa_reset', id);
+        return reply({ ok: true });
       }
 
       default:
