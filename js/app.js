@@ -50,6 +50,7 @@ const sel=document.getElementById('f-svc');
     secs.forEach(x=>x.classList.toggle('off',!x.dataset.pg.split(' ').includes(page)));
     links.forEach(a=>a.classList.toggle('on',a.dataset.nav===page));
     pn.hidden=page==='home'||page==='request'||page==='cabinet';
+    const ft=document.querySelector('body>footer');if(ft)ft.hidden=page==='cabinet'; /* в кабинете подвала нет */
     scrollTo({top:0,behavior:'instant'});
     if(page!=='home'){const t=document.getElementById(page);if(t)t.classList.remove('off')}
   };

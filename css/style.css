@@ -763,3 +763,5 @@ details.dmore[open] summary::before{content:'▾ '}
 .ckb p{margin:0;font-size:14px;line-height:1.45}
 .ckb .btn{flex:none}
 @media(max-width:900px){.ckb{left:10px;right:10px;bottom:84px;max-width:none}}
+
+footer[hidden]{display:none!important}
