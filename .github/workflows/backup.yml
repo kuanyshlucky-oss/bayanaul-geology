@@ -1,0 +1,29 @@
+# Ежедневная зашифрованная копия базы и файлов во внешнее хранилище (rclone).
+# ВАЖНО: репозиторий публичный, поэтому копии НЕ сохраняются как «artifacts» — только в ваше внешнее хранилище.
+# Если секреты ниже не заданы, запуск просто пропускается.
+name: backup
+on:
+  schedule: [{ cron: '23 21 * * *' }]   # каждый день, 03:23 по Астане
+  workflow_dispatch: {}
+permissions: { contents: read }
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    if: ${{ vars.BACKUP_ENABLED == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Инструменты
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-16 gnupg rclone
+      - name: Копия
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          RCLONE_REMOTE: ${{ secrets.RCLONE_REMOTE }}
+          RCLONE_CONFIG: ${{ runner.temp }}/rclone.conf
+        run: |
+          printf '%s' "${{ secrets.RCLONE_CONF }}" > "$RCLONE_CONFIG"
+          chmod +x backup/backup.sh && ./backup/backup.sh

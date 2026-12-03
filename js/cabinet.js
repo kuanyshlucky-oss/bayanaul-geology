@@ -36,7 +36,7 @@ function loadSb(){
 }
 const live={
   async user(){const c=await loadSb();const {data}=await c.auth.getSession();return data.session?data.session.user:null},
-  async signIn(email,pass){const c=await loadSb();const {data,error}=await c.auth.signInWithPassword({email,password:pass});if(error)throw error;return data.user},
+  async signIn(email,pass,captchaToken){const c=await loadSb();const {data,error}=await c.auth.signInWithPassword({email,password:pass,options:captchaToken?{captchaToken}:undefined});if(error)throw error;return data.user},
   async signOut(){const c=await loadSb();await c.auth.signOut({scope:'local'})},
   async setPassword(p){const c=await loadSb();const s=await c.auth.getSession();if(!s.data.session)throw new Error('Auth session missing!');const {error}=await c.auth.updateUser({password:p,data:{must_change_password:false}});if(error)throw error},
   async claim(){const c=await loadSb();await c.rpc('claim_session');await c.rpc('log_event',{p_action:'auth.login'})},
@@ -90,25 +90,28 @@ function shellAuth(){navName('');
     <form class="form" id="cabform" novalidate>
       <label class="full">Email<input id="c-email" type="email" autocomplete="email" required></label>
       <label class="full">Пароль<input id="c-pass" type="password" autocomplete="current-password" required></label>
+      ${LIVE&&CFG.turnstileSiteKey?'<div class="full" id="c-ts"></div>':''}
       <label class="full chk"><input id="c-rem" type="checkbox" ${REM()?'checked':''}> Запомнить меня на этом устройстве</label>
       <div class="full act"><button class="btn p" type="submit">Войти</button><span class="err" id="c-err" role="alert"></span></div>
       ${LIVE?'<div class="full"><button type="button" class="lnk" id="c-reset">Забыли пароль?</button></div>':''}
     </form>
     ${LIVE?'':'<p class="demo">Демо-режим: кабинет пока не подключён к серверу, данные хранятся только в этом браузере.</p>'}
   </div>`;
-  const f=$('cabform'),err=$('c-err');
+  const f=$('cabform'),err=$('c-err');let tsId=null,tsTok='';
+  if(LIVE&&CFG.turnstileSiteKey&&$('c-ts'))captcha($('c-ts'),t=>{tsTok=t}).then(id=>{tsId=id}).catch(()=>note(err,'Не удалось загрузить проверку «я не робот». Обновите страницу.'));
   try{const m=localStorage.getItem('bg_email');if(m)$('c-email').value=m}catch(e){}
   f.onsubmit=async e=>{
     e.preventDefault();
     const email=$('c-email').value.trim(),pass=$('c-pass').value;
     if(!/^\S+@\S+\.\S+$/.test(email)){note(err,'Проверьте адрес email.');return}
     if(!pass){note(err,'Введите пароль.');return}
+    if(LIVE&&CFG.turnstileSiteKey&&!tsTok){note(err,'Подтвердите, что вы не робот.');return}
     const btn=f.querySelector('button[type=submit]');btn.disabled=true;note(err,'Подождите…',true);
     try{
       try{localStorage.setItem('bg_remember',$('c-rem').checked?'1':'0');if($('c-rem').checked)localStorage.setItem('bg_email',email);else localStorage.removeItem('bg_email')}catch(e){}
-      user=await api.signIn(email,pass);FRESH=true;
+      user=await api.signIn(email,pass,tsTok);FRESH=true;
       await afterLogin();
-    }catch(x){note(err,ru(x.message));btn.disabled=false}
+    }catch(x){note(err,ru(x.message));btn.disabled=false;if(tsId!==null&&window.turnstile){try{window.turnstile.reset(tsId)}catch(e){}tsTok=''}}
   };
   const rs=$('c-reset');if(rs)rs.onclick=async()=>{const email=$('c-email').value.trim();if(!email){note(err,'Введите email и нажмите снова.');return}try{await api.reset(email);note(err,'Если такой аккаунт есть, мы отправили письмо для сброса пароля.',true)}catch(x){note(err,ru(x.message))}};
 }
@@ -116,6 +119,9 @@ function shellAuth(){navName('');
 /* Первый вход по приглашению / временному паролю / сбросу: сотрудник сам задаёт пароль */
 function mustSetPassword(){return LIVE&&(LINK||(user&&user.user_metadata&&user.user_metadata.must_change_password===true))}
 /* Кнопка в шапке: после входа показывает имя сотрудника вместо «Кабинет» */
+/* проверка «я не робот» (Cloudflare Turnstile): включается, если в js/config.js указан turnstileSiteKey */
+function captcha(el,cb){return new Promise((ok,bad)=>{const go=()=>ok(window.turnstile.render(el,{sitekey:CFG.turnstileSiteKey,callback:cb,'expired-callback':()=>cb(''),language:'ru'}));
+  if(window.turnstile)return go();const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;s.onload=go;s.onerror=()=>bad(new Error('turnstile'));document.head.appendChild(s)})}
 let ACC=null;
 async function doOut(){closeAcc();try{await api.logOut()}catch(e){}try{await api.signOut()}catch(e){}user=null;goTab=null;shellAuth()}
 function closeAcc(){const m=document.getElementById('accmenu');if(m)m.hidden=true;const b=document.getElementById('cabbtn');if(b)b.setAttribute('aria-expanded','false')}
