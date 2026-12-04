@@ -885,3 +885,34 @@ footer[hidden]{display:none!important}
 .topbar[hidden],.mbar[hidden]{display:none!important}
 .in-auth .topbar{display:none!important}
 .cname{margin-bottom:14px;display:grid;gap:10px}.cname .act{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+/* кнопка «Тёмный фон» над интерфейсом кабинета */
+.cabtool{display:flex;justify-content:flex-end;margin:0 0 12px}
+.cabtool .btn{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;font-size:15px}
+.cabtool svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* тёмный фон кабинета (только на странице кабинета) */
+html[data-page=cabinet].cab-dark{color-scheme:dark;--bg:#16191d;--bg2:#101316;--ink:#e9ecef;--mute:#a3abb3;--line:#2c3238}
+html[data-page=cabinet].cab-dark body{background:var(--bg2);color:var(--ink)}
+/* тёмный кабинет: поверхности, поля, кнопки, меню, окна */
+html[data-page=cabinet].cab-dark header{background:rgb(22 25 29/.96)}
+html[data-page=cabinet].cab-dark nav a,html[data-page=cabinet].cab-dark header a{color:#d5dadf}
+html[data-page=cabinet].cab-dark .fcard,html[data-page=cabinet].cab-dark .dmenup,html[data-page=cabinet].cab-dark .accmenu,html[data-page=cabinet].cab-dark .dsg,html[data-page=cabinet].cab-dark .dobj li button,html[data-page=cabinet].cab-dark .dpanel{background:#1d2227;color:var(--ink);border-color:var(--line);box-shadow:0 10px 30px rgb(0 0 0/.35)}
+html[data-page=cabinet].cab-dark .dobj li button.on{background:#3a1a1c;border-color:var(--red)}
+html[data-page=cabinet].cab-dark input,html[data-page=cabinet].cab-dark select,html[data-page=cabinet].cab-dark textarea{background:#14171a;color:var(--ink);border-color:#3a4148}
+html[data-page=cabinet].cab-dark input::placeholder{color:#7c858d}
+html[data-page=cabinet].cab-dark .btn.o,html[data-page=cabinet].cab-dark #cabbtn{background:transparent;color:var(--ink);border-color:#4a525a}
+html[data-page=cabinet].cab-dark .btn.o:hover{border-color:#aeb6be}
+html[data-page=cabinet].cab-dark .tabs{background:#101316}
+html[data-page=cabinet].cab-dark .tabs button.on{background:#262c32;color:var(--ink);box-shadow:none}
+html[data-page=cabinet].cab-dark h1,html[data-page=cabinet].cab-dark h2,html[data-page=cabinet].cab-dark h3,html[data-page=cabinet].cab-dark .dt{color:var(--ink)}
+html[data-page=cabinet].cab-dark .sub,html[data-page=cabinet].cab-dark .dhint,html[data-page=cabinet].cab-dark .demo{color:var(--mute)}
+html[data-page=cabinet].cab-dark .dmenup button:hover,html[data-page=cabinet].cab-dark .accmenu .ai:hover,html[data-page=cabinet].cab-dark .dsg li.on{background:#2a3036}
+html[data-page=cabinet].cab-dark a.lnk,html[data-page=cabinet].cab-dark .dtrash{color:#ff6b70}
+html[data-page=cabinet].cab-dark .st-v{background:#1d3350;color:#9cc4ff}
+html[data-page=cabinet].cab-dark table,html[data-page=cabinet].cab-dark td,html[data-page=cabinet].cab-dark th{border-color:var(--line)}
+html[data-page=cabinet].cab-dark .drop{background:#14171a;border-color:#4a525a;color:var(--ink)}
+html[data-page=cabinet].cab-dark .drop:hover,html[data-page=cabinet].cab-dark .drop.over{background:#2a1a1c;border-color:var(--red)}
+html[data-page=cabinet].cab-dark .drop.has{background:#14261b;border-color:#2f9e5a}
+html[data-page=cabinet].cab-dark summary,html[data-page=cabinet].cab-dark details.dmore>summary{color:#ff7b80}
+html[data-page=cabinet].cab-dark .dvers li,html[data-page=cabinet].cab-dark .dhits li button{background:#1d2227;color:var(--ink);border-color:var(--line)}
+html[data-page=cabinet].cab-dark .dhits mark,html[data-page=cabinet].cab-dark mark{background:#5c4a00;color:#fff3b0}
+html[data-page=cabinet].cab-dark .dhits .loc{color:#ff8a8f}

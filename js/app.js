@@ -49,6 +49,7 @@ const sel=document.getElementById('f-svc');
     if(!page)return; /* например #map — просто прокрутка */
     secs.forEach(x=>x.classList.toggle('off',!x.dataset.pg.split(' ').includes(page)));
     links.forEach(a=>a.classList.toggle('on',a.dataset.nav===page));
+    document.documentElement.dataset.page=page;
     pn.hidden=page==='home'||page==='request'||page==='cabinet';
     const ft=document.querySelector('body>footer');if(ft)ft.hidden=page==='cabinet'; /* в кабинете подвала нет */
     const mb=document.querySelector('.mbar');if(mb)mb.hidden=page==='cabinet'
@@ -335,3 +336,5 @@ document.getElementById('yr').textContent='© '+new Date().getFullYear()+' Bayan
   const sync=()=>document.documentElement.classList.toggle('in-auth',authed());
   window.bgSyncAuth=sync;sync();addEventListener('storage',sync);
 })();
+
+try{if(localStorage.getItem('bg_dark')==='1')document.documentElement.classList.add('cab-dark')}catch(e){}

@@ -241,10 +241,13 @@ async function showCab(){
   CURPROF=prof;const name=prof.full_name||user.email;navName(name,user.email);
   root.innerHTML=`
   <div class="wk">
+    <div class="cabtool"><button type="button" class="btn o sm" id="c-dark" aria-pressed="false"></button></div>
     <div class="tabs wktabs" role="tablist"${tabs.length<2?' hidden':''}>${tabs.map(t=>`<button type="button" role="tab" data-wk="${t[0]}">${t[1]}</button>`).join('')}</div>
     <div id="wk-body"></div>
     ${LIVE?'':'<p class="demo">Демо-режим: кабинет пока не подключён к серверу, данные хранятся только в этом браузере.</p>'}
   </div>`;
+  const dk=$('c-dark'),paintDk=()=>{const on=document.documentElement.classList.contains('cab-dark');dk.setAttribute('aria-pressed',on);dk.innerHTML=(on?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg>Светлый фон':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>Тёмный фон')};
+  paintDk();dk.onclick=()=>{const on=!document.documentElement.classList.contains('cab-dark');document.documentElement.classList.toggle('cab-dark',on);try{localStorage.setItem('bg_dark',on?'1':'0')}catch(e){}paintDk()};
   const sel=k=>{WK=k;root.querySelectorAll('.wktabs button').forEach(b=>{const on=b.dataset.wk===k;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});paintTab(k,prof)};
   root.querySelector('.wktabs').onclick=e=>{const b=e.target.closest('button[data-wk]');if(b)sel(b.dataset.wk)};
   goTab=k=>{if(tabs.some(t=>t[0]===k))sel(k)};
