@@ -114,7 +114,7 @@ const demo={
 const api=LIVE?live:demo;
 
 /* ============ Состояние и каркас ============ */
-const S={hist:new Set(),histAll:false,up:false,me:null,objects:[],obj:null,trash:false,docs:[],open:new Set(),edit:null,hits:null,fl:false,f:{q:'',type:'',ext:'',from:'',to:'',old:false}};
+const S={hist:new Set(),histAll:false,up:false,me:null,objects:[],obj:null,trash:false,docs:[],open:new Set(),edit:null,hits:null,fl:false,f:{q:'',all:false,type:'',ext:'',from:'',to:'',old:false}};
 const isAdmin=()=>S.me&&S.me.role==='admin';
 const msg=t=>{root.innerHTML=`<div class="fcard"><p class="demo" style="margin:0">${t}</p></div>`};
 const fail=(e,el)=>{note(el||$('d-msg'),(e&&e.message)||String(e))};
@@ -136,7 +136,7 @@ async function render(){
 
 /* ============ Каркас: поиск всегда сверху, под ним папки или результаты ============ */
 const typeOpts=(sel,all)=>(all?`<option value="">Любой тип</option>`:'')+Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===sel?'selected':''}>${v}</option>`).join('');
-const nFilters=()=>['type','ext','from','to'].filter(k=>S.f[k]).length+(S.f.old?1:0);
+const nFilters=()=>['type','ext','from','to'].filter(k=>S.f[k]).length+(S.f.old?1:0)+(S.f.all?1:0);
 
 function shell(){
   const f=S.f;
@@ -152,6 +152,7 @@ function shell(){
       <label>Формат файла<select id="s-ext"><option value="">Любой</option>${[['xlsx','Excel (xlsx)'],['xls','Excel (xls)'],['docx','Word'],['pdf','PDF']].map(([x,l])=>`<option value="${x}" ${f.ext===x?'selected':''}>${l}</option>`).join('')}</select></label>
       <label>Дата документа: с<input id="s-from" type="date" value="${esc(f.from)}"></label>
       <label>по<input id="s-to" type="date" value="${esc(f.to)}"></label>
+      <label class="chk"><input id="s-all" type="checkbox" ${f.all?'checked':''}> Искать во всех разделах</label>
       <label class="chk"><input id="s-old" type="checkbox" ${f.old?'checked':''}> Искать и в старых версиях</label>
     </div>
     <p class="dhint">Ищем внутри Excel (все вкладки), Word и PDF, а также по названию, номеру и ключевым словам.</p>
@@ -163,10 +164,10 @@ function shell(){
   suggestBox();
   $('d-sf').onsubmit=async e=>{
     e.preventDefault();note($('d-msg'),'');
-    Object.assign(S.f,{q:$('s-q').value.trim(),type:$('s-type').value,ext:$('s-ext').value,from:$('s-from').value,to:$('s-to').value,old:$('s-old').checked});label();
+    Object.assign(S.f,{q:$('s-q').value.trim(),type:$('s-type').value,ext:$('s-ext').value,from:$('s-from').value,to:$('s-to').value,old:$('s-old').checked,all:$('s-all').checked});label();
     if(!S.f.q){S.hits=null;return view()}
     const b=e.target.querySelector('button[type=submit]');b.disabled=true;$('d-view').innerHTML='<p class="demo">Ищем…</p>';
-    try{S.hits=await api.search(S.f);drawHits()}catch(x){S.hits=null;await view();fail(x)}b.disabled=false;
+    try{S.hitsType=S.f.type||(S.f.all?'':S.obj);S.hits=await api.search({...S.f,type:S.hitsType});drawHits()}catch(x){S.hits=null;await view();fail(x)}b.disabled=false;
   };
 }
 /* подсказки при вводе, как в YouTube: набираете «ку» — появляются документы и слова, которые так начинаются */
@@ -212,7 +213,8 @@ async function loadDocs(){
 
 /* ============ Результаты поиска ============ */
 function drawHits(){
-  $('d-view').innerHTML=`<div class="dreshead"><div><b>Результаты по запросу «${esc(S.f.q)}»</b><span class="sub">${S.hits.length?'Найдено: '+S.hits.length+'. Нажмите на результат, чтобы открыть файл в нужном месте.':''}</span></div><button class="btn o sm" type="button" id="s-clear">Сбросить поиск</button></div>${hitsHtml(S.hits)}`;
+  $('d-view').innerHTML=`<div class="dreshead"><div><b>Результаты по запросу «${esc(S.f.q)}»</b><span class="sub">${S.hits.length?'Найдено: '+S.hits.length+'. Нажмите на результат, чтобы открыть файл в нужном месте.':''}</span><span class="sub">${S.hitsType?'Ищем только в разделе «'+esc(objName(S.hitsType)||TYPES[S.hitsType]||'')+'». ':'Ищем во всех разделах. '}${S.hitsType&&!S.f.type?'<button class="lnk" type="button" id="s-allsec">Искать во всех разделах</button>':''}</span></div><button class="btn o sm" type="button" id="s-clear">Сбросить поиск</button></div>${hitsHtml(S.hits)}`;
+  const as=$('s-allsec');if(as)as.onclick=()=>{S.f.all=true;const c=$('s-all');if(c)c.checked=true;$('d-sf').requestSubmit()};
   $('s-clear').onclick=()=>{S.hits=null;S.f.q='';$('s-q').value='';view()};
   $('d-view').querySelector('.dhits')&&($('d-view').querySelector('.dhits').onclick=e=>{const b=e.target.closest('[data-hit]');if(!b)return;const h=S.hits[+b.dataset.hit];openViewer({versionId:h.version_id,title:h.title,file:h.file_name,no:h.version_no,target:target(h)})});
 }
