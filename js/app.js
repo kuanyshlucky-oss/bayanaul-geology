@@ -51,7 +51,6 @@ const sel=document.getElementById('f-svc');
     links.forEach(a=>a.classList.toggle('on',a.dataset.nav===page));
     pn.hidden=page==='home'||page==='request'||page==='cabinet';
     const ft=document.querySelector('body>footer');if(ft)ft.hidden=page==='cabinet'; /* в кабинете подвала нет */
-    const tb=document.querySelector('.topbar');if(tb)tb.hidden=page==='cabinet'; /* в кабинете нет верхней полосы с контактами и соцсетями */
     const mb=document.querySelector('.mbar');if(mb)mb.hidden=page==='cabinet'
     scrollTo({top:0,behavior:'instant'});
     if(page!=='home'){const t=document.getElementById(page);if(t)t.classList.remove('off')}
@@ -326,3 +325,13 @@ document.getElementById('yr').textContent='© '+new Date().getFullYear()+' Bayan
 
 /* защита от случайного копирования картинки лицензии (раньше inline-обработчик, он запрещён политикой CSP) */
 (function(){const b=document.getElementById('licopen');if(b)b.addEventListener('contextmenu',e=>e.preventDefault())})();
+
+/* Вошли в аккаунт — сверху нет полосы с контактами и соцсетями на всех разделах сайта; вышли — полоса снова на месте. */
+(function(){
+  const authed=()=>{try{
+    const d=localStorage.getItem('bg_demo_user');if(d&&d!=='null')return true;
+    for(const st of [localStorage,sessionStorage])for(let i=0;i<st.length;i++){const k=st.key(i);if(/^sb-.+-auth-token$/.test(k)&&st.getItem(k))return true}
+  }catch(e){}return false};
+  const sync=()=>document.documentElement.classList.toggle('in-auth',authed());
+  window.bgSyncAuth=sync;sync();addEventListener('storage',sync);
+})();

@@ -883,3 +883,4 @@ footer[hidden]{display:none!important}
 .vdrop{padding:20px 16px}
 .vdrop .dropt{font-size:16px}
 .topbar[hidden],.mbar[hidden]{display:none!important}
+.in-auth .topbar{display:none!important}

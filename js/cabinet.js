@@ -82,7 +82,7 @@ let user=null,LINK=LIVE&&/access_token=/.test(location.hash)&&/type=(invite|reco
 const fmt=d=>{try{return new Date(d).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})}catch(e){return ''}};
 const note=(el,t,good)=>{el.textContent=t||'';el.className='err'+(good?' good':'')};
 
-function shellAuth(){navName('');
+function shellAuth(){navName('');window.bgSyncAuth&&window.bgSyncAuth();
   root.innerHTML=`
   <div class="cabauth fcard">
     <h3>Вход для сотрудников</h3>
@@ -209,6 +209,7 @@ function showSetPassword(){
 let WK='docs',goTab=null;
 const GO={docs:'docs',admin:'staff'};
 async function showCab(){
+  window.bgSyncAuth&&window.bgSyncAuth();
   root.innerHTML='<p class="demo">Загрузка…</p>';
   let role=null,prof={full_name:'',phone:''};
   try{[role,prof]=await Promise.all([api.role(user),api.profile(user)])}catch(x){}
