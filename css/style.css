@@ -923,7 +923,6 @@ html[data-page=cabinet].cab-dark .dhits .loc{color:#ff8a8f}
 .wkhead #c-dark svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:560px){.wkhead #c-dark{padding:0 10px;font-size:14px}}
 /* кнопка темы чуть правее края карточек */
-@media(min-width:900px){.wkhead #c-dark{margin-right:-24px}}
 
 /* выдача логина и пароля после создания аккаунта */
 .adm .pw{color:#2b2410}
