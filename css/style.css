@@ -884,3 +884,4 @@ footer[hidden]{display:none!important}
 .vdrop .dropt{font-size:16px}
 .topbar[hidden],.mbar[hidden]{display:none!important}
 .in-auth .topbar{display:none!important}
+.cname{margin-bottom:14px;display:grid;gap:10px}.cname .act{display:flex;gap:10px;align-items:center;flex-wrap:wrap}

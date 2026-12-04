@@ -134,14 +134,30 @@ function navName(n,mail){const b=document.getElementById('cabbtn');if(!b)return;
   const b=document.getElementById('cabbtn');if(!b)return;
   const m=document.createElement('div');m.id='accmenu';m.className='accmenu';m.hidden=true;m.setAttribute('role','menu');
   m.innerHTML='<div class="ah"><span class="av" aria-hidden="true"></span><div class="at"><b class="an"></b><span class="am"></span></div></div><a href="#cabinet" role="menuitem" class="ai ao"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v4H4zM14 15h6v4h-6z"/></svg>Открыть кабинет</a><button type="button" role="menuitem" class="ai ax"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H9"/></svg>Выйти</button>';
+  m.querySelector('.ax').insertAdjacentHTML('beforebegin','<button type="button" role="menuitem" class="ai an2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>Изменить имя</button>');
   b.insertAdjacentElement('afterend',m);
   b.addEventListener('click',e=>{if(!ACC)return;e.preventDefault();const open=m.hidden;m.hidden=!open;b.setAttribute('aria-expanded',String(open))});
   m.querySelector('.ax').addEventListener('click',doOut);
+  m.querySelector('.an2').addEventListener('click',()=>{closeAcc();if(location.hash!=='#cabinet')location.hash='#cabinet';setTimeout(()=>openName(true),location.hash==='#cabinet'?0:300)});
   m.querySelector('.ao').addEventListener('click',closeAcc);
   document.addEventListener('click',e=>{if(!m.hidden&&!m.contains(e.target)&&e.target!==b)closeAcc()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAcc()});
   const o=document.getElementById('navout');if(o)o.addEventListener('click',()=>{const mn=document.getElementById('menu');doOut();if(mn&&mn.getAttribute('aria-expanded')==='true')mn.click()});
 })();
+let CURPROF=null;
+/* форма «Ваше имя»: показывается сама, пока имя пустое, и по пункту меню «Изменить имя» */
+function openName(focus){
+  const wk=document.querySelector('#cabinet .wk');if(!wk||!user||!CURPROF)return;
+  let f=document.getElementById('c-name');if(f){if(focus)f.querySelector('input').focus();return}
+  f=document.createElement('form');f.id='c-name';f.className='fcard cname form';f.noValidate=true;
+  f.innerHTML=`<label class="full">Ваше имя<input id="c-nm" maxlength="120" autocomplete="name" placeholder="Например: Куаныш" value="${esc(CURPROF.full_name||'')}"></label><div class="full act"><button class="btn p sm" type="submit">Сохранить</button>${CURPROF.full_name?'<button class="btn o sm" type="button" id="c-nmx">Отмена</button>':''}<span class="err" id="c-nme" role="alert"></span></div><p class="demo" style="margin:0">Имя видно в шапке сайта и в истории документов.</p>`;
+  wk.insertBefore(f,wk.firstChild);
+  const x=f.querySelector('#c-nmx');if(x)x.onclick=()=>f.remove();
+  f.onsubmit=async e=>{e.preventDefault();const er=document.getElementById('c-nme'),v=document.getElementById('c-nm').value.trim();
+    if(!v){note(er,'Укажите имя.');return}
+    try{await api.saveProfile(user,{full_name:v,phone:CURPROF.phone||''});CURPROF.full_name=v;navName(v,user.email);f.remove()}catch(x){note(er,ru(x.message))}};
+  if(focus||!CURPROF.full_name)f.querySelector('input').focus({preventScroll:true});
+}
 let FRESH=false,WATCH=null;
 async function kicked(){clearInterval(WATCH);try{await api.signOut()}catch(e){}user=null;shellAuth();const e=document.getElementById('c-err');if(e)note(e,'Выполнен вход с другого устройства: этот сеанс завершён. Войдите снова, если это были вы.')}
 async function afterLogin(){
@@ -222,7 +238,7 @@ async function showCab(){
   }
   const tabs=[staff&&['docs','Документы'],role==='admin'&&['staff','Сотрудники']].filter(Boolean);
   if(!tabs.some(t=>t[0]===WK))WK=tabs[0]?tabs[0][0]:'';
-  const name=prof.full_name||user.email;navName(name,user.email);
+  CURPROF=prof;const name=prof.full_name||user.email;navName(name,user.email);
   root.innerHTML=`
   <div class="wk">
     <div class="tabs wktabs" role="tablist"${tabs.length<2?' hidden':''}>${tabs.map(t=>`<button type="button" role="tab" data-wk="${t[0]}">${t[1]}</button>`).join('')}</div>
@@ -233,6 +249,7 @@ async function showCab(){
   root.querySelector('.wktabs').onclick=e=>{const b=e.target.closest('button[data-wk]');if(b)sel(b.dataset.wk)};
   goTab=k=>{if(tabs.some(t=>t[0]===k))sel(k)};
   sel(WK);
+  if(!prof.full_name)openName(false);
 }
 /* модули docs.js и admin.js грузятся после кабинета: ждём, пока появятся */
 const mod=async n=>{for(let i=0;i<200&&!window[n];i++)await new Promise(r=>setTimeout(r,25));return window[n]};
