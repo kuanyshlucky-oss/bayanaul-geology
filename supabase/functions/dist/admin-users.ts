@@ -77,7 +77,8 @@ Deno.serve(async (req) => {
   if (who.error || !caller) return fail('Нужно войти', 401);
 
   // 1б. Сессия должна быть подтверждена кодом двухфакторной защиты (aal2).
-  if (aalOf(token) !== 'aal2') return fail('Нужен код двухфакторной защиты. Выйдите и войдите заново.', 403);
+  // Проверка включается секретом REQUIRE_MFA=true; сейчас вход только по паролю.
+  if (Deno.env.get('REQUIRE_MFA') === 'true' && aalOf(token) !== 'aal2') return fail('Нужен код двухфакторной защиты. Выйдите и войдите заново.', 403);
 
   const db = createClient(url, service, { auth: { persistSession: false } });
   const me = await db.from('profiles').select('role,active,current_session').eq('id', caller.id).maybeSingle();
@@ -124,7 +125,7 @@ Deno.serve(async (req) => {
           id = r.data?.user?.id;
         } else {
           const given = String(body.password ?? '');
-          if (given && (given.length < 10 || given.length > 72)) return fail('Пароль: от 10 до 72 символов.');
+          if (given && (given.length < 8 || given.length > 72)) return fail('Пароль: от 8 до 72 символов.');
           tempPassword = given || genPassword();
           const r = await db.auth.admin.createUser({ email, password: tempPassword, email_confirm: true, user_metadata: { full_name: name, must_change_password: true } });
           if (r.error && !/already|registered/i.test(r.error.message)) return fail('Не удалось создать аккаунт: ' + r.error.message);

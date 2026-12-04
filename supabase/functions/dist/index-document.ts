@@ -32,7 +32,8 @@ async function requireStaff(req: Request) {
   if (!token) return { error: fail('Нужно войти', 401) };
   const who = await createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!).auth.getUser(token);
   if (who.error || !who.data.user) return { error: fail('Нужно войти', 401) };
-  if (aalOf(token) !== 'aal2') return { error: fail('Нужен код двухфакторной защиты. Выйдите и войдите заново.', 403) };
+  // 2FA включается секретом REQUIRE_MFA=true; сейчас вход только по паролю.
+  if (Deno.env.get('REQUIRE_MFA') === 'true' && aalOf(token) !== 'aal2') return { error: fail('Нужен код двухфакторной защиты. Выйдите и войдите заново.', 403) };
   const db = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
   const me = await db.from('profiles').select('role,active,current_session').eq('id', who.data.user.id).maybeSingle();
   if (!me.data || !me.data.active || !['employee', 'admin'].includes(me.data.role)) return { error: fail('Доступ только для сотрудников', 403) };
