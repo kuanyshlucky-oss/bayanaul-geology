@@ -151,7 +151,7 @@ async function afterLogin(){
 }
 /* Двухфакторная защита: у сотрудников обязательна. Вход с кодом из приложения (Google Authenticator, Microsoft Authenticator, Authy и т. п.) */
 async function mfaGate(){
-  if(!LIVE)return false;
+  if(!LIVE||!CFG.requireMfa)return false;
   let a,role=null;
   try{[a,role]=await Promise.all([api.aal(),api.role(user)])}catch(x){return false}
   if(a.nextLevel==='aal2'&&a.currentLevel!=='aal2'){await showMfaChallenge();return true}

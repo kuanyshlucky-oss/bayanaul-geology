@@ -37,7 +37,8 @@ Deno.serve(async (req) => {
   if (who.error || !caller) return fail('Нужно войти', 401);
 
   // 1б. Сессия должна быть подтверждена кодом двухфакторной защиты (aal2).
-  if (aalOf(token) !== 'aal2') return fail('Нужен код двухфакторной защиты. Выйдите и войдите заново.', 403);
+  // Проверка включается секретом REQUIRE_MFA=true; сейчас вход только по паролю.
+  if (Deno.env.get('REQUIRE_MFA') === 'true' && aalOf(token) !== 'aal2') return fail('Нужен код двухфакторной защиты. Выйдите и войдите заново.', 403);
 
   const db = createClient(url, service, { auth: { persistSession: false } });
   const me = await db.from('profiles').select('role,active,current_session').eq('id', caller.id).maybeSingle();
