@@ -116,8 +116,8 @@ function shellAuth(){navName('');window.bgSyncAuth&&window.bgSyncAuth();
   const rs=$('c-reset');if(rs)rs.onclick=async()=>{const email=$('c-email').value.trim();if(!email){note(err,'Введите email и нажмите снова.');return}try{await api.reset(email);note(err,'Если такой аккаунт есть, мы отправили письмо для сброса пароля.',true)}catch(x){note(err,ru(x.message))}};
 }
 
-/* Первый вход по приглашению / временному паролю / сбросу: сотрудник сам задаёт пароль */
-function mustSetPassword(){return LIVE&&(LINK||(user&&user.user_metadata&&user.user_metadata.must_change_password===true))}
+/* Экран «Задайте пароль» только по ссылке из письма (приглашение, сброс): там пароля ещё нет. Пароль, заданный админом, остаётся как есть. */
+function mustSetPassword(){return LIVE&&LINK}
 /* Кнопка в шапке: после входа показывает имя сотрудника вместо «Кабинет» */
 /* проверка «я не робот» (Cloudflare Turnstile): включается, если в js/config.js указан turnstileSiteKey */
 function captcha(el,cb){return new Promise((ok,bad)=>{const go=()=>ok(window.turnstile.render(el,{sitekey:CFG.turnstileSiteKey,callback:cb,'expired-callback':()=>cb(''),language:'ru'}));
