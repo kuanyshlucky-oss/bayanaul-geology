@@ -924,3 +924,11 @@ html[data-page=cabinet].cab-dark .dhits .loc{color:#ff8a8f}
 @media(max-width:560px){.wkhead #c-dark{padding:0 10px;font-size:14px}}
 /* кнопка темы чуть правее края карточек */
 @media(min-width:900px){.wkhead #c-dark{margin-right:-24px}}
+
+/* выдача логина и пароля после создания аккаунта */
+.adm .pw{color:#2b2410}
+.adm .pw .pwt{margin:0 0 10px;font-weight:600}
+.adm .pw .pwr{display:flex;align-items:center;gap:12px;margin:0 0 8px;flex-wrap:wrap}
+.adm .pw .pwr span{min-width:64px;font-size:13px;opacity:.7}
+.adm .pw .pwr code{background:#fff;border:1px solid #f0d27a;border-radius:8px;padding:6px 10px;color:#1a1a1a}
+.adm .pw .btn{margin-top:6px}

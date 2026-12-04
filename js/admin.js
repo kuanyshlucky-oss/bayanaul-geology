@@ -59,7 +59,10 @@ function draw({me,users},flash={}){
       </div>
       <div class="full act"><button class="btn p" type="submit">Создать</button><span class="err ${flash.formGood?'good':''}" id="a-err" role="alert">${esc(flash.form||'')}</span></div>
     </form>
-    <div id="a-out">${flash.pw?`<div class="pw"><p style="margin:0 0 8px">Пароль для <b>${esc(flash.pw.email)}</b> — показывается только сейчас, передайте его сотруднику:</p><code>${esc(flash.pw.value)}</code></div>`:''}</div>
+    <div id="a-out">${flash.pw?`<div class="pw"><p class="pwt">Аккаунт создан. Пароль виден только сейчас — скопируйте и передайте сотруднику.</p>
+      <div class="pwr"><span>Логин</span><code id="pw-l">${esc(flash.pw.email)}</code></div>
+      <div class="pwr"><span>Пароль</span><code id="pw-p">${esc(flash.pw.value)}</code></div>
+      <button type="button" class="btn p sm" id="pw-copy">Скопировать логин и пароль</button></div>`:''}</div>
   </div>
   <div class="fcard">
     <h3>Сотрудники</h3>
@@ -100,6 +103,12 @@ function draw({me,users},flash={}){
       await redraw({form:r.tempPassword?'Аккаунт создан.':'Приглашение отправлено на '+body.email+'.',formGood:true,pw:r.tempPassword?{email:body.email,value:r.tempPassword}:null});
     }catch(x){note(er,x.message);btn.disabled=false}
   };
+
+  const pc=$('pw-copy');
+  if(pc)pc.onclick=async()=>{
+    const t='Логин: '+$('pw-l').textContent+'\nПароль: '+$('pw-p').textContent;
+    try{await navigator.clipboard.writeText(t)}catch(_){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
+    pc.textContent='Скопировано ✓';setTimeout(()=>{pc.textContent='Скопировать логин и пароль'},2500)};
 
   $('a-rows').addEventListener('change',async e=>{
     const s=e.target.closest('select[data-act=role]');if(!s)return;
