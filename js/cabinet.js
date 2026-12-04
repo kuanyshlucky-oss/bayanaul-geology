@@ -191,14 +191,14 @@ function showSetPassword(){
     <h3>Задайте пароль</h3>
     <p class="mail">${esc(user&&user.email||'')}</p>
     <form class="form" id="pwform" novalidate>
-      <label class="full">Новый пароль (не короче 10 символов)<input id="n-pass" type="password" autocomplete="new-password" minlength="10" required></label>
+      <label class="full">Новый пароль (не короче 8 символов)<input id="n-pass" type="password" autocomplete="new-password" minlength="8" required></label>
       <label class="full">Повторите пароль<input id="n-pass2" type="password" autocomplete="new-password" required></label>
       <div class="full act"><button class="btn p" type="submit">Сохранить и войти</button><span class="err" id="n-err" role="alert"></span></div>
     </form>
   </div>`;
   $('pwform').onsubmit=async e=>{
     e.preventDefault();const er=$('n-err'),p1=$('n-pass').value,p2=$('n-pass2').value;
-    if(p1.length<10){note(er,'Пароль — минимум 10 символов.');return}
+    if(p1.length<8){note(er,'Пароль — минимум 8 символов.');return}
     if(p1!==p2){note(er,'Пароли не совпадают.');return}
     const b=e.target.querySelector('button[type=submit]');b.disabled=true;
     try{await api.setPassword(p1);LINK=false;user=await api.user();FRESH=true;await afterLogin()}catch(x){note(er,ru(x.message));b.disabled=false}
