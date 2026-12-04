@@ -916,3 +916,9 @@ html[data-page=cabinet].cab-dark summary,html[data-page=cabinet].cab-dark detail
 html[data-page=cabinet].cab-dark .dvers li,html[data-page=cabinet].cab-dark .dhits li button{background:#1d2227;color:var(--ink);border-color:var(--line)}
 html[data-page=cabinet].cab-dark .dhits mark,html[data-page=cabinet].cab-dark mark{background:#5c4a00;color:#fff3b0}
 html[data-page=cabinet].cab-dark .dhits .loc{color:#ff8a8f}
+/* вкладки и кнопка темы на одном уровне */
+.wkhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.wkhead .wktabs{margin-bottom:0;flex:1 1 auto;min-width:0}
+.wkhead #c-dark{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;font-size:15px;white-space:nowrap}
+.wkhead #c-dark svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:560px){.wkhead #c-dark{padding:0 10px;font-size:14px}}
