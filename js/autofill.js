@@ -31,15 +31,16 @@ function number(t){
 }
 function kind(t,name){
   const h=(t.slice(0,1500)+' '+name).toLowerCase();
-  if(/предлагаем\s+выполнить|коммерческое\s+предложение/i.test(t.slice(0,3500)))return{type:'other',label:'Коммерческое предложение',kw:'КП'};
-  if(/коммерческое\s+предложение|предлагаем\s+выполнить/.test(h))return{type:'other',label:'Коммерческое предложение',kw:'КП'};
-  if(/сч[её]т\s+на\s+оплату|сч[её]т-фактур/.test(h))return{type:'other',label:'Счёт на оплату',kw:'счёт'};
+  if(/предлагаем\s+выполнить|коммерческое\s+предложение/i.test(t.slice(0,3500)))return{type:'offer',label:'Коммерческое предложение',kw:'КП'};
+  if(/коммерческое\s+предложение|предлагаем\s+выполнить/.test(h))return{type:'offer',label:'Коммерческое предложение',kw:'КП'};
+  if(/сч[её]т\s+на\s+оплату|сч[её]т-фактур/.test(h))return{type:'',label:'Счёт на оплату',kw:'счёт'};
+  if(/акт\s+сверки|сверк[аи]\s+взаиморасч/.test(h))return{type:'recon',label:'Акт сверки',kw:'сверка'};
   if(/акт\s+выполненных|акт\s+сдачи|форма\s+р-1/.test(h))return{type:'act',label:'Акт выполненных работ',kw:'акт'};
   if(/договор/.test(h.slice(0,600)))return{type:'contract',label:'Договор',kw:'договор'};
-  if(/смета/.test(h))return{type:'estimate',label:'Смета',kw:'смета'};
-  if(/технический\s+отч[её]т|отч[её]т/.test(h))return{type:'report',label:'Технический отчёт',kw:'отчёт'};
-  if(/изыскан/.test(h))return{type:'survey',label:'Изыскания',kw:'изыскания'};
-  return{type:'other',label:'',kw:''};
+  if(/смета/.test(h))return{type:'',label:'Смета',kw:'смета'};
+  if(/технический\s+отч[её]т|отч[её]т/.test(h))return{type:'',label:'Технический отчёт',kw:'отчёт'};
+  if(/изыскан/.test(h))return{type:'',label:'Изыскания',kw:'изыскания'};
+  return{type:'',label:'',kw:''};
 }
 function orgs(t){
   const out=[];

@@ -1,10 +1,9 @@
 /* Демо-данные раздела «Документы» (подключается только когда сайт не связан с сервером). */
 window.BGDocsDemo={
-objects:[{id:'o1',name:'Баянаул, участок 1'},{id:'o2',name:'Караганда, ул. Мира, 5'}],
 docs:[
- {id:'d1',object_id:'o1',doc_type:'estimate',title:'Смета на бурение скважины',doc_number:'45',doc_date:'2026-03-12',keywords:['скважина','смета'],current:'v1',updated_at:'2026-03-13T09:10:00Z',versions:[{id:'v1',version_no:1,file_name:'smeta.xlsx',size_bytes:6825,created_at:'2026-03-13T09:10:00Z',comment:'',index_status:'done',url:'media/demo/smeta.xlsx'}]},
- {id:'d2',object_id:'o1',doc_type:'report',title:'Технический отчёт по изысканиям',doc_number:'А-17/2026',doc_date:'2026-03-12',keywords:['геология'],current:'v2',updated_at:'2026-03-14T11:00:00Z',versions:[{id:'v2',version_no:1,file_name:'report.docx',size_bytes:37429,created_at:'2026-03-14T11:00:00Z',comment:'',index_status:'done',url:'media/demo/report.docx'}]},
- {id:'d3',object_id:'o2',doc_type:'contract',title:'Договор с ТОО «Вектор»',doc_number:'77',doc_date:'2026-02-01',keywords:['договор'],current:'v3b',updated_at:'2026-02-05T15:30:00Z',versions:[
+ {id:'d1',object_id:null,doc_type:'offer',title:'Смета на бурение скважины',doc_number:'45',doc_date:'2026-03-12',keywords:['скважина','смета'],current:'v1',updated_at:'2026-03-13T09:10:00Z',versions:[{id:'v1',version_no:1,file_name:'smeta.xlsx',size_bytes:6825,created_at:'2026-03-13T09:10:00Z',comment:'',index_status:'done',url:'media/demo/smeta.xlsx'}]},
+ {id:'d2',object_id:null,doc_type:'act',title:'Технический отчёт по изысканиям',doc_number:'А-17/2026',doc_date:'2026-03-12',keywords:['геология'],current:'v2',updated_at:'2026-03-14T11:00:00Z',versions:[{id:'v2',version_no:1,file_name:'report.docx',size_bytes:37429,created_at:'2026-03-14T11:00:00Z',comment:'',index_status:'done',url:'media/demo/report.docx'}]},
+ {id:'d3',object_id:null,doc_type:'contract',title:'Договор с ТОО «Вектор»',doc_number:'77',doc_date:'2026-02-01',keywords:['договор'],current:'v3b',updated_at:'2026-02-05T15:30:00Z',versions:[
    {id:'v3',version_no:1,file_name:'contract.pdf',size_bytes:1229,created_at:'2026-02-01T10:00:00Z',comment:'Первая редакция',index_status:'done',url:'media/demo/contract.pdf'},
    {id:'v3b',version_no:2,file_name:'contract.pdf',size_bytes:1229,created_at:'2026-02-05T15:30:00Z',comment:'После правок заказчика',index_status:'done',url:'media/demo/contract.pdf',chunksOf:'v3'}]}
 ],
