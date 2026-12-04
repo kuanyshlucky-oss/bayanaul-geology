@@ -936,3 +936,5 @@ html[data-page=cabinet].cab-dark .dhits .loc{color:#ff8a8f}
 .adm .pw .pwc:hover{background:#fdf0c4}
 .adm .pw .btn.pwc,html[data-page=cabinet].cab-dark .adm .pw .btn.pwc{color:#2b2410!important;background:#fff!important;border:1px solid #c9a64a!important;border-radius:8px;padding:7px 14px;font-size:13px;min-height:0;height:auto}
 .adm .pw .btn.pwc:hover,html[data-page=cabinet].cab-dark .adm .pw .btn.pwc:hover{background:#fdf0c4!important}
+/* спецтехника: без водяного знака в просмотрщике */
+.lb.nodl.nowm.open::after{display:none!important;background:none!important}
