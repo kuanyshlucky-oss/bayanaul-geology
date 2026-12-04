@@ -938,3 +938,6 @@ html[data-page=cabinet].cab-dark .dhits .loc{color:#ff8a8f}
 .adm .pw .btn.pwc:hover,html[data-page=cabinet].cab-dark .adm .pw .btn.pwc:hover{background:#fdf0c4!important}
 /* спецтехника: без водяного знака в просмотрщике */
 .lb.nodl.nowm.open::after{display:none!important;background:none!important}
+/* карта на телефоне: крупные зоны нажатия и точки */
+@media(pointer:coarse){.pt .hit{r:30px}.pt .core{r:8.5px}.pt .ring{r:9px}}
+@media(max-width:700px){.city.mh{display:none}}

@@ -80,7 +80,7 @@ const renderGal=()=>{};
   
   const has=id=>OBJ.regions&&OBJ.regions[id]&&OBJ.regions[id].works&&OBJ.regions[id].works.length;
   svg.setAttribute('viewBox',`0 0 ${MAP.W} ${MAP.H}`);
-  const FULL=[0,0,MAP.W,MAP.H];let VB=FULL.slice(),raf=0;
+  let FULL=[0,0,MAP.W,MAP.H];let VB=FULL.slice(),raf=0;
   const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const setVB=v=>{VB=v;svg.setAttribute('viewBox',v.join(' '))};
   const flyTo=(to,ms=900)=>{
@@ -98,12 +98,23 @@ const renderGal=()=>{};
   });
   const NS='http://www.w3.org/2000/svg',cg=document.createElementNS(NS,'g');cg.setAttribute('class','cities');cg.setAttribute('aria-hidden','true');
   (MAP.cities||[]).forEach((c,i)=>{
-    const g=document.createElementNS(NS,'g');g.setAttribute('class','city');g.style.setProperty('--i',i);
+    const g=document.createElementNS(NS,'g');g.setAttribute('class','city'+(/^(Усть-Каменогорск|Кокшетау|Тараз|Туркестан)$/.test(c.n)?' mh':''));g.style.setProperty('--i',i);
     const d=document.createElementNS(NS,'circle');d.setAttribute('cx',c.x);d.setAttribute('cy',c.y);d.setAttribute('r',3.6);
     const t=document.createElementNS(NS,'text');t.setAttribute('x',c.a==='e'?c.x-7:c.x+7);t.setAttribute('y',c.y+4);t.setAttribute('text-anchor',c.a==='e'?'end':'start');t.textContent=c.n;
     g.appendChild(d);g.appendChild(t);cg.appendChild(g);
   });
   svg.appendChild(cg);
+  /* телефон: показываем не всю страну, а область с объектами — карта крупнее, точки легко нажимать */
+  const MQ=matchMedia('(max-width:700px)');
+  const cropFull=()=>{
+    if(!MQ.matches)return[0,0,MAP.W,MAP.H];
+    const act=[...svg.querySelectorAll('.reg.act')];if(!act.length)return[0,0,MAP.W,MAP.H];
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    act.forEach(n=>{const b=n.getBBox();x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.width);y1=Math.max(y1,b.y+b.height)});
+    const px=(x1-x0)*.12,py=(y1-y0)*.12;x0=Math.max(0,x0-px);y0=Math.max(0,y0-py);x1=Math.min(MAP.W,x1+px);y1=Math.min(MAP.H,y1+py);
+    return[x0,y0,x1-x0,y1-y0];
+  };
+  FULL=cropFull();setVB(FULL.slice());
   const byId=id=>MAP.regions.find(r=>r.id===id);
   const card=document.getElementById('objcard'),vid=document.getElementById('objvid'),panel=document.getElementById('objpanel');
   let vt=0;
