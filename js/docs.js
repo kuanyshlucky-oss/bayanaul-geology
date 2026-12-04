@@ -143,7 +143,7 @@ function shell(){
   root.innerHTML=`
   <form class="fcard dsb" id="d-sf" role="search" novalidate>
     <div class="dsrow">
-      <div class="dsq"><input id="s-q" type="search" value="${esc(f.q)}" placeholder="Найти документ: слово из файла, номер, дата (12.03.2026)" autocomplete="off" aria-label="Поиск по документам" role="combobox" aria-expanded="false" aria-controls="s-sg" aria-autocomplete="list"><ul id="s-sg" class="dsg" role="listbox" hidden></ul></div>
+      <div class="dsq"><input id="s-q" type="search" value="${esc(f.q)}" placeholder="Поиск" autocomplete="off" aria-label="Поиск по документам" role="combobox" aria-expanded="false" aria-controls="s-sg" aria-autocomplete="list"><ul id="s-sg" class="dsg" role="listbox" hidden></ul></div>
       <button class="btn p" type="submit">Найти</button>
       <button class="btn o" type="button" id="s-fl" aria-expanded="${S.fl}" aria-controls="s-filters"></button>
     </div>
