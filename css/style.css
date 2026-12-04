@@ -943,3 +943,5 @@ html[data-page=cabinet].cab-dark .dhits .loc{color:#ff8a8f}
 @media(max-width:700px){.city.mh{display:none}}
 /* телефон, раздел «Объекты»: без нижних кнопок «Позвонить / WhatsApp» и без «Оставить заявку» */
 @media(max-width:700px){html[data-page=works] .mbar{display:none!important}html[data-page=works] #pgnav .btn.p{display:none}}
+/* раздел «Объекты»: без подвала сайта */
+html[data-page=works] body>footer{display:none!important}
