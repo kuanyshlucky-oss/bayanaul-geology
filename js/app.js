@@ -83,10 +83,18 @@ const renderGal=()=>{};
   let FULL=[0,0,MAP.W,MAP.H];let VB=FULL.slice(),raf=0;
   const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const setVB=v=>{VB=v;svg.setAttribute('viewBox',v.join(' '))};
-  const flyTo=(to,ms=900)=>{
+  /* плавный перелёт камеры: масштаб меняется по экспоненте (ровное приближение/отдаление), центр — линейно */
+  const easeOut=t=>1-Math.pow(1-t,4),easeIO=t=>-(Math.cos(Math.PI*t)-1)/2;
+  const flyTo=(to,ms=900,ease=easeOut)=>{
     cancelAnimationFrame(raf);const from=VB.slice();if(RM){setVB(to);return}
+    const cx0=from[0]+from[2]/2,cy0=from[1]+from[3]/2,cx1=to[0]+to[2]/2,cy1=to[1]+to[3]/2;
+    const lw0=Math.log(from[2]),lw1=Math.log(to[2]),lh0=Math.log(from[3]),lh1=Math.log(to[3]);
     const t0=performance.now();
-    const f=now=>{const t=Math.min(1,(now-t0)/ms),e=1-Math.pow(1-t,5);setVB(from.map((v,i)=>v+(to[i]-v)*e));if(t<1)raf=requestAnimationFrame(f)};
+    const f=now=>{
+      const t=Math.min(1,(now-t0)/ms),e=ease(t);
+      const w=Math.exp(lw0+(lw1-lw0)*e),h=Math.exp(lh0+(lh1-lh0)*e),cx=cx0+(cx1-cx0)*e,cy=cy0+(cy1-cy0)*e;
+      setVB(t<1?[cx-w/2,cy-h/2,w,h]:to.slice());
+      if(t<1)raf=requestAnimationFrame(f)};
     raf=requestAnimationFrame(f);
   };
   MAP.regions.forEach((r,i)=>{
@@ -144,7 +152,7 @@ const renderGal=()=>{};
   };
   const reset=()=>{
     svg.classList.remove('zoomed');svg.style.setProperty('--z',1);svg.style.setProperty('--s',1);
-    flyTo(FULL,800);setOpen(null);
+    flyTo(FULL,1400,easeIO);setOpen(null);
     svg.querySelectorAll('.reg').forEach(n=>n.classList.remove('on'));
     svg.querySelectorAll('.pt').forEach(n=>n.classList.remove('out','on'));
     svg.querySelectorAll('.city').forEach(n=>n.classList.remove('dim'));
