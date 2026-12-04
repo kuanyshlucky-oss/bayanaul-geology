@@ -939,7 +939,8 @@ html[data-page=cabinet].cab-dark .dhits .loc{color:#ff8a8f}
 /* спецтехника: без водяного знака в просмотрщике */
 .lb.nodl.nowm.open::after{display:none!important;background:none!important}
 /* карта на телефоне: крупные зоны нажатия и точки */
-@media(pointer:coarse){.pt .hit{r:30px}.pt .core{r:8.5px}.pt .ring{r:9px}}
+#kzmap .pt .hit{r:var(--hit,16px)}#kzmap .pt .core{r:var(--core,6.5px)}#kzmap .pt .ring{r:var(--core,7px)}
+@media(max-width:700px){#works .mapbox{margin-left:-14px;margin-right:-14px}}
 @media(max-width:700px){.city.mh{display:none}}
 /* телефон, раздел «Объекты»: без нижних кнопок «Позвонить / WhatsApp» и без «Оставить заявку» */
 @media(max-width:700px){html[data-page=works] .mbar{display:none!important}html[data-page=works] #pgnav .btn.p{display:none}}

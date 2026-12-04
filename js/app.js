@@ -105,7 +105,7 @@ const renderGal=()=>{};
   });
   svg.appendChild(cg);
   /* телефон: показываем не всю страну, а область с объектами — карта крупнее, точки легко нажимать */
-  const MQ=matchMedia('(max-width:700px)');
+  const MQ=matchMedia('(max-width:700px), (pointer:coarse) and (max-width:1000px)');
   const cropFull=()=>{
     if(!MQ.matches)return[0,0,MAP.W,MAP.H];
     const act=[...svg.querySelectorAll('.reg.act')];if(!act.length)return[0,0,MAP.W,MAP.H];
@@ -114,7 +114,18 @@ const renderGal=()=>{};
     const px=(x1-x0)*.12,py=(y1-y0)*.12;x0=Math.max(0,x0-px);y0=Math.max(0,y0-py);x1=Math.min(MAP.W,x1+px);y1=Math.min(MAP.H,y1+py);
     return[x0,y0,x1-x0,y1-y0];
   };
-  FULL=cropFull();setVB(FULL.slice());
+  /* зона нажатия точек: не меньше ~48 px на любом телефоне */
+  const fitHit=()=>{
+    const w=svg.getBoundingClientRect().width;if(!w)return;
+    const k=FULL[2]/w,coarse=matchMedia('(pointer:coarse)').matches||MQ.matches;
+    svg.style.setProperty('--hit',(coarse?Math.max(16,25*k):16).toFixed(1)+'px');
+    svg.style.setProperty('--core',(coarse?Math.max(6.5,8*k):6.5).toFixed(1)+'px');
+    /* подпись города, рядом с которым стоит метка, сдвигаем вправо, чтобы метка её не закрывала */
+    svg.querySelectorAll('.city').forEach((n,i)=>{const c=MAP.cities[i],t=n.querySelector('text');if(!c||!t||c.a==='e')return;t.setAttribute('x',c.x+7+(coarse&&c.n==='Караганда'?Math.max(6.5,8*k)+4:0))});
+  };
+  const refit=()=>{FULL=cropFull();if(!svg.classList.contains('zoomed'))setVB(FULL.slice());fitHit()};
+  FULL=cropFull();setVB(FULL.slice());fitHit();
+  addEventListener('resize',refit);addEventListener('orientationchange',()=>setTimeout(refit,250));
   const byId=id=>MAP.regions.find(r=>r.id===id);
   const card=document.getElementById('objcard'),vid=document.getElementById('objvid'),panel=document.getElementById('objpanel');
   let vt=0;
