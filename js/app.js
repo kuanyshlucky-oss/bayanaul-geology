@@ -51,6 +51,8 @@ const sel=document.getElementById('f-svc');
     links.forEach(a=>a.classList.toggle('on',a.dataset.nav===page));
     pn.hidden=page==='home'||page==='request'||page==='cabinet';
     const ft=document.querySelector('body>footer');if(ft)ft.hidden=page==='cabinet'; /* в кабинете подвала нет */
+    const tb=document.querySelector('.topbar');if(tb)tb.hidden=page==='cabinet'; /* в кабинете нет верхней полосы с контактами и соцсетями */
+    const mb=document.querySelector('.mbar');if(mb)mb.hidden=page==='cabinet'
     scrollTo({top:0,behavior:'instant'});
     if(page!=='home'){const t=document.getElementById(page);if(t)t.classList.remove('off')}
   };
