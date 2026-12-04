@@ -60,9 +60,8 @@ function draw({me,users},flash={}){
       <div class="full act"><button class="btn p" type="submit">Создать</button><span class="err ${flash.formGood?'good':''}" id="a-err" role="alert">${esc(flash.form||'')}</span></div>
     </form>
     <div id="a-out">${flash.pw?`<div class="pw"><p class="pwt">Аккаунт создан. Пароль виден только сейчас — скопируйте и передайте сотруднику.</p>
-      <div class="pwr"><span>Логин</span><code id="pw-l">${esc(flash.pw.email)}</code></div>
-      <div class="pwr"><span>Пароль</span><code id="pw-p">${esc(flash.pw.value)}</code></div>
-      <button type="button" class="btn p sm" id="pw-copy">Скопировать логин и пароль</button></div>`:''}</div>
+      <div class="pwr"><span>Логин</span><code id="pw-l">${esc(flash.pw.email)}</code><button type="button" class="btn o sm pwc" data-src="pw-l">Скопировать</button></div>
+      <div class="pwr"><span>Пароль</span><code id="pw-p">${esc(flash.pw.value)}</code><button type="button" class="btn o sm pwc" data-src="pw-p">Скопировать</button></div></div>`:''}</div>
   </div>
   <div class="fcard">
     <h3>Сотрудники</h3>
@@ -104,11 +103,10 @@ function draw({me,users},flash={}){
     }catch(x){note(er,x.message);btn.disabled=false}
   };
 
-  const pc=$('pw-copy');
-  if(pc)pc.onclick=async()=>{
-    const t='Логин: '+$('pw-l').textContent+'\nПароль: '+$('pw-p').textContent;
+  document.querySelectorAll('.pwc').forEach(pc=>pc.onclick=async()=>{
+    const t=$(pc.dataset.src).textContent;
     try{await navigator.clipboard.writeText(t)}catch(_){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
-    pc.textContent='Скопировано ✓';setTimeout(()=>{pc.textContent='Скопировать логин и пароль'},2500)};
+    pc.textContent='Скопировано ✓';setTimeout(()=>{pc.textContent='Скопировать'},2500)});
 
   $('a-rows').addEventListener('change',async e=>{
     const s=e.target.closest('select[data-act=role]');if(!s)return;

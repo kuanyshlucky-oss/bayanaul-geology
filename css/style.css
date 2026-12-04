@@ -932,3 +932,7 @@ html[data-page=cabinet].cab-dark .dhits .loc{color:#ff8a8f}
 .adm .pw .pwr span{min-width:64px;font-size:13px;opacity:.7}
 .adm .pw .pwr code{background:#fff;border:1px solid #f0d27a;border-radius:8px;padding:6px 10px;color:#1a1a1a}
 .adm .pw .btn{margin-top:6px}
+.adm .pw .pwc{margin:0;color:#2b2410;border-color:#c9a64a;background:#fff}
+.adm .pw .pwc:hover{background:#fdf0c4}
+.adm .pw .btn.pwc,html[data-page=cabinet].cab-dark .adm .pw .btn.pwc{color:#2b2410!important;background:#fff!important;border:1px solid #c9a64a!important;border-radius:8px;padding:7px 14px;font-size:13px;min-height:0;height:auto}
+.adm .pw .btn.pwc:hover,html[data-page=cabinet].cab-dark .adm .pw .btn.pwc:hover{background:#fdf0c4!important}
