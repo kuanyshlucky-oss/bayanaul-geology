@@ -941,3 +941,5 @@ html[data-page=cabinet].cab-dark .dhits .loc{color:#ff8a8f}
 /* карта на телефоне: крупные зоны нажатия и точки */
 @media(pointer:coarse){.pt .hit{r:30px}.pt .core{r:8.5px}.pt .ring{r:9px}}
 @media(max-width:700px){.city.mh{display:none}}
+/* телефон, раздел «Объекты»: без нижних кнопок «Позвонить / WhatsApp» и без «Оставить заявку» */
+@media(max-width:700px){html[data-page=works] .mbar{display:none!important}html[data-page=works] #pgnav .btn.p{display:none}}
