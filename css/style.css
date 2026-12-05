@@ -992,3 +992,18 @@ html[data-page=cabinet].cab-dark .dpar0{color:#e0c26a}
 .dbranch ul li::before{content:'';position:absolute;left:0;top:50%;width:10px;border-top:2px solid rgba(140,140,140,.4)}
 .dkid b{font-weight:600}
 html[data-page=cabinet].cab-dark .dtroot,html[data-page=cabinet].cab-dark .dkid{background:rgba(255,255,255,.06)}
+/* фильтры, внимание, сводка */
+.dfl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
+.dfl label{margin:0}.dfl select,.dfl input[type=search]{min-height:42px}
+.dflq{flex:1 1 220px}.dflq input{width:100%}
+.dfl .chk{display:flex;gap:6px;align-items:center}
+.sr{position:absolute;left:-9999px}
+.datt{margin:0 0 12px;border-left:4px solid #d9a21b}
+.datt summary{cursor:pointer;font-size:16px}
+.datt ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.datt li button{display:flex;gap:10px;align-items:center;flex-wrap:wrap;width:100%;text-align:left;background:rgba(140,140,140,.1);border:1px solid rgba(140,140,140,.28);border-radius:8px;padding:8px 12px;font:inherit;color:inherit;cursor:pointer;min-height:44px}
+.datt li button:hover{border-color:#b12d28}
+.datt .go{margin-left:auto;color:#b12d28;font-weight:600;font-size:13px}
+.dsum{margin:0 0 8px 2px;font-size:14px;color:var(--muted,#6b6b6b)}
+.dbadges{display:flex;gap:6px;flex-wrap:wrap}
+.hitctr{margin:-4px 0 8px 14px;font-size:13px}
