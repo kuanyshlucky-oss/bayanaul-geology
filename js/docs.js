@@ -254,8 +254,9 @@ function drawDocs(){
   const word=n%10===1&&n%100!==11?'документ':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'документа':'документов');
   body.innerHTML=`<div class="dgrid">
    <aside class="fcard dobj"><h3>Разделы</h3>
-    <select id="d-objsel" class="dobjsel" aria-label="Раздел">${S.objects.map(o=>`<option value="${esc(o.id)}" ${o.id===S.obj?'selected':''}>${esc(o.name)}</option>`).join('')}</select>
-    <ul id="d-objs">${S.objects.map(o=>`<li><button type="button" data-obj="${esc(o.id)}" class="${o.id===S.obj?'on':''}">${esc(o.name)}</button></li>`).join('')}</ul>
+    <select id="d-objsel" class="dobjsel" aria-label="Раздел">${S.objects.map(o=>`<option value="${esc(o.id)}" ${o.id===S.obj?'selected':''}>${o.id==='contract'?'':'↳ '}${esc(o.name)}</option>`).join('')}</select>
+    <ul id="d-objs">${S.objects.map(o=>`<li class="${o.id==='contract'?'dmain0':'dsub'}"><button type="button" data-obj="${esc(o.id)}" class="${o.id===S.obj?'on':''}">${esc(o.name)}</button></li>`).join('')}</ul>
+    <p class="demo dobjnote">Акты и КП относятся к договору и показаны в нём списком «Связанные документы».</p>
     ${isAdmin()?`<button class="lnk dtrash" type="button" id="d-trash">${trash?'← Назад к документам':'Корзина'}</button>`:''}
    </aside>
    <div class="dmain">

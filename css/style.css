@@ -964,3 +964,10 @@ html[data-page=works] body>footer{display:none!important}
 html[data-page=cabinet].cab-dark .dpar0{color:#e0c26a}
 @media(prefers-reduced-motion:reduce){.ditem.flash{animation:none;box-shadow:0 0 0 3px rgba(177,45,40,.45)}}
 #u-plab[hidden],#u-phint[hidden]{display:none!important}
+/* дерево разделов: договор главный, остальное под ним */
+#d-objs li.dmain0 button{font-weight:700}
+#d-objs li.dsub{margin-left:14px;border-left:2px solid rgba(140,140,140,.35)}
+#d-objs li.dsub button{padding-left:10px;font-size:.95em}
+#d-objs li.dsub button::before{content:'↳ ';opacity:.6}
+.dobjnote{margin:8px 0 0;font-size:12.5px}
+@media(max-width:820px){.dobjnote{display:none}}
