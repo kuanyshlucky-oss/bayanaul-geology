@@ -6,8 +6,8 @@ let root=null;
 const CFG=window.BG_CONFIG||{},LIVE=!!(CFG.supabaseUrl&&CFG.supabaseKey);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const TYPES={contract:'Договор',addendum:'Дополнительное соглашение',offer:'Коммерческое предложение',tz:'Техническое задание',estimate:'Смета',invoice:'Счёт на оплату',act:'Акт выполненных работ',field:'Акт полевых работ',recon:'Акт сверки',report:'Итоговый отчёт'};
-const SECS=[{id:'contract',name:'Договоры'},{id:'addendum',name:'Дополнительные соглашения'},{id:'offer',name:'Коммерческие предложения'},{id:'tz',name:'Технические задания'},{id:'estimate',name:'Сметы'},{id:'invoice',name:'Счета на оплату'},{id:'act',name:'Акт выполненных работ'},{id:'field',name:'Акты полевых работ'},{id:'recon',name:'Акт сверок'},{id:'report',name:'Итоговые отчёты'}];
+const TYPES={contract:'Договор',offer:'Коммерческое предложение',invoice:'Счёт на оплату',act:'Акт выполненных работ',recon:'Акт сверки'};
+const SECS=[{id:'contract',name:'Договоры'},{id:'offer',name:'Коммерческие предложения'},{id:'invoice',name:'Счета на оплату'},{id:'act',name:'Акт выполненных работ'},{id:'recon',name:'Акт сверок'}];
 const STAT={draft:['Черновик','n'],signing:['На подписи','w'],active:['Действует','g'],done:['Выполнен','g'],closed:['Закрыт','n']};
 const money=n=>Number(n).toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₸';
 const parseAmt=v=>{const n=parseFloat(String(v||'').replace(/[\s ]/g,'').replace(',','.'));return isFinite(n)&&n>=0?n:null};
@@ -176,7 +176,7 @@ const demo={
 const api=LIVE?live:demo;
 
 /* ============ Состояние и каркас ============ */
-const S={flt:{q:'',status:'',signed:'',year:'',free:false,per:''},lim:30,att:null,hitPar:{},contracts:[],kids:{},kidsOpen:new Set(),upParent:null,upType:null,flash:null,hist:new Set(),histAll:false,up:false,me:null,objects:[],obj:null,trash:false,docs:[],open:new Set(),edit:null,hits:null,fl:false,f:{q:'',all:false,type:'',ext:'',from:'',to:'',old:false}};
+const S={grpOpen:new Set(),flt:{q:'',status:'',signed:'',year:'',free:false,per:''},lim:30,att:null,hitPar:{},contracts:[],kids:{},kidsOpen:new Set(),upParent:null,upType:null,flash:null,hist:new Set(),histAll:false,up:false,me:null,objects:[],obj:null,trash:false,docs:[],open:new Set(),edit:null,hits:null,fl:false,f:{q:'',all:false,type:'',ext:'',from:'',to:'',old:false}};
 const isAdmin=()=>S.me&&S.me.role==='admin';
 const msg=t=>{root.innerHTML=`<div class="fcard"><p class="demo" style="margin:0">${t}</p></div>`};
 const fail=(e,el)=>{note(el||$('d-msg'),(e&&e.message)||String(e))};
@@ -448,7 +448,7 @@ function bindUpload(){
       const ptype=$('u-type').value,parent=DEP(ptype)?($('u-parent').value||null):null;
       const isCt=ptype==='contract',w=await api.upload({file,parent,status:isCt?$('u-status').value:null,until:isCt?$('u-until').value:'',signed:$('u-signed').checked,amount:parseAmt($('u-amount').value),title:$('u-title').value.trim(),type:ptype,number:$('u-num').value.trim(),date:$('u-date').value,keywords:$('u-kw').value.split(',').map(s=>s.trim()).filter(Boolean),ocr:job});
       S.up=false;const ut=$('u-type').value;
-      if(parent){S.obj='contract';S.kidsOpen.add(parent);S.flash=parent}else if(TYPES[ut])S.obj=ut;
+      if(parent){S.obj='contract';S.kidsOpen.add(parent);S.flash=parent;S.grpOpen.add(parent+':'+ut)}else if(TYPES[ut])S.obj=ut;
       S.upParent=null;S.upType=null;await loadDocs();drawDocs();note($('d-msg'),w||'Документ загружен.',!w);scrollFlash();
     }catch(x){note(er,x.message);b.disabled=false}
   };
@@ -557,14 +557,19 @@ function sumHtml(d,kids){
    ${inv?`<div><span>Счетов выставлено</span><b>${money(inv)}</b></div>`:''}
    ${tot?`<div><span>Осталось по договору</span><b>${money(Math.max(0,tot-act))}</b></div>`:''}</div>${tot?`<div class="dbar" role="img" aria-label="Актировано ${pct}% от суммы договора"><i style="width:${pct}%"></i></div>`:''}`;
 }
+const GRP_N=5;
 function kidsHtml(d,kids){
-  const groups=DEPS.map(t=>[t,kids.filter(k=>k.doc_type===t)]).filter(g=>g[1].length);
   const sg=kids.filter(k=>k.signed).length+(d.signed?1:0),tot=kids.length+1;
+  const grp=DEPS.map(t=>{
+    const ks=kids.filter(k=>k.doc_type===t).sort((x,y)=>String(y.doc_date||'').localeCompare(String(x.doc_date||''))),key=d.id+':'+t,all=S.grpOpen.has(key),shown=all?ks:ks.slice(0,GRP_N);
+    return `<li class="dbg" data-g="${t}"><div class="dbgh"><span class="tg2">${esc(TYPES[t])} <small>${ks.length}</small></span><button class="btn p sm" type="button" data-act="addkid" data-t="${t}">＋ Добавить</button></div>
+     ${ks.length?`<ul>${shown.map(k=>`<li class="${S.flash===k.id?'flash':''}"><button type="button" class="dkid" data-act="gokid" data-k="${esc(k.id)}" data-t="${esc(k.doc_type)}"><b>${esc(k.title)}</b><span class="sub">${esc([k.doc_number?'№ '+k.doc_number:'',k.doc_date?fd(k.doc_date):'',k.amount?money(k.amount):'',k.signed?'подписан':''].filter(Boolean).join(' · '))}</span><span class="go">Открыть →</span></button></li>`).join('')}</ul>
+      ${ks.length>GRP_N?`<button type="button" class="lnk dgmore" data-act="grp" data-g="${key}">${all?'Свернуть':'Показать все ('+ks.length+')'}</button>`:''}`:'<p class="dgempty">Пока пусто</p>'}</li>`;
+  }).join('');
   return `<div class="dpanel dkids"><div class="dtmain"><span class="tg">Главный</span> ${esc(d.title)}</div>
-   ${sumHtml(d,kids)}<p class="dsum">Всего в ветке: <b>${tot}</b> · подписано <b>${sg}</b> из ${tot}${kids.length?' · '+groups.map(g=>g[1].length+' '+TYPES[g[0]].toLowerCase()).join(', '):''}</p>
-   ${groups.length?`<ul class="dbranch">${groups.map(([t,ks])=>`<li class="dbg"><span class="tg2">${esc(TYPES[t])} <small>${ks.length}</small></span><ul>${ks.map(k=>`<li><button type="button" class="dkid" data-act="gokid" data-k="${esc(k.id)}" data-t="${esc(k.doc_type)}"><b>${esc(k.title)}</b><span class="sub">${esc([k.doc_number?'№ '+k.doc_number:'',k.doc_date?fd(k.doc_date):'',k.signed?'подписан':''].filter(Boolean).join(' · '))}</span><span class="go">Открыть →</span></button></li>`).join('')}</ul></li>`).join('')}</ul>`
-     :'<p class="demo" style="margin:8px 0 0 14px">К этому договору пока ничего не привязано.</p>'}
-   <div class="act"><button class="btn p sm" type="button" data-act="addkid">＋ Добавить документ к договору</button>${kids.length?`<button class="btn o sm" type="button" data-act="zip">Скачать всё одним архивом</button>`:''}</div></div>`;
+   ${sumHtml(d,kids)}<p class="dsum">Всего в ветке: <b>${tot}</b> · подписано <b>${sg}</b> из ${tot}</p>
+   <ul class="dbranch">${grp}</ul>
+   ${kids.length?`<div class="act"><button class="btn o sm" type="button" data-act="zip">Скачать всё одним архивом</button></div>`:''}</div>`;
 }
 function scrollFlash(){
   const id=S.flash;if(!id)return;
@@ -605,7 +610,8 @@ function bindList(){
       if(a==='hclose'){S.hist.delete(id);return refreshItem(li,d)}
       if(a==='kids'){S.kidsOpen.has(id)?S.kidsOpen.delete(id):S.kidsOpen.add(id);return refreshItem(li,d)}
       if(a==='zip'){b.disabled=true;const t=b.textContent;b.textContent='Собираем архив…';try{await zipPack(d)}finally{b.disabled=false;b.textContent=t}return}
-      if(a==='addkid'){S.up=true;S.upParent=id;S.upType='act';drawDocs();const f=$('d-up');if(f)f.scrollIntoView({behavior:'smooth',block:'center'});return}
+      if(a==='grp'){const k=b.dataset.g;S.grpOpen.has(k)?S.grpOpen.delete(k):S.grpOpen.add(k);return refreshItem(li,d)}
+      if(a==='addkid'){S.up=true;S.upParent=id;S.upType=b.dataset.t||'act';drawDocs();const f=$('d-up');if(f)f.scrollIntoView({behavior:'smooth',block:'center'});return}
       if(a==='gocontract'){S.obj='contract';S.kidsOpen.add(b.dataset.p);S.flash=b.dataset.p;S.open.clear();S.edit=null;S.up=false;await loadDocs();drawDocs();return scrollFlash()}
       if(a==='gokid'){S.obj=b.dataset.t;S.flash=b.dataset.k;S.open.clear();S.edit=null;S.up=false;await loadDocs();drawDocs();return scrollFlash()}
       if(a==='edit'){S.edit=id;return refreshItem(li,d)}

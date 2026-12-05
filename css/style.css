@@ -1013,3 +1013,8 @@ html[data-page=cabinet].cab-dark .dtroot,html[data-page=cabinet].cab-dark .dkid{
 .dbar{height:8px;border-radius:6px;background:rgba(140,140,140,.25);overflow:hidden;margin:0 0 10px}.dbar i{display:block;height:100%;background:#1d7a46;border-radius:6px}
 .dmore2{text-align:center;margin:14px 0 0}
 .dcs button:focus-visible,.dcs a:focus-visible,.dcs select:focus-visible,.dcs input:focus-visible,.dcs summary:focus-visible{outline:3px solid #1a73e8;outline-offset:2px}
+/* группы документов под договором */
+.dbgh{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.dgempty{margin:4px 0 2px;font-size:13px;color:var(--muted,#6b6b6b)}
+.dgmore{margin:6px 0 0 12px}
+.dbranch>li{padding-bottom:10px}
