@@ -376,9 +376,9 @@ function docHtml(d){
   const kids=S.kids[d.id]||[],isC=d.doc_type==='contract',kopen=S.kidsOpen.has(d.id);
   const par=d.parent_id&&S.contracts.find(c=>c.id===d.parent_id);
   return `<li class="fcard ditem${S.flash===d.id?' flash':''}" data-id="${esc(d.id)}">
-   <div class="dh"><div class="dhl">${fico(cur.file_name)}<div><b class="dt">${esc(d.title)}</b>${meta?`<span class="sub">${esc(meta)}</span>`:''}</div></div>
+   <div class="dh"><div class="dhl">${fico(cur.file_name)}<div>${trash?`<b class="dt">${esc(d.title)}</b>`:isC?`<button type="button" class="dt dtlink" data-act="kids" title="Показать связанные документы">${esc(d.title)} <span class="chev" aria-hidden="true">${kopen?'▾':'▸'}</span></button>`:par?`<button type="button" class="dt dtlink" data-act="gocontract" data-p="${esc(par.id)}" title="Перейти к договору">${esc(d.title)}</button>`:`<b class="dt">${esc(d.title)}</b>`}${meta?`<span class="sub">${esc(meta)}</span>`:''}</div></div>
     <div class="dbadges">${cur.index_status&&cur.index_status!=='done'?`<span class="st st-${ix[1]}" ${cur.index_error?`title="${esc(cur.index_error)}"`:''}>${ix[0]}</span>`:''}${d.versions.length>1?`<span class="st st-v">версия ${cur.version_no}</span>`:''}</div></div>
-   ${!isC&&!trash&&DEP(d.doc_type)?(par?`<p class="dpar">Договор: <button type="button" class="lnk" data-act="gocontract" data-p="${esc(par.id)}">${esc(cLabel(par))}</button></p>`
+   ${!isC&&!trash&&DEP(d.doc_type)?(par?`<div class="dtree"><button type="button" class="dtroot" data-act="gocontract" data-p="${esc(par.id)}"><span class="tg">Главный</span> ${esc(cLabel(par))} <span class="go">Открыть договор →</span></button><div class="dbr"><span class="tg2">${esc(TYPES[d.doc_type])}</span> этот документ</div></div>`
       :`<p class="dpar dpar0">${d.parent_id?'Договор удалён.':'Не привязан к договору.'} <button type="button" class="lnk" data-act="edit">Привязать</button></p>`):''}
    <div class="dfr">
    <p class="dfile">${esc(cur.file_name||'')} <small>${size(cur.size_bytes)} · обновлён ${fd(d.updated_at)}</small></p>
@@ -399,9 +399,9 @@ function docHtml(d){
 }
 function kidsHtml(d,kids){
   const groups=['act','recon','offer'].map(t=>[t,kids.filter(k=>k.doc_type===t)]).filter(g=>g[1].length);
-  return `<div class="dpanel dkids"><h4>Связанные документы</h4>
-   ${groups.length?groups.map(([t,ks])=>`<div class="dkg"><b>${esc(TYPES[t])} <small>(${ks.length})</small></b><ul>${ks.map(k=>`<li><button type="button" class="lnk" data-act="gokid" data-k="${esc(k.id)}" data-t="${esc(k.doc_type)}">${esc(k.title)}</button><span class="sub">${esc([k.doc_number?'№ '+k.doc_number:'',k.doc_date?fd(k.doc_date):''].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul></div>`).join('')
-     :'<p class="demo" style="margin:0">К этому договору пока ничего не привязано.</p>'}
+  return `<div class="dpanel dkids"><div class="dtmain"><span class="tg">Главный</span> ${esc(d.title)}</div>
+   ${groups.length?`<ul class="dbranch">${groups.map(([t,ks])=>`<li class="dbg"><span class="tg2">${esc(TYPES[t])} <small>${ks.length}</small></span><ul>${ks.map(k=>`<li><button type="button" class="dkid" data-act="gokid" data-k="${esc(k.id)}" data-t="${esc(k.doc_type)}"><b>${esc(k.title)}</b><span class="sub">${esc([k.doc_number?'№ '+k.doc_number:'',k.doc_date?fd(k.doc_date):''].filter(Boolean).join(' · '))}</span><span class="go">Открыть →</span></button></li>`).join('')}</ul></li>`).join('')}</ul>`
+     :'<p class="demo" style="margin:8px 0 0 14px">К этому договору пока ничего не привязано.</p>'}
    <div class="act"><button class="btn p sm" type="button" data-act="addkid">＋ Добавить документ к договору</button></div></div>`;
 }
 function scrollFlash(){

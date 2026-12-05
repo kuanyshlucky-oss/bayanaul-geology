@@ -971,3 +971,24 @@ html[data-page=cabinet].cab-dark .dpar0{color:#e0c26a}
 #d-objs li.dsub button::before{content:'↳ ';opacity:.6}
 .dobjnote{margin:8px 0 0;font-size:12.5px}
 @media(max-width:820px){.dobjnote{display:none}}
+/* ветка: главный договор и побочные документы */
+.dtlink{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer;font-weight:600;text-decoration:underline;text-decoration-color:rgba(177,45,40,.5);text-underline-offset:3px}
+.dtlink:hover{text-decoration-color:currentColor}.dtlink .chev{color:#b12d28;margin-left:4px}
+.tg{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:#b12d28;color:#fff;border-radius:4px;padding:2px 6px;margin-right:6px;vertical-align:1px}
+.tg2{font-weight:700;font-size:14px}.tg2 small{opacity:.6;font-weight:600;margin-left:4px}
+.dtree{margin:8px 0 2px}
+.dtroot,.dkid{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;width:100%;text-align:left;background:rgba(140,140,140,.1);border:1px solid rgba(140,140,140,.28);border-radius:8px;padding:8px 12px;font:inherit;color:inherit;cursor:pointer}
+.dtroot:hover,.dkid:hover{border-color:#b12d28;background:rgba(177,45,40,.07)}
+.dtroot .go,.dkid .go{margin-left:auto;color:#b12d28;font-weight:600;font-size:13px}
+.dbr{margin:0 0 0 22px;padding:8px 0 0 16px;border-left:2px solid #b12d28;position:relative;font-size:14px}
+.dbr::before{content:'';position:absolute;left:0;top:calc(8px + .8em);width:12px;border-top:2px solid #b12d28}
+.dtmain{padding:2px 0 8px}
+.dbranch,.dbranch ul{list-style:none;margin:0;padding:0}
+.dbranch{margin-left:12px;border-left:2px solid #b12d28}
+.dbranch>li{position:relative;padding:6px 0 4px 18px}
+.dbranch>li::before{content:'';position:absolute;left:0;top:18px;width:14px;border-top:2px solid #b12d28}
+.dbranch ul{margin:6px 0 0;padding-left:12px;border-left:2px solid rgba(140,140,140,.4)}
+.dbranch ul li{position:relative;padding:3px 0 3px 14px}
+.dbranch ul li::before{content:'';position:absolute;left:0;top:50%;width:10px;border-top:2px solid rgba(140,140,140,.4)}
+.dkid b{font-weight:600}
+html[data-page=cabinet].cab-dark .dtroot,html[data-page=cabinet].cab-dark .dkid{background:rgba(255,255,255,.06)}
