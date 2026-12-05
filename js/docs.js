@@ -725,7 +725,7 @@ function tint(hex,t){
   return [R,G,B].map(x=>Math.round(Math.max(0,Math.min(1,x))*255).toString(16).padStart(2,'0')).join('');
 }
 function xcol(c){if(!c)return null;
-  if(c.argb){const a=String(c.argb);return '#'+(a.length===8?a.slice(2):a)}
+  if(c.argb){const a=String(c.argb);if(!/^[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(a))return null;return '#'+(a.length===8?a.slice(2):a)}
   if(c.theme!=null&&THEME[c.theme])return '#'+tint(THEME[c.theme],c.tint);
   if(c.indexed!=null&&XIDX[c.indexed])return '#'+XIDX[c.indexed];
   return null}
@@ -784,7 +784,7 @@ function showExcelX(box,wbS,wbE,tg){
         if(t&&!wrap&&!(sp&&sp.e.c>sp.s.c)&&ha==='left'&&(!nx||nx.v===undefined||nx.v==='')&&!/\n/.test(t))cls.push('fl');
         if(cur===tg.sheet&&a===tg.cell)cls.push('hit');
         if(sel&&sel.s===cur&&sel.a===a)cls.push('sel');
-        h+=`<td data-a="${a}" style="${st}"${cls.length?` class="${cls.join(' ')}"`:''}${sp&&sp.e.r>sp.s.r?` rowspan="${sp.e.r-sp.s.r+1}"`:''}${sp&&sp.e.c>sp.s.c?` colspan="${sp.e.c-sp.s.c+1}"`:''}>${esc(t)}</td>`;
+        h+=`<td data-a="${a}" style="${esc(st)}"${cls.length?` class="${cls.join(' ')}"`:''}${sp&&sp.e.r>sp.s.r?` rowspan="${sp.e.r-sp.s.r+1}"`:''}${sp&&sp.e.c>sp.s.c?` colspan="${sp.e.c-sp.s.c+1}"`:''}>${esc(t)}</td>`;
       }
       h+='</tr>';
     }
