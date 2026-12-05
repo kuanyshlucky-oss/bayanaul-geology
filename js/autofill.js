@@ -79,7 +79,7 @@ function guess(text,fileName){
   const o=orgs(t),obj=object(t),sum=amounts(t);
   const kw=[...new Set([o[0],k.kw,...sum].filter(Boolean))];
   const title=k.label?`${k.label}${num?' № '+num:''}${d?' от '+ru(d):''}`:'';
-  return{type:k.type,label:k.label,number:num,date:d,title,keywords:kw,org:o[0]||'',object:obj,contractRef:k.type==='contract'?'':contractRef(t),contractDate:k.type==='contract'?'':contractRefDate(t)};
+  return{type:k.type,label:k.label,number:num,date:d,title,keywords:kw,org:o[0]||'',object:obj,amount:(sum[0]||''),contractRef:k.type==='contract'?'':contractRef(t),contractDate:k.type==='contract'?'':contractRefDate(t)};
 }
 
 /* ---------- чтение текста из файла ---------- */
