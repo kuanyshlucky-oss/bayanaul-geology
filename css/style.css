@@ -1025,3 +1025,9 @@ html[data-page=cabinet].cab-dark .dtroot,html[data-page=cabinet].cab-dark .dkid{
 .dkrow .dkid:hover{background:none}.dkrow:hover{border-color:#b12d28}
 .dkact{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .dkact .lnk{font-size:13px}
+/* что осталось по договору */
+.dleft{border:1px solid #d9a21b;background:rgba(217,162,27,.1);border-radius:10px;padding:10px 12px;margin:0 0 10px}
+.dleft.ok{border-color:#1d7a46;background:rgba(29,122,70,.1);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.dleft ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.dleft li{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dleft li .btn{margin-left:auto}.dleft .lt{font-size:14px}
+.stbtn{border:0;cursor:pointer;font:inherit;font-size:12.5px}.stbtn:hover{filter:brightness(.95);outline:1px solid currentColor}

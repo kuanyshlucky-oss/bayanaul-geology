@@ -16,7 +16,7 @@ function dates(t){
   for(const m of t.toLowerCase().matchAll(/(\d{1,2})\s+([а-яё]+)\s+(\d{4})/g)){const i=MON.findIndex(s=>m[2].startsWith(s));if(i>=0&&okd(+m[3],i+1,+m[1]))out.push({iso:iso(m[3],i+1,m[1]),pos:m.index})}
   return out.sort((a,b)=>a.pos-b.pos);
 }
-const clean=s=>String(s||'').replace(/[ \t ]+/g,' ').replace(/\s*[–—]\s*/g,'-').replace(/[.,;:]+$/,'').trim();
+const clean=s=>String(s||'').replace(/[ \t ]+/g,' ').replace(/\s*[-–—]{1,3}\s*/g,'-').replace(/[.,;:]+$/,'').trim();
 
 /* номер: после слов «акт / счёт / договор / исх. №», у акта формы Р-1 номер стоит без знака № */
 function number(t){
@@ -33,7 +33,7 @@ function kind(t,name){
   const h=(t.slice(0,1500)+' '+name).toLowerCase();
   if(/предлагаем\s+выполнить|коммерческое\s+предложение/i.test(t.slice(0,3500)))return{type:'offer',label:'Коммерческое предложение',kw:'КП'};
   if(/коммерческое\s+предложение|предлагаем\s+выполнить/.test(h))return{type:'offer',label:'Коммерческое предложение',kw:'КП'};
-  if(/сч[её]т\s+на\s+оплату|сч[её]т-фактур/.test(h))return{type:'',label:'Счёт на оплату',kw:'счёт'};
+  if(/сч[её]т\s+на\s+оплату|сч[её]т-фактур/.test(h))return{type:'invoice',label:'Счёт на оплату',kw:'счёт'};
   if(/акт\s+сверки|сверк[аи]\s+взаиморасч/.test(h))return{type:'recon',label:'Акт сверки',kw:'сверка'};
   if(/акт\s+выполненных|акт\s+сдачи|форма\s+р-1/.test(h))return{type:'act',label:'Акт выполненных работ',kw:'акт'};
   if(/договор/.test(h.slice(0,600)))return{type:'contract',label:'Договор',kw:'договор'};
@@ -50,7 +50,7 @@ function orgs(t){
 }
 function amounts(t){
   const out=[];
-  for(const m of t.matchAll(/(?:итого|всего\s+к\s+оплате|сумма)[^\d]{0,40}(\d{1,3}(?:[\s ]\d{3})+(?:[.,]\d{2})?|\d{4,}(?:[.,]\d{2})?)/gi)){const v=m[1].replace(/[\s ]/g,'').replace(',','.').split('.')[0];if(v&&!out.includes(v))out.push(v)}
+  for(const m of t.matchAll(/(?:итого|всего\s+к\s+оплате|сумма|стоимост[ьи]|цена\s+договора|в\s+размере)[^\d]{0,60}(\d{1,3}(?:[\s ]\d{3})+(?:[.,]\d{2})?|\d{4,}(?:[.,]\d{2})?)/gi)){const v=m[1].replace(/[\s ]/g,'').replace(',','.').split('.')[0];if(v&&!out.includes(v))out.push(v)}
   return out.slice(0,2);
 }
 function object(t){
@@ -58,13 +58,17 @@ function object(t){
 }
 
 /* ссылка на договор в акте, акте сверки, коммерческом предложении: «к договору № 77 от …» */
-function contractRef(t){
-  const m=t.match(/(?:к|по|в\s+рамках|во\s+исполнение)\s+договор[а-яё]*[^\n№]{0,50}?(?:№|N|No)\s*([A-Za-zА-Яа-я0-9][A-Za-zА-Яа-я0-9\-–\/.]{0,22})/i);
-  return m?clean(m[1]):'';
+function contractRefM(t){
+  const tail="\\s*([^\\n]{1,40}?)(?=\\s+от\\s|\\s*[,;(]|\\s*$)";
+  const A=new RegExp("(?:к|по|в\\s+рамках|во\\s+исполнение)\\s+договор[а-яё]*[^\\n№]{0,50}?(?:№|N|No)"+tail,"im");
+  const B=new RegExp("(?:^|\\n)[ \\t]*договор[а-яё]*\\s*(?:№|N|No)"+tail,"im");
+  return t.match(A)||t.match(B);
 }
+function contractRef(t){const m=contractRefM(t);return m?clean(m[1]):''}
 function contractRefDate(t){
-  const m=t.match(/договор[а-яё]*[^\n]{0,60}?(\d{2})[.\/](\d{2})[.\/](\d{4})/i);
-  return m?m[3]+'-'+m[2]+'-'+m[1]:'';
+  const m=contractRefM(t);if(!m)return '';
+  const rest=t.slice(m.index+m[0].length,m.index+m[0].length+60),d=dates(rest)[0];
+  return d&&d.pos<40?d.iso:'';
 }
 /* итог: что подставить в форму */
 function guess(text,fileName){

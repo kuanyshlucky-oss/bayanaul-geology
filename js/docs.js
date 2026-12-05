@@ -65,8 +65,8 @@ async function fn(name,body){
 }
 const ck=r=>{if(r.error)throw new Error(r.error.message||'Ошибка');return r.data};
 const sha256=async f=>{try{const h=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return null}};
-const DOCSEL='id,object_id,doc_type,title,doc_number,doc_date,keywords,current_version_id,updated_at,deleted_at,parent_id,status,valid_until,signed,amount';
-const KIDSEL='id,doc_type,title,doc_number,doc_date,parent_id,updated_at,signed,amount';
+const DOCSEL='id,object_id,doc_type,title,doc_number,doc_date,keywords,current_version_id,updated_at,deleted_at,parent_id,status,valid_until,signed,paid,amount';
+const KIDSEL='id,doc_type,title,doc_number,doc_date,parent_id,updated_at,signed,paid,amount';
 const live={
   async me(){const c=await client();const {data}=await c.auth.getSession();const u=data.session&&data.session.user;if(!u)return null;
     const r=await c.from('profiles').select('role,active').eq('id',u.id).maybeSingle();
@@ -88,9 +88,9 @@ const live={
   },
   async attention(){
     const c=await client();
-    const cs=ck(await c.from('documents').select('id,title,doc_number,status,valid_until').eq('doc_type','contract').is('deleted_at',null).not('valid_until','is',null).limit(500))||[];
-    const un=ck(await c.from('documents').select('id,title,doc_type,doc_number').neq('doc_type','contract').is('parent_id',null).is('deleted_at',null).limit(100))||[];
-    return {contracts:cs,unlinked:un};
+    const cs=ck(await c.from('documents').select('id,title,doc_number,status,valid_until,signed').eq('doc_type','contract').is('deleted_at',null).limit(1000))||[];
+    const ks=ck(await c.from('documents').select('id,title,doc_type,doc_number,parent_id,signed,paid').neq('doc_type','contract').is('deleted_at',null).limit(3000))||[];
+    return {contracts:cs,kids:ks,unlinked:ks.filter(k=>!k.parent_id)};
   },
   async docFile(id){
     const c=await client();const d=ck(await c.from('documents').select('id,title,doc_number,current_version_id').eq('id',id).maybeSingle());
@@ -112,7 +112,7 @@ const live={
     const c=await client(),vid=crypto.randomUUID(),path=vid+'/file.'+ext(p.file.name),mime=p.file.type||'application/octet-stream';
     const up=await c.storage.from('documents').upload(path,p.file,{contentType:mime,upsert:false});if(up.error)throw new Error(up.error.message);
     const id=ck(await c.rpc('upload_document',{p_document:p.docId||null,p_object:null,p_request:null,p_type:p.type||null,p_title:p.title||null,p_version:vid,p_path:path,p_name:p.file.name,p_mime:mime,p_size:p.file.size,p_sha:await sha256(p.file),p_comment:p.comment||null}));
-    if(!p.docId){const m={};if(p.number)m.doc_number=p.number;if(p.date)m.doc_date=p.date;if(p.keywords&&p.keywords.length)m.keywords=p.keywords;if(p.parent)m.parent_id=p.parent;if(p.status)m.status=p.status;if(p.until)m.valid_until=p.until;if(p.signed)m.signed=true;if(p.amount)m.amount=p.amount;
+    if(!p.docId){const m={};if(p.number)m.doc_number=p.number;if(p.date)m.doc_date=p.date;if(p.keywords&&p.keywords.length)m.keywords=p.keywords;if(p.parent)m.parent_id=p.parent;if(p.status)m.status=p.status;if(p.until)m.valid_until=p.until;if(p.signed)m.signed=true;if(p.paid)m.paid=true;if(p.amount)m.amount=p.amount;
       if(Object.keys(m).length)await c.from('documents').update(m).eq('id',id)}
     let idx='',dup='';try{const r=await fn('index-document',{version_id:vid});if(r&&r.duplicates&&r.duplicates.length)dup=' Внимание: такой же файл уже есть в документе «'+r.duplicates[0].title+'»'+(r.duplicates.length>1?' (и ещё '+(r.duplicates.length-1)+')':'')+'.';if(r&&r.status&&r.status!=='done')idx=r.message||''}catch(e){idx='Файл загружен, но не прочитан для поиска: '+e.message}
     if(p.ocr){try{const pages=await p.ocr;if(pages&&pages.some(x=>x.text&&x.text.trim().length>10)){const r=await fn('index-document',{version_id:vid,ocr_pages:pages});if(r&&r.status==='done')idx=''}else idx=idx||'Скан не удалось распознать: поиск по тексту недоступен.'}catch(e){idx='Файл загружен, но распознать скан не получилось: '+e.message}}
@@ -137,10 +137,10 @@ const demo={
   async objects(){return SECS.slice()},
   async docs(obj,trash){return D().docs.filter(d=>d.doc_type===obj&&!!d.deleted===!!trash).map(d=>({...d,current_version_id:d.current,versions:d.versions.slice().sort((a,b)=>b.version_no-a.version_no)}))},
   async contracts(){return D().docs.filter(d=>d.doc_type==='contract'&&!d.deleted).map(d=>({id:d.id,title:d.title,doc_number:d.doc_number,doc_date:d.doc_date,status:d.status||null,valid_until:d.valid_until||null}))},
-  async children(ids){return D().docs.filter(d=>ids.includes(d.parent_id)&&!d.deleted).map(d=>({id:d.id,doc_type:d.doc_type,title:d.title,doc_number:d.doc_number,doc_date:d.doc_date,parent_id:d.parent_id,updated_at:d.updated_at,signed:!!d.signed,amount:d.amount||null}))},
+  async children(ids){return D().docs.filter(d=>ids.includes(d.parent_id)&&!d.deleted).map(d=>({id:d.id,doc_type:d.doc_type,title:d.title,doc_number:d.doc_number,doc_date:d.doc_date,parent_id:d.parent_id,updated_at:d.updated_at,signed:!!d.signed,paid:!!d.paid,amount:d.amount||null}))},
   async attention(){
-    return {contracts:D().docs.filter(d=>d.doc_type==='contract'&&!d.deleted&&d.valid_until).map(d=>({id:d.id,title:d.title,doc_number:d.doc_number,status:d.status,valid_until:d.valid_until})),
-      unlinked:D().docs.filter(d=>d.doc_type!=='contract'&&!d.deleted&&!d.parent_id).map(d=>({id:d.id,title:d.title,doc_type:d.doc_type,doc_number:d.doc_number}))};
+    const ds=D().docs.filter(d=>!d.deleted),ks=ds.filter(d=>d.doc_type!=='contract').map(d=>({id:d.id,title:d.title,doc_type:d.doc_type,doc_number:d.doc_number,parent_id:d.parent_id||null,signed:!!d.signed,paid:!!d.paid}));
+    return {contracts:ds.filter(d=>d.doc_type==='contract').map(d=>({id:d.id,title:d.title,doc_number:d.doc_number,status:d.status||null,valid_until:d.valid_until||null,signed:!!d.signed})),kids:ks,unlinked:ks.filter(k=>!k.parent_id)};
   },
   async docFile(id){const d=D().docs.find(x=>x.id===id);if(!d)throw new Error('Документ не найден');const v=d.versions.find(x=>x.id===d.current)||d.versions[0];if(!v)throw new Error('У документа нет файла');return {vid:v.id,file_name:v.file_name,no:v.version_no,title:d.title,doc_number:d.doc_number}},
   async parents(ids){const r={};for(const d of D().docs)if(ids.includes(d.id))r[d.id]=d.parent_id||null;return r},
@@ -148,7 +148,7 @@ const demo={
   async upload(p){
     const vid='u'+Date.now(),v={id:vid,version_no:1,file_name:p.file.name,size_bytes:p.file.size,created_at:new Date().toISOString(),comment:p.comment||'',index_status:'unsupported'};mem.set(vid,p.file);
     if(p.docId){const d=D().docs.find(x=>x.id===p.docId);v.version_no=Math.max(...d.versions.map(x=>x.version_no))+1;d.versions.push(v);d.current=vid;d.updated_at=v.created_at}
-    else D().docs.unshift({id:'d'+Date.now(),object_id:null,doc_type:p.type||'contract',title:p.title||p.file.name,doc_number:p.number||'',doc_date:p.date||'',keywords:p.keywords||[],parent_id:p.parent||null,status:p.status||null,valid_until:p.until||null,signed:!!p.signed,amount:p.amount||null,current:vid,updated_at:v.created_at,versions:[v]});
+    else D().docs.unshift({id:'d'+Date.now(),object_id:null,doc_type:p.type||'contract',title:p.title||p.file.name,doc_number:p.number||'',doc_date:p.date||'',keywords:p.keywords||[],parent_id:p.parent||null,status:p.status||null,valid_until:p.until||null,signed:!!p.signed,paid:!!p.paid,amount:p.amount||null,current:vid,updated_at:v.created_at,versions:[v]});
     return 'Демо-режим: файл виден только в этом окне, поиск по его тексту работает на сервере.';
   },
   async update(id,m){Object.assign(D().docs.find(d=>d.id===id),m)},
@@ -183,7 +183,7 @@ const demo={
 const api=LIVE?live:demo;
 
 /* ============ Состояние и каркас ============ */
-const S={grpOpen:new Set(),flt:{q:'',status:'',signed:'',year:'',free:false,per:''},lim:30,att:null,hitPar:{},contracts:[],kids:{},kidsOpen:new Set(),upParent:null,upType:null,flash:null,hist:new Set(),histAll:false,up:false,me:null,objects:[],obj:null,trash:false,docs:[],open:new Set(),edit:null,hits:null,fl:false,f:{q:'',all:false,type:'',ext:'',from:'',to:'',old:false}};
+const S={grpOpen:new Set(),flt:{q:'',status:'',signed:'',year:'',free:false,per:'',rest:''},lim:30,att:null,hitPar:{},contracts:[],kids:{},kidsOpen:new Set(),upParent:null,upType:null,flash:null,hist:new Set(),histAll:false,up:false,me:null,objects:[],obj:null,trash:false,docs:[],open:new Set(),edit:null,hits:null,fl:false,f:{q:'',all:false,type:'',ext:'',from:'',to:'',old:false}};
 const isAdmin=()=>S.me&&S.me.role==='admin';
 const msg=t=>{root.innerHTML=`<div class="fcard"><p class="demo" style="margin:0">${t}</p></div>`};
 const fail=(e,el)=>{note(el||$('d-msg'),(e&&e.message)||String(e))};
@@ -194,7 +194,7 @@ const safeName=t=>String(t||'').replace(/[\\/:*?"<>|\r\n]+/g,' ').replace(/\s+/g
 const niceName=(d,file)=>{const e=ext(file||'');return safeName(d.title)?(safeName(d.title)+(d.doc_number&&!String(d.title).includes(d.doc_number)?' № '+safeName(d.doc_number):'')+(e?'.'+e:'')):(file||'document')};
 const cLabel=c=>(c.doc_number?'№ '+c.doc_number+' · ':'')+c.title+(c.doc_date?' · '+fd(c.doc_date):'');
 const contractOpts=(sel,skip)=>'<option value="">— не привязан к договору —</option>'+S.contracts.filter(c=>c.id!==skip).map(c=>`<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>${esc(cLabel(c))}</option>`).join('');
-const normNo=v=>String(v||'').toLowerCase().replace(/[\s№#nº]|no\.?/g,'').replace(/[–—]/g,'-');
+const normNo=v=>String(v||'').toLowerCase().replace(/no\.?|№/g,'').replace(/[^a-zа-яё0-9\/]/g,'');
 
 async function access(){
   let me=null;try{if(!LIVE||window.BGSb)me=await api.me()}catch(e){}
@@ -342,7 +342,7 @@ function drawDocs(){
     ${attHtml()}${fltHtml()}
     <div id="d-list">${listHtml()}</div>
    </div></div>`;
-  const pick=async id=>{S.flt={q:'',status:'',signed:'',year:'',free:false,per:''};S.lim=30;S.obj=id;S.open.clear();S.edit=null;S.up=false;S.upParent=null;S.upType=null;await loadDocs();drawDocs()};
+  const pick=async id=>{S.flt={q:'',status:'',signed:'',year:'',free:false,per:'',rest:''};S.lim=30;S.obj=id;S.open.clear();S.edit=null;S.up=false;S.upParent=null;S.upType=null;await loadDocs();drawDocs()};
   $('d-objs').onclick=e=>{const b=e.target.closest('button[data-obj]');if(b)pick(b.dataset.obj)};
   $('d-objsel').onchange=e=>pick(e.target.value);
   const tr=$('d-trash');if(tr)tr.onclick=async()=>{S.trash=!S.trash;S.up=false;S.open.clear();S.edit=null;await loadDocs();drawDocs()};
@@ -352,13 +352,13 @@ function drawDocs(){
 function bindFlt(){
   const redo=()=>{const l=$('d-list');if(l){l.innerHTML=listHtml();document.querySelectorAll('.ditem [data-hist]').forEach(b=>fillHist(b.closest('.ditem')))}const c=$('d-fl');if(c){const w=$('f-clear');if(w)w.hidden=!fltOn();else if(fltOn())drawDocs()}};
   const on=(id,k,ev,get)=>{const e=$(id);if(e)e.addEventListener(ev,()=>{S.flt[k]=get(e);S.lim=30;redo()})};
-  on('f-q','q','input',e=>e.value);on('f-status','status','change',e=>e.value);on('f-signed','signed','change',e=>e.value);on('f-year','year','change',e=>e.value);on('f-per','per','change',e=>e.value);on('f-free','free','change',e=>e.checked);
-  const clr=()=>{S.flt={q:'',status:'',signed:'',year:'',free:false,per:''};S.lim=30;drawDocs()};
+  on('f-q','q','input',e=>e.value);on('f-status','status','change',e=>e.value);on('f-signed','signed','change',e=>e.value);on('f-year','year','change',e=>e.value);on('f-per','per','change',e=>e.value);on('f-rest','rest','change',e=>e.value);on('f-free','free','change',e=>e.checked);
+  const clr=()=>{S.flt={q:'',status:'',signed:'',year:'',free:false,per:'',rest:''};S.lim=30;drawDocs()};
   const c=$('f-clear');if(c)c.onclick=clr;const c2=$('f-clear2');if(c2)c2.onclick=clr;
   const mo=$('f-more');if(mo)mo.onclick=()=>{S.lim+=30;const l=$('d-list');if(l){l.innerHTML=listHtml();bindFlt()}};
   const at=document.querySelector('.datt');if(at)at.onclick=async e=>{
     const b=e.target.closest('button[data-go]');if(!b)return;
-    S.flt={q:'',status:'',signed:'',year:'',free:false,per:''};S.lim=30;
+    S.flt={q:'',status:'',signed:'',year:'',free:false,per:'',rest:''};S.lim=30;
     if(b.dataset.go==='c'){S.obj='contract';S.kidsOpen.add(b.dataset.id);S.flash=b.dataset.id}else{S.obj=b.dataset.t;S.flash=b.dataset.id}
     S.open.clear();S.edit=null;S.up=false;await loadDocs();drawDocs();scrollFlash();
   };
@@ -377,6 +377,7 @@ function uploadForm(){
     <div class="cols" id="u-cbox" ${t0==='contract'?'':'hidden'}><label>Статус договора<select id="u-status">${Object.entries(STAT).map(([k,v])=>`<option value="${k}" ${k==='active'?'selected':''}>${v[0]}</option>`).join('')}</select></label>
      <label>Действует до<input id="u-until" type="date"></label></div>
     <label class="chk"><input id="u-signed" type="checkbox"> Подписан (загружаю подписанный экземпляр)</label>
+    <label class="chk" id="u-paidl" ${t0==='invoice'?'':'hidden'}><input id="u-paid" type="checkbox"> Оплачен</label>
     <p class="demo" id="u-phint" style="margin:0" hidden>Договор не выбран: документ не попадёт в состав договора. Привязать можно и позже: «Ещё → Изменить название и данные».</p>
     <details class="dmore"><summary>Номер, дата, ключевые слова</summary>
      <div class="cols"><label>Сумма, ₸<input id="u-amount" inputmode="decimal" maxlength="20"></label><label>Номер<input id="u-num" maxlength="60"></label><label>Дата документа<input id="u-date" type="date"></label>
@@ -395,7 +396,7 @@ function bindUpload(){
   let job=null;
   const setv=(id,v,force)=>{const e=$(id);if(e&&v&&(force||!e.value.trim())){e.value=v;return true}return false};
   const syncParent=()=>{
-    const dep=DEP($('u-type').value);$('u-plab').hidden=!dep;$('u-cbox').hidden=$('u-type').value!=='contract';
+    const dep=DEP($('u-type').value);$('u-plab').hidden=!dep;$('u-cbox').hidden=$('u-type').value!=='contract';$('u-paidl').hidden=$('u-type').value!=='invoice';
     $('u-phint').hidden=!(dep&&!$('u-parent').value&&S.contracts.length>0);
   };
   $('u-type').addEventListener('change',syncParent);$('u-parent').addEventListener('change',syncParent);syncParent();
@@ -408,7 +409,6 @@ function bindUpload(){
       if(m.length>1&&g.contractDate)m=m.filter(c=>String(c.doc_date||'').slice(0,10)===g.contractDate);
       if(m.length===1){$('u-parent').value=m[0].id;done.push('договор')}
     }
-    if(g.amount&&setv('u-amount',g.amount))done.push('сумма');
     if(setv('u-num',g.number))done.push('номер');
     if(setv('u-date',g.date))done.push('дату');
     if(g.keywords&&g.keywords.length&&!$('u-kw').value.trim()){$('u-kw').value=g.keywords.join(', ');done.push('ключевые слова')}
@@ -453,7 +453,7 @@ function bindUpload(){
     const b=f.querySelector('button[type=submit]');b.disabled=true;note(er,job?'Загружаем файл и дожидаемся распознавания скана…':'Загружаем и читаем файл…',true);
     try{
       const ptype=$('u-type').value,parent=DEP(ptype)?($('u-parent').value||null):null;
-      const isCt=ptype==='contract',w=await api.upload({file,parent,status:isCt?$('u-status').value:null,until:isCt?$('u-until').value:'',signed:$('u-signed').checked,amount:parseAmt($('u-amount').value),title:$('u-title').value.trim(),type:ptype,number:$('u-num').value.trim(),date:$('u-date').value,keywords:$('u-kw').value.split(',').map(s=>s.trim()).filter(Boolean),ocr:job});
+      const isCt=ptype==='contract',w=await api.upload({file,parent,status:isCt?$('u-status').value:null,until:isCt?$('u-until').value:'',signed:$('u-signed').checked,paid:ptype==='invoice'&&$('u-paid').checked,amount:parseAmt($('u-amount').value),title:$('u-title').value.trim(),type:ptype,number:$('u-num').value.trim(),date:$('u-date').value,keywords:$('u-kw').value.split(',').map(s=>s.trim()).filter(Boolean),ocr:job});
       S.up=false;const ut=$('u-type').value;
       if(parent){S.obj='contract';S.kidsOpen.add(parent);S.flash=parent;S.grpOpen.add(parent+':'+ut)}else if(TYPES[ut])S.obj=ut;
       S.upParent=null;S.upType=null;await loadDocs();drawDocs();note($('d-msg'),w||'Документ загружен.',!w);scrollFlash();
@@ -475,16 +475,18 @@ function flt(){
     if(f.signed==='y'&&!d.signed)return false;if(f.signed==='n'&&d.signed)return false;
     if(f.year&&String(d.doc_date||'').slice(0,4)!==f.year)return false;
     if(f.free&&(d.parent_id||!DEP(d.doc_type)))return false;
+    if(f.rest&&d.doc_type==='contract'){const n=d.status==='closed'?0:leftover(d,S.kids[d.id]||[]).length;if(f.rest==='rest'&&!n)return false;if(f.rest==='ok'&&n)return false}
     if(f.per&&(Date.now()-new Date(d.updated_at).getTime())>f.per*864e5)return false;
     return true;
   });
 }
-const fltOn=()=>{const f=S.flt;return !!(f.q||f.status||f.signed||f.year||f.free||f.per)};
+const fltOn=()=>{const f=S.flt;return !!(f.q||f.status||f.signed||f.year||f.free||f.per||f.rest)};
 function fltHtml(){
   if(S.trash||!S.docs.length&&!fltOn())return '';
   const f=S.flt,years=[...new Set(S.docs.map(d=>String(d.doc_date||'').slice(0,4)).filter(Boolean))].sort().reverse(),isC=S.obj==='contract';
   return `<div class="dfl" id="d-fl">
    <label class="dflq"><span class="sr">Фильтр по названию или номеру</span><input id="f-q" type="search" placeholder="Фильтр по названию или номеру" value="${esc(f.q)}" autocomplete="off"></label>
+   ${isC?`<label><span class="sr">Что осталось</span><select id="f-rest"><option value="">Все договоры</option><option value="rest" ${f.rest==='rest'?'selected':''}>Есть что доделать</option><option value="ok" ${f.rest==='ok'?'selected':''}>Всё подписано и оплачено</option></select></label>`:''}
    ${isC?`<label><span class="sr">Статус</span><select id="f-status"><option value="">Любой статус</option>${Object.entries(STAT).map(([k,v])=>`<option value="${k}" ${f.status===k?'selected':''}>${v[0]}</option>`).join('')}</select></label>`:''}
    <label><span class="sr">Подпись</span><select id="f-signed"><option value="">Подписанные и нет</option><option value="y" ${f.signed==='y'?'selected':''}>Только подписанные</option><option value="n" ${f.signed==='n'?'selected':''}>Ждут подписи</option></select></label>
    ${years.length>1?`<label><span class="sr">Год</span><select id="f-year"><option value="">Все годы</option>${years.map(y=>`<option ${f.year===y?'selected':''}>${y}</option>`).join('')}</select></label>`:''}
@@ -500,6 +502,12 @@ function attHtml(){
     const n=daysTo(c.valid_until);if(n===null)continue;
     if(n<0)items.push({k:'r',t:'Срок договора истёк',x:c.title+(c.doc_number?' № '+c.doc_number:'')+' · '+fd(c.valid_until),go:'c',id:c.id,o:n});
     else if(n<=30)items.push({k:'w',t:'Договор заканчивается через '+n+' '+(n%10===1&&n!==11?'день':(n%10>=2&&n%10<=4&&(n<10||n>20)?'дня':'дней')),x:c.title+(c.doc_number?' № '+c.doc_number:'')+' · до '+fd(c.valid_until),go:'c',id:c.id,o:n});
+  }
+  for(const c of a.contracts){
+    if(c.status==='closed')continue;
+    const ks=(a.kids||[]).filter(k=>k.parent_id===c.id),lf=leftover(c,ks);if(!lf.length)continue;
+    const sg=lf.filter(x=>x.k==='sign').length,py=lf.filter(x=>x.k==='pay').length,na=lf.some(x=>x.k==='act');
+    items.push({k:'w',t:'Договор не закрыт',x:(c.title+(c.doc_number?' № '+c.doc_number:''))+' · '+[sg?'подписать: '+sg:'',py?'оплатить: '+py:'',na?'нет акта':''].filter(Boolean).join(', '),go:'c',id:c.id,o:500});
   }
   for(const u of a.unlinked)items.push({k:'w',t:'Не привязан к договору',x:(TYPES[u.doc_type]||'')+' · '+u.title,go:'k',id:u.id,ty:u.doc_type,o:999});
   items.sort((x,y)=>x.o-y.o);
@@ -552,7 +560,29 @@ function badges(d){
     h+=n<0?`<span class="st st-r">Срок истёк ${fd(d.valid_until)}</span>`:n<=30?`<span class="st st-w">Заканчивается через ${n} дн.</span>`:`<span class="st st-n">до ${fd(d.valid_until)}</span>`;
   }
   h+=d.signed?'<span class="st st-g">Подписан</span>':'<span class="st st-n">Без подписи</span>';
+  if(d.doc_type==='contract'){
+    if(d.status!=='closed'){const n=leftover(d,S.kids[d.id]||[]).length;h+=n?`<span class="st st-w">Осталось: ${n}</span>`:'<span class="st st-g">Всё подписано и оплачено</span>'}
+  }
+  if(d.doc_type==='invoice')h+=d.paid?'<span class="st st-g">Оплачен</span>':'<span class="st st-w">Не оплачен</span>';
   return h;
+}
+/* что осталось по договору: подписи, оплата, акт (всё отмечается вручную) */
+function leftover(c,kids){
+  const out=[];
+  if(!c.signed)out.push({k:'sign',id:c.id,t:'Договор не подписан',title:c.title,type:'contract'});
+  for(const k of kids){
+    if(!k.signed)out.push({k:'sign',id:k.id,t:'Не подписан: '+TYPES[k.doc_type].toLowerCase(),title:k.title,type:k.doc_type});
+    if(k.doc_type==='invoice'&&!k.paid)out.push({k:'pay',id:k.id,t:'Не оплачен счёт',title:k.title,type:'invoice'});
+  }
+  if(!kids.some(k=>k.doc_type==='act'))out.push({k:'act',id:c.id,t:'Нет акта выполненных работ',title:'',type:'act'});
+  return out;
+}
+function leftHtml(d,kids){
+  const closed=d.status==='closed',items=leftover(d,kids);
+  if(closed)return `<div class="dleft ok"><b>Договор закрыт</b><span>Всё подписано и оплачено.</span><button class="btn o sm" type="button" data-act="reopen">Открыть заново</button></div>`;
+  if(!items.length)return `<div class="dleft ok"><b>Всё подписано и оплачено</b><span>Можно закрывать договор.</span><button class="btn p sm" type="button" data-act="closec">Закрыть договор</button></div>`;
+  return `<div class="dleft"><b>Что осталось по договору (${items.length})</b><ul>${items.map(i=>`<li><span class="st st-${i.k==='act'?'n':'w'}">${esc(i.t)}</span>${i.title?` <span class="lt">${esc(i.title)}</span>`:''}
+   ${i.k==='sign'?`<button class="btn o sm" type="button" data-act="tsign" data-k="${esc(i.id)}">Отметить подписанным</button>`:i.k==='pay'?`<button class="btn o sm" type="button" data-act="tpaid" data-k="${esc(i.id)}">Отметить оплаченным</button>`:`<button class="btn o sm" type="button" data-act="addkid" data-t="act">＋ Добавить акт</button>`}</li>`).join('')}</ul></div>`;
 }
 function sumHtml(d,kids){
   const sm=ts=>kids.filter(k=>ts.includes(k.doc_type)).reduce((a,k)=>a+(Number(k.amount)||0),0);
@@ -570,12 +600,12 @@ function kidsHtml(d,kids){
   const grp=DEPS.map(t=>{
     const ks=kids.filter(k=>k.doc_type===t).sort((x,y)=>String(y.doc_date||'').localeCompare(String(x.doc_date||''))),key=d.id+':'+t,all=S.grpOpen.has(key),shown=all?ks:ks.slice(0,GRP_N);
     return `<li class="dbg" data-g="${t}"><div class="dbgh"><span class="tg2">${esc(TYPES[t])} <small>${ks.length}</small></span><button class="btn p sm" type="button" data-act="addkid" data-t="${t}">＋ Добавить</button></div>
-     ${ks.length?`<ul>${shown.map(k=>`<li class="dkrow ${S.flash===k.id?'flash':''}"><button type="button" class="dkid" data-act="kopen" data-k="${esc(k.id)}" title="Открыть документ"><b>${esc(k.title)}</b><span class="sub">${esc([k.doc_number?'№ '+k.doc_number:'',k.doc_date?fd(k.doc_date):'',k.amount?money(k.amount):'',k.signed?'подписан':''].filter(Boolean).join(' · '))}</span></button>
-      <span class="dkact"><button class="btn p sm" type="button" data-act="kopen" data-k="${esc(k.id)}">Открыть</button><button class="btn o sm" type="button" data-act="kdl" data-k="${esc(k.id)}">Скачать</button><button class="lnk" type="button" data-act="gokid" data-k="${esc(k.id)}" data-t="${esc(k.doc_type)}">В разделе</button></span></li>`).join('')}</ul>
+     ${ks.length?`<ul>${shown.map(k=>`<li class="dkrow ${S.flash===k.id?'flash':''}"><button type="button" class="dkid" data-act="kopen" data-k="${esc(k.id)}" title="Открыть документ"><b>${esc(k.title)}</b><span class="sub">${esc([k.doc_number?'№ '+k.doc_number:'',k.doc_date?fd(k.doc_date):'',k.amount?money(k.amount):''].filter(Boolean).join(' · '))}</span></button>
+      <span class="dkact"><button class="st st-${k.signed?'g':'w'} stbtn" type="button" data-act="tsign" data-k="${esc(k.id)}" title="Нажмите, чтобы изменить отметку">${k.signed?'Подписан':'Не подписан'}</button>${k.doc_type==='invoice'?`<button class="st st-${k.paid?'g':'w'} stbtn" type="button" data-act="tpaid" data-k="${esc(k.id)}" title="Нажмите, чтобы изменить отметку">${k.paid?'Оплачен':'Не оплачен'}</button>`:''}<button class="btn p sm" type="button" data-act="kopen" data-k="${esc(k.id)}">Открыть</button><button class="btn o sm" type="button" data-act="kdl" data-k="${esc(k.id)}">Скачать</button><button class="lnk" type="button" data-act="gokid" data-k="${esc(k.id)}" data-t="${esc(k.doc_type)}">В разделе</button></span></li>`).join('')}</ul>
       ${ks.length>GRP_N?`<button type="button" class="lnk dgmore" data-act="grp" data-g="${key}">${all?'Свернуть':'Показать все ('+ks.length+')'}</button>`:''}`:'<p class="dgempty">Пока пусто</p>'}</li>`;
   }).join('');
   return `<div class="dpanel dkids"><div class="dtmain"><span class="tg">Главный</span> ${esc(d.title)}</div>
-   ${sumHtml(d,kids)}<p class="dsum">Всего в ветке: <b>${tot}</b> · подписано <b>${sg}</b> из ${tot}</p>
+   ${leftHtml(d,kids)}${sumHtml(d,kids)}<p class="dsum">Всего в ветке: <b>${tot}</b> · подписано <b>${sg}</b> из ${tot}</p>
    <ul class="dbranch">${grp}</ul>
    ${kids.length?`<div class="act"><button class="btn o sm" type="button" data-act="zip">Скачать всё одним архивом</button></div>`:''}</div>`;
 }
@@ -591,6 +621,7 @@ function editHtml(d){
    ${d.doc_type==='contract'?`<label>Статус договора<select name="status"><option value="">— не указан —</option>${Object.entries(STAT).map(([k,v])=>`<option value="${k}" ${d.status===k?'selected':''}>${v[0]}</option>`).join('')}</select></label>
    <label>Действует до<input name="until" type="date" value="${esc(d.valid_until||'')}"></label>`:''}
    <label class="chk full"><input name="signed" type="checkbox" ${d.signed?'checked':''}> Подписан (есть подписанный экземпляр)</label>
+   ${d.doc_type==='invoice'?`<label class="chk full"><input name="paid" type="checkbox" ${d.paid?'checked':''}> Оплачен</label>`:''}
    <label>Сумма, ₸<input name="amount" inputmode="decimal" maxlength="20" value="${d.amount?esc(String(d.amount)):''}"></label>
    <label>Номер<input name="num" maxlength="60" value="${esc(d.doc_number||'')}"></label>
    <label>Дата<input name="date" type="date" value="${esc(d.doc_date||'')}"></label>
@@ -624,6 +655,11 @@ function bindList(){
           if(a==='kopen')openViewer({versionId:f.vid,title:f.title,file:f.file_name,no:f.no});
           else await download(f.vid,niceName(f,f.file_name));
         }finally{b.disabled=false}return}
+      if(a==='tsign'||a==='tpaid'){
+        const kid=b.dataset.k,ks=S.kids[id]||[],it=kid===id?d:ks.find(x=>x.id===kid);if(!it)return;
+        b.disabled=true;await api.update(kid,a==='tsign'?{signed:!it.signed}:{paid:!it.paid});
+        S.flash=null;const ex=S.docs.find(x=>x.id===kid);await loadDocs();S.kidsOpen.add(id);drawDocs();return}
+      if(a==='closec'||a==='reopen'){b.disabled=true;await api.update(id,{status:a==='closec'?'closed':'active'});S.kidsOpen.add(id);await loadDocs();drawDocs();return}
       if(a==='grp'){const k=b.dataset.g;S.grpOpen.has(k)?S.grpOpen.delete(k):S.grpOpen.add(k);return refreshItem(li,d)}
       if(a==='addkid'){S.up=true;S.upParent=id;S.upType=b.dataset.t||'act';drawDocs();const f=$('d-up');if(f)f.scrollIntoView({behavior:'smooth',block:'center'});return}
       if(a==='gocontract'){S.obj='contract';S.kidsOpen.add(b.dataset.p);S.flash=b.dataset.p;S.open.clear();S.edit=null;S.up=false;await loadDocs();drawDocs();return scrollFlash()}
@@ -648,7 +684,7 @@ function bindList(){
     e.preventDefault();const f=e.target,li=f.closest('.ditem'),id=li.dataset.id,er=f.querySelector('.err'),btn=f.querySelector('button[type=submit]');
     try{
       if(f.dataset.form==='edit'){
-        const m={title:f.title.value.trim(),doc_type:f.type.value,parent_id:DEP(f.type.value)&&f.parent?(f.parent.value||null):null,doc_number:f.num.value.trim()||null,doc_date:f.date.value||null,signed:f.signed.checked,amount:parseAmt(f.amount.value),status:f.type.value==='contract'&&f.status?(f.status.value||null):null,valid_until:f.type.value==='contract'&&f.until?(f.until.value||null):null,keywords:f.kw.value.split(',').map(s=>s.trim()).filter(Boolean)};
+        const m={title:f.title.value.trim(),doc_type:f.type.value,parent_id:DEP(f.type.value)&&f.parent?(f.parent.value||null):null,doc_number:f.num.value.trim()||null,doc_date:f.date.value||null,signed:f.signed.checked,paid:f.type.value==='invoice'&&f.paid?f.paid.checked:false,amount:parseAmt(f.amount.value),status:f.type.value==='contract'&&f.status?(f.status.value||null):null,valid_until:f.type.value==='contract'&&f.until?(f.until.value||null):null,keywords:f.kw.value.split(',').map(s=>s.trim()).filter(Boolean)};
         if(!m.title){note(er,'Укажите название.');return}
         btn.disabled=true;await api.update(id,m);S.edit=null;return redraw();
       }
