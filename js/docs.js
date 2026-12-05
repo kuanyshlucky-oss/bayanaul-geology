@@ -92,6 +92,12 @@ const live={
     const un=ck(await c.from('documents').select('id,title,doc_type,doc_number').neq('doc_type','contract').is('parent_id',null).is('deleted_at',null).limit(100))||[];
     return {contracts:cs,unlinked:un};
   },
+  async docFile(id){
+    const c=await client();const d=ck(await c.from('documents').select('id,title,doc_number,current_version_id').eq('id',id).maybeSingle());
+    if(!d||!d.current_version_id)throw new Error('У документа нет файла');
+    const v=ck(await c.from('document_versions').select('id,file_name,version_no').eq('id',d.current_version_id).maybeSingle())||{};
+    return {vid:d.current_version_id,file_name:v.file_name,no:v.version_no,title:d.title,doc_number:d.doc_number};
+  },
   async parents(ids){
     if(!ids.length)return {};const c=await client();const r={};
     for(const d of ck(await c.from('documents').select('id,parent_id').in('id',ids))||[])r[d.id]=d.parent_id;return r;
@@ -136,6 +142,7 @@ const demo={
     return {contracts:D().docs.filter(d=>d.doc_type==='contract'&&!d.deleted&&d.valid_until).map(d=>({id:d.id,title:d.title,doc_number:d.doc_number,status:d.status,valid_until:d.valid_until})),
       unlinked:D().docs.filter(d=>d.doc_type!=='contract'&&!d.deleted&&!d.parent_id).map(d=>({id:d.id,title:d.title,doc_type:d.doc_type,doc_number:d.doc_number}))};
   },
+  async docFile(id){const d=D().docs.find(x=>x.id===id);if(!d)throw new Error('Документ не найден');const v=d.versions.find(x=>x.id===d.current)||d.versions[0];if(!v)throw new Error('У документа нет файла');return {vid:v.id,file_name:v.file_name,no:v.version_no,title:d.title,doc_number:d.doc_number}},
   async parents(ids){const r={};for(const d of D().docs)if(ids.includes(d.id))r[d.id]=d.parent_id||null;return r},
   async pack(id){return D().docs.filter(d=>(d.id===id||d.parent_id===id)&&!d.deleted).map(d=>{const v=d.versions.find(x=>x.id===d.current)||d.versions[0]||{};return {id:d.id,title:d.title,doc_type:d.doc_type,doc_number:d.doc_number,file_name:v.file_name,vid:v.id}})},
   async upload(p){
@@ -563,7 +570,8 @@ function kidsHtml(d,kids){
   const grp=DEPS.map(t=>{
     const ks=kids.filter(k=>k.doc_type===t).sort((x,y)=>String(y.doc_date||'').localeCompare(String(x.doc_date||''))),key=d.id+':'+t,all=S.grpOpen.has(key),shown=all?ks:ks.slice(0,GRP_N);
     return `<li class="dbg" data-g="${t}"><div class="dbgh"><span class="tg2">${esc(TYPES[t])} <small>${ks.length}</small></span><button class="btn p sm" type="button" data-act="addkid" data-t="${t}">＋ Добавить</button></div>
-     ${ks.length?`<ul>${shown.map(k=>`<li class="${S.flash===k.id?'flash':''}"><button type="button" class="dkid" data-act="gokid" data-k="${esc(k.id)}" data-t="${esc(k.doc_type)}"><b>${esc(k.title)}</b><span class="sub">${esc([k.doc_number?'№ '+k.doc_number:'',k.doc_date?fd(k.doc_date):'',k.amount?money(k.amount):'',k.signed?'подписан':''].filter(Boolean).join(' · '))}</span><span class="go">Открыть →</span></button></li>`).join('')}</ul>
+     ${ks.length?`<ul>${shown.map(k=>`<li class="dkrow ${S.flash===k.id?'flash':''}"><button type="button" class="dkid" data-act="kopen" data-k="${esc(k.id)}" title="Открыть документ"><b>${esc(k.title)}</b><span class="sub">${esc([k.doc_number?'№ '+k.doc_number:'',k.doc_date?fd(k.doc_date):'',k.amount?money(k.amount):'',k.signed?'подписан':''].filter(Boolean).join(' · '))}</span></button>
+      <span class="dkact"><button class="btn p sm" type="button" data-act="kopen" data-k="${esc(k.id)}">Открыть</button><button class="btn o sm" type="button" data-act="kdl" data-k="${esc(k.id)}">Скачать</button><button class="lnk" type="button" data-act="gokid" data-k="${esc(k.id)}" data-t="${esc(k.doc_type)}">В разделе</button></span></li>`).join('')}</ul>
       ${ks.length>GRP_N?`<button type="button" class="lnk dgmore" data-act="grp" data-g="${key}">${all?'Свернуть':'Показать все ('+ks.length+')'}</button>`:''}`:'<p class="dgempty">Пока пусто</p>'}</li>`;
   }).join('');
   return `<div class="dpanel dkids"><div class="dtmain"><span class="tg">Главный</span> ${esc(d.title)}</div>
@@ -610,6 +618,12 @@ function bindList(){
       if(a==='hclose'){S.hist.delete(id);return refreshItem(li,d)}
       if(a==='kids'){S.kidsOpen.has(id)?S.kidsOpen.delete(id):S.kidsOpen.add(id);return refreshItem(li,d)}
       if(a==='zip'){b.disabled=true;const t=b.textContent;b.textContent='Собираем архив…';try{await zipPack(d)}finally{b.disabled=false;b.textContent=t}return}
+      if(a==='kopen'||a==='kdl'){
+        b.disabled=true;
+        try{const f=await api.docFile(b.dataset.k);
+          if(a==='kopen')openViewer({versionId:f.vid,title:f.title,file:f.file_name,no:f.no});
+          else await download(f.vid,niceName(f,f.file_name));
+        }finally{b.disabled=false}return}
       if(a==='grp'){const k=b.dataset.g;S.grpOpen.has(k)?S.grpOpen.delete(k):S.grpOpen.add(k);return refreshItem(li,d)}
       if(a==='addkid'){S.up=true;S.upParent=id;S.upType=b.dataset.t||'act';drawDocs();const f=$('d-up');if(f)f.scrollIntoView({behavior:'smooth',block:'center'});return}
       if(a==='gocontract'){S.obj='contract';S.kidsOpen.add(b.dataset.p);S.flash=b.dataset.p;S.open.clear();S.edit=null;S.up=false;await loadDocs();drawDocs();return scrollFlash()}

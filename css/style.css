@@ -1018,3 +1018,10 @@ html[data-page=cabinet].cab-dark .dtroot,html[data-page=cabinet].cab-dark .dkid{
 .dgempty{margin:4px 0 2px;font-size:13px;color:var(--muted,#6b6b6b)}
 .dgmore{margin:6px 0 0 12px}
 .dbranch>li{padding-bottom:10px}
+/* строка документа в ветке: открыть и скачать рядом */
+.dkrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;background:rgba(140,140,140,.1);border:1px solid rgba(140,140,140,.28);border-radius:8px;padding:6px 8px 6px 4px}
+.dbranch ul .dkrow::before{display:none}
+.dkrow .dkid{flex:1 1 220px;width:auto;background:none;border:0;padding:4px 8px;min-height:40px;flex-direction:column;align-items:flex-start;gap:0}
+.dkrow .dkid:hover{background:none}.dkrow:hover{border-color:#b12d28}
+.dkact{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dkact .lnk{font-size:13px}
