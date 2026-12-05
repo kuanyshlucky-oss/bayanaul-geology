@@ -950,3 +950,17 @@ html[data-page=works] body>footer{display:none!important}
 .pt .pi{transition:transform 1s var(--eo),opacity .7s var(--eo)}
 .reg{transition:fill .5s var(--eo)}
 .mapback{transition:opacity .5s var(--eo),transform .5s var(--eo)}
+/* договор → связанные документы */
+.dpar{margin:6px 0 0;font-size:14px;color:var(--muted,#6b6b6b)}
+.dpar .lnk{font-weight:600;text-align:left}
+.dpar0{color:#8a6d1f}
+.dkids .dkg{margin:0 0 12px}
+.dkids .dkg b{display:block;margin:0 0 4px}
+.dkids .dkg ul{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid rgba(140,140,140,.35)}
+.dkids .dkg li{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:4px 0}
+.dkids .dkg .lnk{text-align:left;font-weight:600}
+.ditem.flash{animation:dflash 2.2s ease}
+@keyframes dflash{0%,60%{box-shadow:0 0 0 3px rgba(177,45,40,.45)}100%{box-shadow:none}}
+html[data-page=cabinet].cab-dark .dpar0{color:#e0c26a}
+@media(prefers-reduced-motion:reduce){.ditem.flash{animation:none;box-shadow:0 0 0 3px rgba(177,45,40,.45)}}
+#u-plab[hidden],#u-phint[hidden]{display:none!important}
