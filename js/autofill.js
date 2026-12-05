@@ -62,6 +62,10 @@ function contractRef(t){
   const m=t.match(/(?:к|по|в\s+рамках|во\s+исполнение)\s+договор[а-яё]*[^\n№]{0,50}?(?:№|N|No)\s*([A-Za-zА-Яа-я0-9][A-Za-zА-Яа-я0-9\-–\/.]{0,22})/i);
   return m?clean(m[1]):'';
 }
+function contractRefDate(t){
+  const m=t.match(/договор[а-яё]*[^\n]{0,60}?(\d{2})[.\/](\d{2})[.\/](\d{4})/i);
+  return m?m[3]+'-'+m[2]+'-'+m[1]:'';
+}
 /* итог: что подставить в форму */
 function guess(text,fileName){
   const t=String(text||'').replace(/\r/g,'');
@@ -75,7 +79,7 @@ function guess(text,fileName){
   const o=orgs(t),obj=object(t),sum=amounts(t);
   const kw=[...new Set([o[0],k.kw,...sum].filter(Boolean))];
   const title=k.label?`${k.label}${num?' № '+num:''}${d?' от '+ru(d):''}`:'';
-  return{type:k.type,label:k.label,number:num,date:d,title,keywords:kw,org:o[0]||'',object:obj,contractRef:k.type==='contract'?'':contractRef(t)};
+  return{type:k.type,label:k.label,number:num,date:d,title,keywords:kw,org:o[0]||'',object:obj,contractRef:k.type==='contract'?'':contractRef(t),contractDate:k.type==='contract'?'':contractRefDate(t)};
 }
 
 /* ---------- чтение текста из файла ---------- */

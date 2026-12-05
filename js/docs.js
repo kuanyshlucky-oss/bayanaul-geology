@@ -310,7 +310,8 @@ function bindUpload(){
     if(setv('u-title',g.title))done.push('название');
     if(g.type&&TYPES[g.type]&&$('u-type').value!==g.type){$('u-type').value=g.type;done.push('тип');syncParent()}
     if(g.contractRef&&DEP($('u-type').value)&&!$('u-parent').value){
-      const k=normNo(g.contractRef),m=S.contracts.filter(c=>normNo(c.doc_number)===k);
+      let m=S.contracts.filter(c=>normNo(c.doc_number)===normNo(g.contractRef));
+      if(m.length>1&&g.contractDate)m=m.filter(c=>String(c.doc_date||'').slice(0,10)===g.contractDate);
       if(m.length===1){$('u-parent').value=m[0].id;done.push('договор')}
     }
     if(setv('u-num',g.number))done.push('номер');
@@ -350,7 +351,7 @@ function bindUpload(){
       const ptype=$('u-type').value,parent=DEP(ptype)?($('u-parent').value||null):null;
       const w=await api.upload({file,parent,title:$('u-title').value.trim(),type:ptype,number:$('u-num').value.trim(),date:$('u-date').value,keywords:$('u-kw').value.split(',').map(s=>s.trim()).filter(Boolean),ocr:job});
       S.up=false;const ut=$('u-type').value;
-      if(S.upParent&&parent===S.upParent){S.obj='contract';S.kidsOpen.add(parent);S.flash=parent}else if(TYPES[ut])S.obj=ut;
+      if(parent){S.obj='contract';S.kidsOpen.add(parent);S.flash=parent}else if(TYPES[ut])S.obj=ut;
       S.upParent=null;S.upType=null;await loadDocs();drawDocs();note($('d-msg'),w||'Документ загружен.',!w);scrollFlash();
     }catch(x){note(er,x.message);b.disabled=false}
   };
