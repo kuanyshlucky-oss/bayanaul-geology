@@ -184,7 +184,7 @@ const demo={
 const api=LIVE?live:demo;
 
 /* ============ Состояние и каркас ============ */
-const S={grpOpen:new Set(),flt:{q:'',status:'',signed:'',year:'',free:false,per:'',rest:''},lim:30,att:null,hitPar:{},contracts:[],kids:{},kidsOpen:new Set(),upParent:null,upType:null,flash:null,hist:new Set(),histAll:false,up:false,me:null,objects:[],obj:null,trash:false,docs:[],open:new Set(),edit:null,hits:null,fl:false,f:{q:'',all:false,type:'',ext:'',from:'',to:'',old:false}};
+const S={page:null,grpOpen:new Set(),flt:{q:'',status:'',signed:'',year:'',free:false,per:'',rest:''},lim:30,att:null,hitPar:{},contracts:[],kids:{},kidsOpen:new Set(),upParent:null,upType:null,flash:null,hist:new Set(),histAll:false,up:false,me:null,objects:[],obj:null,trash:false,docs:[],open:new Set(),edit:null,hits:null,fl:false,f:{q:'',all:false,type:'',ext:'',from:'',to:'',old:false}};
 const isAdmin=()=>S.me&&S.me.role==='admin';
 const msg=t=>{root.innerHTML=`<div class="fcard"><p class="demo" style="margin:0">${t}</p></div>`};
 const fail=(e,el)=>{note(el||$('d-msg'),(e&&e.message)||String(e))};
@@ -326,8 +326,43 @@ function hitsHtml(h){
 }
 
 /* ============ Документы по разделам ============ */
+function pageHtml(d){
+  const kids=S.kids[d.id]||[],cur=d.versions.find(v=>v.id===d.current)||d.versions[0]||{};
+  const meta=[TYPES[d.doc_type]||'',d.doc_number?'№ '+d.doc_number:'',d.doc_date?fd(d.doc_date):'',d.amount?money(d.amount):''].filter(Boolean).join(' · ');
+  return `<div class="dpagewrap" id="d-list">
+   <button type="button" class="lnk dpageback" id="d-pageback">← Назад к списку</button>
+   <div class="fcard ditem dpagecard" data-id="${esc(d.id)}">
+    <div class="dh"><div class="dhl">${fico(cur.file_name)}<div><b class="dt">${esc(d.title)}</b>${meta?`<span class="sub">${esc(meta)}</span>`:''}</div></div>
+     <div class="dbadges">${badges(d)}</div></div>
+    <div class="dfr"><p class="dfile">${esc(cur.file_name||'')} <small>${size(cur.size_bytes)} · обновлён ${fd(d.updated_at)}</small></p>
+     <div class="row-act">
+      <button class="btn p sm" type="button" data-act="view" data-v="${esc(cur.id)}">Открыть</button>
+      <button class="btn o sm" type="button" data-act="dl" data-v="${esc(cur.id)}" data-n="${esc(niceName(d,cur.file_name))}">Скачать</button>
+      <details class="dmenu"><summary class="btn o sm">Ещё</summary><div class="dmenup">
+       <button type="button" data-act="vers">Версии и обновление файла (${d.versions.length})</button>
+       <button type="button" data-act="hist">История документа</button>
+       <button type="button" data-act="edit">Изменить название и данные</button>
+       <button type="button" data-act="del" class="danger">Удалить</button></div></details>
+     </div></div>
+    ${(d.keywords||[]).length?`<p class="dkw">${d.keywords.map(k=>`<span>${esc(k)}</span>`).join('')}</p>`:''}
+    ${S.up&&S.upParent===d.id?uploadForm():''}
+    ${kidsHtml(d,kids)}
+    ${S.edit===d.id?editHtml(d):''}${S.open.has(d.id)?versHtml(d):''}${S.hist.has(d.id)?'<div class="dpanel dhist" data-hist="'+esc(d.id)+'"><p class="demo">Загрузка истории…</p></div>':''}
+   </div></div>`;
+}
 function drawDocs(){
   const trash=S.trash,body=$('d-view'),n=S.docs.length;
+  if(S.page){
+    const d=S.docs.find(x=>x.id===S.page);
+    if(!d){S.page=null}else{
+      body.innerHTML=pageHtml(d);
+      $('d-pageback').onclick=()=>{S.page=null;S.up=false;drawDocs()};
+      bindUpload();bindList();
+      document.querySelectorAll('.ditem [data-hist]').forEach(b=>fillHist(b.closest('.ditem')));
+      window.scrollTo({top:0,behavior:'smooth'});
+      return;
+    }
+  }
   const word=n%10===1&&n%100!==11?'документ':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'документа':'документов');
   body.innerHTML=`<div class="dgrid">
    <aside class="fcard dobj"><h3>Разделы</h3>
@@ -359,7 +394,7 @@ function bindFlt(){
   const at=document.querySelector('.datt');if(at)at.onclick=async e=>{
     const b=e.target.closest('button[data-go]');if(!b)return;
     S.flt={q:'',status:'',signed:'',year:'',free:false,per:'',rest:''};S.lim=30;
-    if(b.dataset.go==='c'){S.obj='contract';S.kidsOpen.add(b.dataset.id);S.flash=b.dataset.id}else{S.obj=b.dataset.t;S.flash=b.dataset.id}
+    if(b.dataset.go==='c'){S.obj='contract';S.page=b.dataset.id}else{S.obj=b.dataset.t;S.flash=b.dataset.id}
     S.open.clear();S.edit=null;S.up=false;await loadDocs();drawDocs();scrollFlash();
   };
 }
@@ -534,7 +569,7 @@ function docHtml(d){
   const kids=S.kids[d.id]||[],isC=d.doc_type==='contract',kopen=S.kidsOpen.has(d.id);
   const par=d.parent_id&&S.contracts.find(c=>c.id===d.parent_id);
   return `<li class="fcard ditem${S.flash===d.id?' flash':''}" data-id="${esc(d.id)}">
-   <div class="dh"><div class="dhl">${fico(cur.file_name)}<div>${trash?`<b class="dt">${esc(d.title)}</b>`:isC?`<button type="button" class="dt dtlink" data-act="kids" title="Показать связанные документы">${esc(d.title)} <span class="chev" aria-hidden="true">${kopen?'▾':'▸'}</span></button>`:par?`<button type="button" class="dt dtlink" data-act="gocontract" data-p="${esc(par.id)}" title="Перейти к договору">${esc(d.title)}</button>`:`<b class="dt">${esc(d.title)}</b>`}${meta?`<span class="sub">${esc(meta)}</span>`:''}</div></div>
+   <div class="dh"><div class="dhl">${fico(cur.file_name)}<div>${trash?`<b class="dt">${esc(d.title)}</b>`:isC?`<button type="button" class="dt dtlink" data-act="page" title="Открыть страницу договора">${esc(d.title)} <span class="chev" aria-hidden="true">›</span></button>`:par?`<button type="button" class="dt dtlink" data-act="gocontract" data-p="${esc(par.id)}" title="Перейти к договору">${esc(d.title)}</button>`:`<b class="dt">${esc(d.title)}</b>`}${meta?`<span class="sub">${esc(meta)}</span>`:''}</div></div>
     <div class="dbadges">${cur.index_status&&cur.index_status!=='done'?`<span class="st st-${ix[1]}" ${cur.index_error?`title="${esc(cur.index_error)}"`:''}>${ix[0]}</span>`:''}${d.versions.length>1?`<span class="st st-v">версия ${cur.version_no}</span>`:''}${badges(d)}</div></div>
    ${!isC&&!trash&&DEP(d.doc_type)?(par?`<div class="dtree"><button type="button" class="dtroot" data-act="gocontract" data-p="${esc(par.id)}"><span class="tg">Главный</span> ${esc(cLabel(par))} <span class="go">Открыть договор →</span></button><div class="dbr"><span class="tg2">${esc(TYPES[d.doc_type])}</span> этот документ</div></div>`
       :`<p class="dpar dpar0">${d.parent_id?'Договор удалён.':'Не привязан к договору.'} <button type="button" class="lnk" data-act="edit">Привязать</button></p>`):''}
@@ -544,7 +579,7 @@ function docHtml(d){
     ${trash?(isAdmin()?`${d.doc_type==='contract'?'':`<select class="u-rparent" data-k="${esc(d.id)}">${contractOpts(d.parent_id)}</select>`}<button class="btn o sm" type="button" data-act="restore">Восстановить</button>`:''):`
     <button class="btn p sm" type="button" data-act="view" data-v="${esc(cur.id)}">Открыть</button>
     <button class="btn o sm" type="button" data-act="dl" data-v="${esc(cur.id)}" data-n="${esc(niceName(d,cur.file_name))}">Скачать</button>
-    ${isC?`<button class="btn o sm" type="button" data-act="kids" aria-expanded="${kopen}">Связанные документы (${kids.length})</button>`:''}
+    ${isC?`<button class="btn o sm" type="button" data-act="page">Связанные документы (${kids.length})</button>`:''}
     <details class="dmenu"><summary class="btn o sm">Ещё</summary><div class="dmenup">
      <button type="button" data-act="vers">Версии и обновление файла (${d.versions.length})</button>
      <button type="button" data-act="hist">История документа</button>
@@ -552,7 +587,7 @@ function docHtml(d){
      <button type="button" data-act="del" class="danger">Удалить</button></div></details>`}
    </div></div>
    ${(d.keywords||[]).length?`<p class="dkw">${d.keywords.map(k=>`<span>${esc(k)}</span>`).join('')}</p>`:''}
-   ${isC&&kopen&&!trash?kidsHtml(d,kids):''}${edit?editHtml(d):''}${open?versHtml(d):''}${S.hist.has(d.id)?'<div class="dpanel dhist" data-hist="'+esc(d.id)+'"><p class="demo">Загрузка истории…</p></div>':''}
+   ${edit?editHtml(d):''}${open?versHtml(d):''}${S.hist.has(d.id)?'<div class="dpanel dhist" data-hist="'+esc(d.id)+'"><p class="demo">Загрузка истории…</p></div>':''}
   </li>`;
 }
 function badges(d){
@@ -650,6 +685,7 @@ function bindList(){
       if(a==='hist'){S.hist.has(id)?S.hist.delete(id):S.hist.add(id);return refreshItem(li,d)}
       if(a==='hclose'){S.hist.delete(id);return refreshItem(li,d)}
       if(a==='kids'){S.kidsOpen.has(id)?S.kidsOpen.delete(id):S.kidsOpen.add(id);return refreshItem(li,d)}
+      if(a==='page'){S.page=id;S.edit=null;S.up=false;drawDocs();return}
       if(a==='zip'){b.disabled=true;const t=b.textContent;b.textContent='Собираем архив…';try{await zipPack(d)}finally{b.disabled=false;b.textContent=t}return}
       if(a==='kopen'||a==='kdl'){
         b.disabled=true;
@@ -664,7 +700,7 @@ function bindList(){
       if(a==='closec'||a==='reopen'){b.disabled=true;await api.update(id,{status:a==='closec'?'closed':'active'});S.kidsOpen.add(id);await loadDocs();drawDocs();return}
       if(a==='grp'){const k=b.dataset.g;S.grpOpen.has(k)?S.grpOpen.delete(k):S.grpOpen.add(k);return refreshItem(li,d)}
       if(a==='addkid'){S.up=true;S.upParent=id;S.upType=b.dataset.t||'act';drawDocs();const f=$('d-up');if(f)f.scrollIntoView({behavior:'smooth',block:'center'});return}
-      if(a==='gocontract'){S.obj='contract';S.kidsOpen.add(b.dataset.p);S.flash=b.dataset.p;S.open.clear();S.edit=null;S.up=false;await loadDocs();drawDocs();return scrollFlash()}
+      if(a==='gocontract'){S.obj='contract';S.page=b.dataset.p;S.open.clear();S.edit=null;S.up=false;await loadDocs();drawDocs();return}
       if(a==='gokid'){S.obj=b.dataset.t;S.flash=b.dataset.k;S.open.clear();S.edit=null;S.up=false;await loadDocs();drawDocs();return scrollFlash()}
       if(a==='edit'){S.edit=id;return refreshItem(li,d)}
       if(a==='cancel'){S.edit=null;return refreshItem(li,d)}
@@ -696,7 +732,10 @@ function bindList(){
     }catch(x){note(er,x.message);btn.disabled=false}
   };
 }
-function refreshItem(li,d){const t=document.createElement('div');t.innerHTML=docHtml(d);const n=t.firstElementChild;li.replaceWith(n);fillHist(n)}
+function refreshItem(li,d){
+  if(S.page===d.id)return drawDocs();
+  const t=document.createElement('div');t.innerHTML=docHtml(d);const n=t.firstElementChild;li.replaceWith(n);fillHist(n)
+}
 /* история документа: кто и когда загрузил, изменил, удалил */
 const HA={'doc.upload':'Загрузил документ','doc.new_version':'Загрузил новую версию','doc.restore_version':'Сделал текущей другую версию','doc.edit':'Изменил данные','doc.delete':'Удалил в корзину','doc.undelete':'Восстановил из корзины','doc.view':'Открыл','doc.download':'Скачал','doc.integrity_mismatch':'Файл не прошёл проверку целостности'};
 const HF={title:'название',doc_type:'тип',doc_number:'номер',doc_date:'дату',keywords:'ключевые слова',object:'объект'};
