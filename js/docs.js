@@ -351,10 +351,11 @@ function pageHtml(d){
    </div></div>`;
 }
 function drawDocs(){
-  const trash=S.trash,body=$('d-view'),n=S.docs.length;
+  const trash=S.trash,body=$('d-view'),n=S.docs.length,sf=$('d-sf');
   if(S.page){
     const d=S.docs.find(x=>x.id===S.page);
     if(!d){S.page=null}else{
+      if(sf)sf.style.display='none';
       body.innerHTML=pageHtml(d);
       $('d-pageback').onclick=()=>{S.page=null;S.up=false;drawDocs()};
       bindUpload();bindList();
@@ -363,6 +364,7 @@ function drawDocs(){
       return;
     }
   }
+  if(sf)sf.style.display='';
   const word=n%10===1&&n%100!==11?'документ':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'документа':'документов');
   body.innerHTML=`<div class="dgrid">
    <aside class="fcard dobj"><h3>Разделы</h3>
