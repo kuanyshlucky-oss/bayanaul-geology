@@ -73,7 +73,8 @@ const live={
     return r.data&&r.data.active&&['employee','admin'].includes(r.data.role)?{id:u.id,role:r.data.role}:null},
   async objects(){return SECS.slice()},
   async docs(obj,trash){
-    const c=await client();let q=c.from('documents').select(DOCSEL).eq('doc_type',obj);
+    const c=await client();let q=c.from('documents').select(DOCSEL);
+    if(!trash)q=q.eq('doc_type',obj);
     q=trash?q.not('deleted_at','is',null):q.is('deleted_at',null);
     const ds=ck(await q.order('updated_at',{ascending:false}).limit(1000))||[];if(!ds.length)return [];
     const vs=ck(await c.from('document_versions').select('id,document_id,version_no,file_name,size_bytes,created_at,comment,index_status,index_error').in('document_id',ds.map(d=>d.id)).order('version_no',{ascending:false}))||[];
@@ -135,7 +136,7 @@ const mem=new Map();
 const demo={
   async me(){try{return JSON.parse(localStorage.getItem('bg_demo_user'))?{id:'demo',role:'admin'}:null}catch(e){return null}},
   async objects(){return SECS.slice()},
-  async docs(obj,trash){return D().docs.filter(d=>d.doc_type===obj&&!!d.deleted===!!trash).map(d=>({...d,current_version_id:d.current,versions:d.versions.slice().sort((a,b)=>b.version_no-a.version_no)}))},
+  async docs(obj,trash){return D().docs.filter(d=>(trash||d.doc_type===obj)&&!!d.deleted===!!trash).map(d=>({...d,current_version_id:d.current,versions:d.versions.slice().sort((a,b)=>b.version_no-a.version_no)}))},
   async contracts(){return D().docs.filter(d=>d.doc_type==='contract'&&!d.deleted).map(d=>({id:d.id,title:d.title,doc_number:d.doc_number,doc_date:d.doc_date,status:d.status||null,valid_until:d.valid_until||null}))},
   async children(ids){return D().docs.filter(d=>ids.includes(d.parent_id)&&!d.deleted).map(d=>({id:d.id,doc_type:d.doc_type,title:d.title,doc_number:d.doc_number,doc_date:d.doc_date,parent_id:d.parent_id,updated_at:d.updated_at,signed:!!d.signed,paid:!!d.paid,amount:d.amount||null}))},
   async attention(){
@@ -335,7 +336,7 @@ function drawDocs(){
     ${isAdmin()?`<button class="lnk dtrash" type="button" id="d-trash">${trash?'← Назад к документам':'Корзина'}</button>`:''}
    </aside>
    <div class="dmain">
-    ${S.obj?`<div class="dmh"><div><h3>${trash?'Корзина: ':''}${esc(objName(S.obj))}</h3><span class="sub">${n?n+' '+word:(trash?'Пусто':'Пока нет документов')}</span></div>
+    ${S.obj?`<div class="dmh"><div><h3>${trash?'Корзина (все разделы)':esc(objName(S.obj))}</h3><span class="sub">${n?n+' '+word:(trash?'Пусто':'Пока нет документов')}</span></div>
       ${trash?'':`<button class="btn ${S.up?'o':'p'}" type="button" id="d-upbtn" aria-expanded="${S.up}">${S.up?'Закрыть форму':'＋ Загрузить документ'}</button>`}</div>`:''}
     ${trash?'<p class="demo" style="margin:0">Удалённые документы. Восстановить может руководство.</p>':uploadForm()}
     ${attHtml()}${fltHtml()}
