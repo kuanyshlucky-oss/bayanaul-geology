@@ -510,8 +510,8 @@ function attHtml(){
   for(const c of a.contracts){
     if(c.status==='closed')continue;
     const ks=(a.kids||[]).filter(k=>k.parent_id===c.id),lf=leftover(c,ks);if(!lf.length)continue;
-    const sg=lf.filter(x=>x.k==='sign').length,py=lf.filter(x=>x.k==='pay').length,na=lf.some(x=>x.k==='act');
-    items.push({k:'w',t:'Договор не закрыт',x:(c.title+(c.doc_number?' № '+c.doc_number:''))+' · '+[sg?'подписать: '+sg:'',py?'оплатить: '+py:'',na?'нет акта':''].filter(Boolean).join(', '),go:'c',id:c.id,o:500});
+    const sg=lf.filter(x=>x.k==='sign').length,py=lf.filter(x=>x.k==='pay').length,na=lf.some(x=>x.k==='act'),ni=lf.find(x=>x.k==='inv');
+    items.push({k:'w',t:'Договор не закрыт',x:(c.title+(c.doc_number?' № '+c.doc_number:''))+' · '+[sg?'подписать: '+sg:'',py?'оплатить: '+py:'',na?'нет акта':'',ni?ni.t.toLowerCase():''].filter(Boolean).join(', '),go:'c',id:c.id,o:500});
   }
   for(const u of a.unlinked)items.push({k:'w',t:'Не привязан к договору',x:(TYPES[u.doc_type]||'')+' · '+u.title,go:'k',id:u.id,ty:u.doc_type,o:999});
   items.sort((x,y)=>x.o-y.o);
@@ -579,31 +579,43 @@ function leftover(c,kids){
     if(k.doc_type==='invoice'&&!k.paid)out.push({k:'pay',id:k.id,t:'Не оплачен счёт',title:k.title,type:'invoice'});
   }
   if(!kids.some(k=>k.doc_type==='act'))out.push({k:'act',id:c.id,t:'Нет акта выполненных работ',title:'',type:'act'});
+  const m=moneyOf(c,kids);
+  if(m.tot&&m.inv<m.tot)out.push({k:'inv',id:c.id,t:'Не выставлено счетов на '+money(m.tot-m.inv),title:'',type:'invoice'});
   return out;
+}
+/* деньги по договору: сумма, выставлено, оплачено, сдано по актам */
+function moneyOf(c,kids){
+  const sm=(ts,f)=>kids.filter(k=>ts.includes(k.doc_type)&&(!f||f(k))).reduce((a,k)=>a+(Number(k.amount)||0),0);
+  const tot=Number(c.amount)||0,inv=sm(['invoice']),paid=sm(['invoice'],k=>k.paid),act=sm(['act','field']);
+  return {tot,inv,paid,act,wait:Math.max(0,inv-paid),left:Math.max(0,tot-paid),free:Math.max(0,tot-inv)};
 }
 function leftHtml(d,kids){
   const closed=d.status==='closed',items=leftover(d,kids);
-  if(closed)return `<div class="dleft ok"><b>Договор закрыт</b><span>Всё подписано и оплачено.</span><button class="btn o sm" type="button" data-act="reopen">Открыть заново</button></div>`;
+  if(closed&&!items.length)return `<div class="dleft ok"><b>Договор закрыт</b><span>Всё подписано и оплачено.</span><button class="btn o sm" type="button" data-act="reopen">Открыть заново</button></div>`;
   if(!items.length)return `<div class="dleft ok"><b>Всё подписано и оплачено</b><span>Можно закрывать договор.</span><button class="btn p sm" type="button" data-act="closec">Закрыть договор</button></div>`;
-  return `<div class="dleft"><b>Что осталось по договору (${items.length})</b><ul>${items.map(i=>`<li><span class="st st-${i.k==='act'?'n':'w'}">${esc(i.t)}</span>${i.title?` <span class="lt">${esc(i.title)}</span>`:''}
-   ${i.k==='sign'?`<button class="btn o sm" type="button" data-act="tsign" data-k="${esc(i.id)}">Отметить подписанным</button>`:i.k==='pay'?`<button class="btn o sm" type="button" data-act="tpaid" data-k="${esc(i.id)}">Отметить оплаченным</button>`:`<button class="btn o sm" type="button" data-act="addkid" data-t="act">＋ Добавить акт</button>`}</li>`).join('')}</ul></div>`;
+  const head=closed?`<b>Договор отмечен закрытым, но не всё готово (${items.length})</b> <button class="btn o sm" type="button" data-act="reopen">Открыть заново</button>`:`<b>Что осталось по договору (${items.length})</b>`;
+  return `<div class="dleft">${head}<ul>${items.map(i=>`<li><span class="st st-${i.k==='act'?'n':'w'}">${esc(i.t)}</span>${i.title?` <span class="lt">${esc(i.title)}</span>`:''}
+   ${i.k==='sign'?`<button class="btn o sm" type="button" data-act="tsign" data-k="${esc(i.id)}">Отметить подписанным</button>`:i.k==='pay'?`<button class="btn o sm" type="button" data-act="tpaid" data-k="${esc(i.id)}">Отметить оплаченным</button>`:i.k==='inv'?`<button class="btn o sm" type="button" data-act="addkid" data-t="invoice">＋ Добавить счёт</button>`:`<button class="btn o sm" type="button" data-act="addkid" data-t="act">＋ Добавить акт</button>`}</li>`).join('')}</ul></div>`;
 }
 function sumHtml(d,kids){
-  const sm=ts=>kids.filter(k=>ts.includes(k.doc_type)).reduce((a,k)=>a+(Number(k.amount)||0),0);
-  const act=sm(['act','field']),inv=sm(['invoice']),tot=Number(d.amount)||0;
-  if(!tot&&!inv)return '';
-  return `<div class="dmoney">${tot?`<div><span>Сумма договора</span><b>${money(tot)}</b></div>`:''}
-   ${inv?`<div><span>Счетов выставлено</span><b>${money(inv)}</b></div>`:''}
-   ${tot?`<div><span>Осталось по договору</span><b>${money(Math.max(0,tot-act))}</b></div>`:''}</div>`;
+  const m=moneyOf(d,kids),pc=v=>m.tot?Math.max(0,Math.min(100,v/m.tot*100)):0;
+  if(!m.tot&&!m.inv)return '';
+  const cell=(l,v,c)=>`<div><span>${l}</span><b${c?` class="${c}"`:''}>${money(v)}</b></div>`;
+  const pP=pc(m.paid),pW=pc(m.wait);
+  return `<div class="dmoney2">
+   <div class="dmn">${m.tot?cell('Сумма договора',m.tot):''}${cell('Оплачено',m.paid,'m-ok')}${cell('Ждём оплату по счетам',m.wait,m.wait?'m-w':'')}${m.tot?cell('Осталось получить',m.left):cell('Выставлено счетов',m.inv)}</div>
+   ${m.tot?`<div class="dbar" role="img" aria-label="Оплачено ${Math.floor(pP)}%, выставлено и не оплачено ${Math.round(pW)}%"><i class="m-ok" style="width:${pP}%"></i><i class="m-w" style="width:${pW}%"></i></div>
+   <p class="dleg"><span><i class="m-ok"></i>Оплачено ${Math.floor(pP)}%</span><span><i class="m-w"></i>Выставлено, не оплачено ${Math.round(pW)}%</span><span><i></i>Не выставлено ${Math.round(pc(m.free))}%</span>${m.act?`<span class="r">Сдано по актам ${money(m.act)}${m.act<m.tot?' · осталось сдать '+money(m.tot-m.act):''}</span>`:''}</p>`:''}
+  </div>`;
 }
 const GRP_N=5;
 function kidsHtml(d,kids){
   const sg=kids.filter(k=>k.signed).length+(d.signed?1:0),tot=kids.length+1;
   const grp=DEPS.map(t=>{
     const ks=kids.filter(k=>k.doc_type===t).sort((x,y)=>String(y.doc_date||'').localeCompare(String(x.doc_date||''))),key=d.id+':'+t,all=S.grpOpen.has(key),shown=all?ks:ks.slice(0,GRP_N);
-    return `<li class="dbg" data-g="${t}"><div class="dbgh"><span class="tg2">${esc(TYPES[t])} <small>${ks.length}</small></span><button class="btn p sm" type="button" data-act="addkid" data-t="${t}">＋ Добавить</button></div>
+    return `<li class="dbg" data-g="${t}"><div class="dbgh"><span class="tg2">${esc(TYPES[t])} <small>${ks.length}</small></span><button class="btn o sm" type="button" data-act="addkid" data-t="${t}">＋ Добавить</button></div>
      ${ks.length?`<ul>${shown.map(k=>`<li class="dkrow ${S.flash===k.id?'flash':''}"><button type="button" class="dkid" data-act="kopen" data-k="${esc(k.id)}" title="Открыть документ"><b>${esc(k.title)}</b><span class="sub">${esc([k.doc_number?'№ '+k.doc_number:'',k.doc_date?fd(k.doc_date):'',k.amount?money(k.amount):''].filter(Boolean).join(' · '))}</span></button>
-      <span class="dkact"><button class="st st-${k.signed?'g':'w'} stbtn" type="button" data-act="tsign" data-k="${esc(k.id)}" title="Нажмите, чтобы изменить отметку">${k.signed?'Подписан':'Не подписан'}</button>${k.doc_type==='invoice'?`<button class="st st-${k.paid?'g':'w'} stbtn" type="button" data-act="tpaid" data-k="${esc(k.id)}" title="Нажмите, чтобы изменить отметку">${k.paid?'Оплачен':'Не оплачен'}</button>`:''}<button class="btn p sm" type="button" data-act="kopen" data-k="${esc(k.id)}">Открыть</button><button class="btn o sm" type="button" data-act="kdl" data-k="${esc(k.id)}">Скачать</button><button class="lnk" type="button" data-act="gokid" data-k="${esc(k.id)}" data-t="${esc(k.doc_type)}">В разделе</button></span></li>`).join('')}</ul>
+      <span class="dkact"><button class="st st-${k.signed?'g':'w'} stbtn" type="button" data-act="tsign" data-k="${esc(k.id)}" title="Нажмите, чтобы изменить отметку">${k.signed?'Подписан':'Не подписан'}</button>${k.doc_type==='invoice'?`<button class="st st-${k.paid?'g':'w'} stbtn" type="button" data-act="tpaid" data-k="${esc(k.id)}" title="Нажмите, чтобы изменить отметку">${k.paid?'Оплачен':'Не оплачен'}</button>`:''}<span class="dkbtn"><button class="ibtn" type="button" data-act="kdl" data-k="${esc(k.id)}" aria-label="Скачать" title="Скачать"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg></button><details class="dmenu"><summary class="ibtn" aria-label="Ещё действия" title="Ещё"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="dmenup"><button type="button" data-act="kopen" data-k="${esc(k.id)}">Открыть</button><button type="button" data-act="kdl" data-k="${esc(k.id)}">Скачать</button><button type="button" data-act="gokid" data-k="${esc(k.id)}" data-t="${esc(k.doc_type)}">Открыть в разделе</button></div></details></span></span></li>`).join('')}</ul>
       ${ks.length>GRP_N?`<button type="button" class="lnk dgmore" data-act="grp" data-g="${key}">${all?'Свернуть':'Показать все ('+ks.length+')'}</button>`:''}`:'<p class="dgempty">Пока пусто</p>'}</li>`;
   }).join('');
   return `<div class="dpanel dkids"><div class="dtmain"><span class="tg">Главный</span> ${esc(d.title)}</div>
@@ -642,6 +654,7 @@ function bindList(){
   const redraw=async()=>{await loadDocs();drawDocs()};
   list.onclick=async e=>{
     const b=e.target.closest('button[data-act]');if(!b)return;
+    const dm=b.closest('details.dmenu');if(dm)dm.removeAttribute('open');
     const li=b.closest('.ditem'),id=li&&li.dataset.id,d=S.docs.find(x=>x.id===id),a=b.dataset.act;
     try{
       if(a==='view'){const v=d.versions.find(x=>x.id===b.dataset.v)||{};openViewer({versionId:b.dataset.v,title:d.title,file:v.file_name,no:v.version_no});return}
