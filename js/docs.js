@@ -332,7 +332,6 @@ function drawDocs(){
    <aside class="fcard dobj"><h3>Разделы</h3>
     <select id="d-objsel" class="dobjsel" aria-label="Раздел">${S.objects.map(o=>`<option value="${esc(o.id)}" ${o.id===S.obj?'selected':''}>${o.id==='contract'?'':'↳ '}${esc(o.name)}</option>`).join('')}</select>
     <ul id="d-objs">${S.objects.map(o=>`<li class="${o.id==='contract'?'dmain0':'dsub'}"><button type="button" data-obj="${esc(o.id)}" class="${o.id===S.obj?'on':''}">${esc(o.name)}</button></li>`).join('')}</ul>
-    <p class="demo dobjnote">Акты и КП относятся к договору и показаны в нём списком «Связанные документы».</p>
     ${isAdmin()?`<button class="lnk dtrash" type="button" id="d-trash">${trash?'← Назад к документам':'Корзина'}</button>`:''}
    </aside>
    <div class="dmain">
