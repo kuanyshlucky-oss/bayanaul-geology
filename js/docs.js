@@ -481,8 +481,12 @@ function flt(){
 }
 const fltOn=()=>{const f=S.flt;return !!(f.q||f.status||f.signed||f.year||f.free||f.per||f.rest)};
 function fltHtml(){
-  if(S.trash||!S.docs.length&&!fltOn())return '';
-  const f=S.flt,years=[...new Set(S.docs.map(d=>String(d.doc_date||'').slice(0,4)).filter(Boolean))].sort().reverse(),isC=S.obj==='contract';
+  if(!S.docs.length&&!fltOn())return '';
+  const f=S.flt;
+  if(S.trash)return `<div class="dfl" id="d-fl">
+   <label class="dflq"><span class="sr">Фильтр по названию или номеру</span><input id="f-q" type="search" placeholder="Фильтр по названию или номеру" value="${esc(f.q)}" autocomplete="off"></label>
+   ${fltOn()?'<button type="button" class="lnk" id="f-clear">Сбросить</button>':''}</div>`;
+  const years=[...new Set(S.docs.map(d=>String(d.doc_date||'').slice(0,4)).filter(Boolean))].sort().reverse(),isC=S.obj==='contract';
   return `<div class="dfl" id="d-fl">
    <label class="dflq"><span class="sr">Фильтр по названию или номеру</span><input id="f-q" type="search" placeholder="Фильтр по названию или номеру" value="${esc(f.q)}" autocomplete="off"></label>
    ${isC?`<label><span class="sr">Что осталось</span><select id="f-rest"><option value="">Все договоры</option><option value="rest" ${f.rest==='rest'?'selected':''}>Есть что доделать</option><option value="ok" ${f.rest==='ok'?'selected':''}>Всё подписано и оплачено</option></select></label>`:''}
