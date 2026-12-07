@@ -537,7 +537,7 @@ function docHtml(d){
    <div class="dfr">
    <p class="dfile">${esc(cur.file_name||'')} <small>${size(cur.size_bytes)} · обновлён ${fd(d.updated_at)}</small></p>
    <div class="row-act">
-    ${trash?(isAdmin()?`<button class="btn o sm" type="button" data-act="restore">Восстановить</button>`:''):`
+    ${trash?(isAdmin()?`${d.doc_type==='contract'?'':`<select class="u-rparent" data-k="${esc(d.id)}">${contractOpts(d.parent_id)}</select>`}<button class="btn o sm" type="button" data-act="restore">Восстановить</button>`:''):`
     <button class="btn p sm" type="button" data-act="view" data-v="${esc(cur.id)}">Открыть</button>
     <button class="btn o sm" type="button" data-act="dl" data-v="${esc(cur.id)}" data-n="${esc(niceName(d,cur.file_name))}">Скачать</button>
     ${isC?`<button class="btn o sm" type="button" data-act="kids" aria-expanded="${kopen}">Связанные документы (${kids.length})</button>`:''}
@@ -667,7 +667,7 @@ function bindList(){
       if(a==='vcancel'){S.open.delete(id);return refreshItem(li,d)}
       if(a==='cur'){await api.setCurrent(b.dataset.v);return redraw()}
       if(a==='del'){if(!confirm('Удалить «'+d.title+'»? Документ уйдёт в корзину, руководство сможет его восстановить.'))return;await api.remove(id);return redraw()}
-      if(a==='restore'){await api.restore(id);return redraw()}
+      if(a==='restore'){const sel=li.querySelector('.u-rparent'),np=sel?sel.value||null:undefined;if(np!==undefined&&np!==d.parent_id)await api.update(id,{parent_id:np});await api.restore(id);return redraw()}
     }catch(x){b.disabled=false;fail(x)}
   };
   /* перетаскивание файла в окно «новая версия» */
