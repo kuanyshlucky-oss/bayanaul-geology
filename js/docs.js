@@ -328,7 +328,7 @@ function hitsHtml(h){
 /* ============ Документы по разделам ============ */
 function pageHtml(d){
   const kids=S.kids[d.id]||[],cur=d.versions.find(v=>v.id===d.current)||d.versions[0]||{};
-  const meta=[TYPES[d.doc_type]||'',d.doc_number?'№ '+d.doc_number:'',d.doc_date?fd(d.doc_date):'',d.amount?money(d.amount):''].filter(Boolean).join(' · ');
+  const meta=[TYPES[d.doc_type]||'',d.doc_number?'№ '+d.doc_number:'',d.doc_date?fd(d.doc_date):'',d.doc_type==='invoice'&&d.amount?money(d.amount):''].filter(Boolean).join(' · ');
   return `<div class="dpagewrap" id="d-list">
    <button type="button" class="lnk dpageback" id="d-pageback">← Назад к списку</button>
    <div class="fcard ditem dpagecard" data-id="${esc(d.id)}">
@@ -566,7 +566,7 @@ function docHtml(d){
   const trash=S.trash;
   const cur=d.versions.find(v=>v.id===d.current)||d.versions[0]||{};
   const ix=IDX[cur.index_status]||IDX.pending;
-  const meta=[TYPES[d.doc_type]||'',d.doc_number?'№ '+d.doc_number:'',d.doc_date?fd(d.doc_date):'',d.amount?money(d.amount):''].filter(Boolean).join(' · ');
+  const meta=[TYPES[d.doc_type]||'',d.doc_number?'№ '+d.doc_number:'',d.doc_date?fd(d.doc_date):'',d.doc_type==='invoice'&&d.amount?money(d.amount):''].filter(Boolean).join(' · ');
   const open=S.open.has(d.id),edit=S.edit===d.id;
   const kids=S.kids[d.id]||[],isC=d.doc_type==='contract',kopen=S.kidsOpen.has(d.id);
   const par=d.parent_id&&S.contracts.find(c=>c.id===d.parent_id);
@@ -651,7 +651,7 @@ function kidsHtml(d,kids){
   const grp=DEPS.map(t=>{
     const ks=kids.filter(k=>k.doc_type===t).sort((x,y)=>String(y.doc_date||'').localeCompare(String(x.doc_date||''))),key=d.id+':'+t,all=S.grpOpen.has(key),shown=all?ks:ks.slice(0,GRP_N);
     return `<li class="dbg" data-g="${t}"><div class="dbgh"><span class="tg2">${esc(TYPES[t])} <small>${ks.length}</small></span><button class="btn o sm" type="button" data-act="addkid" data-t="${t}">＋ Добавить</button></div>
-     ${ks.length?`<ul>${shown.map(k=>`<li class="dkrow ${S.flash===k.id?'flash':''}"><button type="button" class="dkid" data-act="kopen" data-k="${esc(k.id)}" title="Открыть документ"><b>${esc(k.title)}</b><span class="sub">${esc([k.doc_number?'№ '+k.doc_number:'',k.doc_date?fd(k.doc_date):'',k.amount?money(k.amount):''].filter(Boolean).join(' · '))}</span></button>
+     ${ks.length?`<ul>${shown.map(k=>`<li class="dkrow ${S.flash===k.id?'flash':''}"><button type="button" class="dkid" data-act="kopen" data-k="${esc(k.id)}" title="Открыть документ"><b>${esc(k.title)}</b><span class="sub">${esc([k.doc_number?'№ '+k.doc_number:'',k.doc_date?fd(k.doc_date):'',k.doc_type==='invoice'&&k.amount?money(k.amount):''].filter(Boolean).join(' · '))}</span></button>
       <span class="dkact"><button class="st st-${k.signed?'g':'w'} stbtn" type="button" data-act="tsign" data-k="${esc(k.id)}" title="Нажмите, чтобы изменить отметку">${k.signed?'Подписан':'Не подписан'}</button>${k.doc_type==='invoice'?`<button class="st st-${k.paid?'g':'w'} stbtn" type="button" data-act="tpaid" data-k="${esc(k.id)}" title="Нажмите, чтобы изменить отметку">${k.paid?'Оплачен':'Не оплачен'}</button>`:''}<span class="dkbtn"><button class="ibtn" type="button" data-act="kdl" data-k="${esc(k.id)}" aria-label="Скачать" title="Скачать"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg></button><details class="dmenu"><summary class="ibtn" aria-label="Ещё действия" title="Ещё"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="dmenup"><button type="button" data-act="kopen" data-k="${esc(k.id)}">Открыть</button><button type="button" data-act="kdl" data-k="${esc(k.id)}">Скачать</button><button type="button" data-act="tsign" data-k="${esc(k.id)}">${k.signed?'Отметить неподписанным':'Отметить подписанным'}</button>${k.doc_type==='invoice'?`<button type="button" data-act="tpaid" data-k="${esc(k.id)}">${k.paid?'Отметить неоплаченным':'Отметить оплаченным'}</button>`:''}<button type="button" data-act="gokid" data-k="${esc(k.id)}" data-t="${esc(k.doc_type)}">Открыть в разделе</button></div></details></span></span></li>`).join('')}</ul>
       ${ks.length>GRP_N?`<button type="button" class="lnk dgmore" data-act="grp" data-g="${key}">${all?'Свернуть':'Показать все ('+ks.length+')'}</button>`:''}`:'<p class="dgempty">Пока пусто</p>'}</li>`;
   }).join('');
