@@ -1033,3 +1033,30 @@ html[data-page=cabinet].cab-dark .dtroot,html[data-page=cabinet].cab-dark .dkid{
 .dleft ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
 .dleft li{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dleft li .btn{margin-left:auto}.dleft .lt{font-size:14px}
 .stbtn{border:0;cursor:pointer;font:inherit;font-size:12.5px}.stbtn:hover{filter:brightness(.95);outline:1px solid currentColor}
+
+/* Договор: сводка по деньгам, строки документов */
+.dmoney2{border:1px solid rgba(140,140,140,.28);border-radius:12px;padding:14px 16px;margin:0 0 10px}
+.dmn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.dmn div{display:grid;gap:2px;min-width:0}.dmn span{font-size:12.5px;color:var(--mute)}.dmn b{font-size:20px;font-weight:600;white-space:nowrap}
+.dmn b.m-ok{color:#14783a}.dmn b.m-w{color:#8a5a00}
+.dbar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:rgba(140,140,140,.22);margin:14px 0 0}
+.dbar i{display:block;height:100%}.dbar .m-ok,.dleg i.m-ok{background:#2f9e5f}.dbar .m-w,.dleg i.m-w{background:#d9a21b}
+.dleg{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 0;font-size:13px;color:var(--mute)}
+.dleg span{display:inline-flex;align-items:center;gap:6px}.dleg i{width:10px;height:10px;border-radius:3px;background:rgba(140,140,140,.3)}.dleg .r{margin-left:auto}
+.ibtn{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;cursor:pointer;list-style:none}
+.ibtn:hover{border-color:var(--ink)}
+.dkact details.dmenu summary.ibtn::-webkit-details-marker{display:none}
+.dkact .dmenup{left:auto;right:0;min-width:220px}
+.dkbtn{display:flex;gap:6px;align-items:center;margin-left:auto}
+html[data-page=cabinet].cab-dark .dkact summary.ibtn{color:var(--ink)}
+.dkrow .dkid{min-width:0}
+.dkrow .dkid b{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dkrow .dkid .sub{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-page=cabinet].cab-dark .dmn b.m-ok{color:#7fd3a0}html[data-page=cabinet].cab-dark .dmn b.m-w{color:#f2c46b}
+@media(max-width:640px){
+  .dmn{grid-template-columns:repeat(2,minmax(0,1fr))}.dmn b{font-size:17px}
+  .dleg .r{margin-left:0;width:100%}
+  .dkrow .dkid b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .dkact{width:100%}.dkact .ibtn{width:44px;height:44px}
+  .dfr .row-act{flex-wrap:wrap}
+}
