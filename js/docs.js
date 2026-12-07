@@ -667,7 +667,7 @@ function bindList(){
       if(a==='vcancel'){S.open.delete(id);return refreshItem(li,d)}
       if(a==='cur'){await api.setCurrent(b.dataset.v);return redraw()}
       if(a==='del'){if(!confirm('Удалить «'+d.title+'»? Документ уйдёт в корзину, руководство сможет его восстановить.'))return;await api.remove(id);return redraw()}
-      if(a==='restore'){const sel=li.querySelector('.u-rparent'),np=sel?sel.value||null:undefined;if(np!==undefined&&np!==d.parent_id)await api.update(id,{parent_id:np});await api.restore(id);return redraw()}
+      if(a==='restore'){const sel=li.querySelector('.u-rparent'),np=sel?sel.value||null:undefined;if(np!==undefined&&np!==d.parent_id)await api.update(id,{parent_id:np});await api.restore(id);await redraw();note($('d-msg'),'Документ «'+d.title+'» восстановлен.',true);return}
     }catch(x){b.disabled=false;fail(x)}
   };
   /* перетаскивание файла в окно «новая версия» */
