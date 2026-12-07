@@ -587,12 +587,10 @@ function leftHtml(d,kids){
 function sumHtml(d,kids){
   const sm=ts=>kids.filter(k=>ts.includes(k.doc_type)).reduce((a,k)=>a+(Number(k.amount)||0),0);
   const act=sm(['act','field']),inv=sm(['invoice']),tot=Number(d.amount)||0;
-  if(!tot&&!act&&!inv)return '';
-  const pct=tot?Math.min(100,Math.round(act/tot*100)):0;
+  if(!tot&&!inv)return '';
   return `<div class="dmoney">${tot?`<div><span>Сумма договора</span><b>${money(tot)}</b></div>`:''}
-   ${act||tot?`<div><span>Актировано</span><b>${money(act)}</b>${tot?` <small>${pct}%</small>`:''}</div>`:''}
    ${inv?`<div><span>Счетов выставлено</span><b>${money(inv)}</b></div>`:''}
-   ${tot?`<div><span>Осталось по договору</span><b>${money(Math.max(0,tot-act))}</b></div>`:''}</div>${tot?`<div class="dbar" role="img" aria-label="Актировано ${pct}% от суммы договора"><i style="width:${pct}%"></i></div>`:''}`;
+   ${tot?`<div><span>Осталось по договору</span><b>${money(Math.max(0,tot-act))}</b></div>`:''}</div>`;
 }
 const GRP_N=5;
 function kidsHtml(d,kids){
