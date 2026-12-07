@@ -333,7 +333,7 @@ function drawDocs(){
    <aside class="fcard dobj"><h3>Разделы</h3>
     <select id="d-objsel" class="dobjsel" aria-label="Раздел">${S.objects.map(o=>`<option value="${esc(o.id)}" ${o.id===S.obj?'selected':''}>${o.id==='contract'?'':'↳ '}${esc(o.name)}</option>`).join('')}</select>
     <ul id="d-objs">${S.objects.map(o=>`<li class="${o.id==='contract'?'dmain0':'dsub'}"><button type="button" data-obj="${esc(o.id)}" class="${o.id===S.obj?'on':''}">${esc(o.name)}</button></li>`).join('')}</ul>
-    ${isAdmin()?`<button class="lnk dtrash" type="button" id="d-trash">${trash?'← Назад к документам':'Корзина'}</button>`:''}
+    ${isAdmin()?`<button class="lnk dtrash" type="button" id="d-trash">${trash?'← Назад к документам':'<svg class="dtico" viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><path d="M4 7h16M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7M6 7l1 13a2 2 0 0 0 2 1.9h6a2 2 0 0 0 2-1.9l1-13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 11v6M14 11v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg> Корзина'}</button>`:''}
    </aside>
    <div class="dmain">
     ${S.obj?`<div class="dmh"><div><h3>${trash?'Корзина (все разделы)':esc(objName(S.obj))}</h3><span class="sub">${n?n+' '+word:(trash?'Пусто':'Пока нет документов')}</span></div>
