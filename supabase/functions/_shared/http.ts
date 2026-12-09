@@ -10,12 +10,16 @@ export const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 export const fail = (error: string, status = 400) => reply({ error }, status);
 
+const claims = (t: string): Record<string, unknown> => {
+  const b = atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'));
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(b, (c) => c.charCodeAt(0))));
+};
 /** Уровень проверки из JWT (токен уже проверен через getUser). */
 export function aalOf(t: string): string {
-  try { return String(JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal ?? ''); } catch { return ''; }
+  try { return String(claims(t).aal ?? ''); } catch { return ''; }
 }
 export function sessionOf(t: string): string {
-  try { return String(JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).session_id ?? ''); } catch { return ''; }
+  try { return String(claims(t).session_id ?? ''); } catch { return ''; }
 }
 
 /** Возвращает вызывающего сотрудника (employee/admin, активного) и клиент базы с правами сервиса. */

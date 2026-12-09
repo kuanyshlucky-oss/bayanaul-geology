@@ -21,7 +21,7 @@ const MAX_PIECE = 4000;
 /* ---------- даты: в индекс добавляется токен dГГГГММДД (так же его строит SQL normalize_search_query) ---------- */
 const STEMS = ['январ', 'феврал', 'март', 'апрел', 'ма', 'июн', 'июл', 'август', 'сентябр', 'октябр', 'ноябр', 'декабр'];
 const pad = (n: number | string) => String(n).padStart(2, '0');
-const valid = (y: number, m: number, d: number) => y >= 1900 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31;
+const valid = (y: number, m: number, d: number) => y >= 1900 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= new Date(Date.UTC(y, m, 0)).getUTCDate();
 
 export function findDates(text: string): string[] {
   const out: string[] = [];
@@ -62,7 +62,11 @@ function excel(bytes: Uint8Array): Extracted {
         const addr = XLSX.utils.encode_cell({ r, c });
         const cell = ws[addr];
         if (!cell) continue;
-        const v = String(cell.w ?? (cell.v instanceof Date ? cell.v.toISOString().slice(0, 10) : cell.v ?? '')).trim();
+        // Даты — всегда полным видом дд.мм.гггг (иначе короткий формат ячейки «3/12/26» не находится по полной дате).
+        const v = String(cell.v instanceof Date
+          // +12 ч: SheetJS отдаёт полночь со сдвигом на секунды/часовой пояс, округляем до ближайших суток.
+          ? new Date(cell.v.getTime() + 12 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('.')
+          : cell.w ?? cell.v ?? '').trim();
         if (v) cells.push({ r: addr, v });
       }
       if (!cells.length) continue;
@@ -82,7 +86,7 @@ async function word(bytes: Uint8Array): Promise<Extracted> {
   let truncated = false;
   const { value: html } = await mammoth.convertToHtml({ buffer: bytes } as never);
   let section = '';
-  for (const m of html.matchAll(/<(h[1-6]|p|tr)\b[^>]*>([\s\S]*?)<\/\1>/g)) {
+  for (const m of html.matchAll(/<(h[1-6]|p|li|tr)\b[^>]*>([\s\S]*?)<\/\1>/g)) {
     if (chunks.length >= MAX_CHUNKS) { truncated = true; break; }
     const tag = m[1];
     if (tag === 'tr') {
@@ -140,7 +144,7 @@ export function requisites(chunks: Chunk[]): { docNumber?: string; docDate?: str
   const head = chunks.slice(0, 60);
   let docNumber: string | undefined, docDate: string | undefined;
   for (const c of head) {
-    docNumber ??= c.text.match(/(?:№|No\.?|N)\s*([A-Za-zА-Яа-я0-9][A-Za-zА-Яа-я0-9\-\/.]*[A-Za-zА-Яа-я0-9])/)?.[1];
+    docNumber ??= c.text.match(/(?:№|\bNo\.?|\bN\b\.?)\s*(?=[A-Za-zА-Яа-я0-9\-\/.]*\d)([A-Za-zА-Яа-я0-9][A-Za-zА-Яа-я0-9\-\/.]*[A-Za-zА-Яа-я0-9])/)?.[1];
     docDate ??= findDates(c.text)[0];
     if (docNumber && docDate) break;
   }

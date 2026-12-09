@@ -6,6 +6,7 @@ import { extract, ocrChunks, requisites } from '../_shared/extract.ts';
 
 const MAX_BYTES = 50 * 1024 * 1024;
 const BATCH = 500;
+const STALE_MS = 10 * 60 * 1000;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -20,12 +21,14 @@ Deno.serve(async (req) => {
   if (!vid || !/^[0-9a-f-]{36}$/i.test(vid)) return fail('Не указана версия файла');
 
   const { data: v } = await db.from('document_versions')
-    .select('id,document_id,storage_path,file_name,size_bytes,index_status,sha256').eq('id', vid).maybeSingle();
+    .select('id,document_id,storage_path,file_name,size_bytes,index_status,index_started,sha256').eq('id', vid).maybeSingle();
   if (!v) return fail('Версия не найдена', 404);
-  if (v.index_status === 'indexing') return reply({ status: 'indexing' });
+  // «indexing» старше 10 минут — функцию прервали (таймаут, сбой): разрешаем начать заново.
+  const fresh = v.index_started && Date.now() - new Date(v.index_started).getTime() < STALE_MS;
+  if (v.index_status === 'indexing' && fresh) return reply({ status: 'indexing' });
 
   const setStatus = (patch: Record<string, unknown>) => db.from('document_versions').update(patch).eq('id', vid);
-  await setStatus({ index_status: 'indexing', index_error: null });
+  await setStatus({ index_status: 'indexing', index_error: null, index_started: new Date().toISOString() });
 
   try {
     const file = await db.storage.from('documents').download(v.storage_path);

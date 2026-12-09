@@ -176,7 +176,7 @@ async function auditLog(reset=true){
     const r=await sb.rpc('audit_list',{p_limit:50,p_before:before,p_action:logState.filter||null});if(r.error)throw r.error;
     const d=Array.isArray(r.data)?r.data:[];
     logState.rows=reset?d:logState.rows.concat(d);logState.done=d.length<50;
-  }catch(e){$('a-lmsg').textContent='Не удалось загрузить журнал: '+e.message;return}
+  }catch(e){$('a-lmsg').textContent='Не удалось загрузить журнал: '+e.message;$('a-lmore').disabled=false;return}
   const det=x=>{const d=x.details||{};const t=[d.title,d.file,d.email,d.role&&('роль '+d.role)].filter(Boolean);return esc(t.join(' · '))};
   $('a-lrows').innerHTML=logState.rows.map(x=>`<tr><td>${esc(ago(x.at))}</td><td><b>${esc(x.who_name||'—')}</b><span class="sub">${esc(x.who_email||'')}</span></td><td>${esc(ACT[x.action]||x.action)}</td><td>${det(x)}</td></tr>`).join('')||'<tr><td colspan="4">Записей пока нет.</td></tr>';
   $('a-lmsg').textContent='';$('a-lmore').hidden=logState.done;$('a-lmore').disabled=false;

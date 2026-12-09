@@ -1,0 +1,16 @@
+{
+  "name": "bayanaul-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --import ./functions/register.mjs --test --test-reporter=spec \"./**/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "jsdom": "^26.0.0",
+    "jszip": "^3.10.1",
+    "mammoth": "^1.8.0",
+    "unpdf": "^0.12.1",
+    "xlsx": "^0.18.5"
+  }
+}

@@ -52,12 +52,16 @@ const cors = {
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 const fail = (error: string, status = 400) => reply({ error }, status);
+const claims = (t: string): Record<string, unknown> => {
+  const b = atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'));
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(b, (c) => c.charCodeAt(0))));
+};
 /** Уровень проверки из JWT (токен уже проверен через getUser). */
 const sessionOf = (t: string): string => {
-  try { return String(JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).session_id ?? ''); } catch { return ''; }
+  try { return String(claims(t).session_id ?? ''); } catch { return ''; }
 };
 const aalOf = (t: string): string => {
-  try { return String(JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal ?? ''); } catch { return ''; }
+  try { return String(claims(t).aal ?? ''); } catch { return ''; }
 };
 
 Deno.serve(async (req) => {
@@ -138,6 +142,7 @@ Deno.serve(async (req) => {
           tempPassword = undefined;
           if (!id) return fail('Не удалось найти аккаунт с таким email.');
         }
+        if (lastAdminViolation(await staff(), id, { role, active: true })) return fail('Нельзя понизить последнего администратора.');
         const up = await db.from('profiles').upsert({ id, full_name: name, role, active: true });
         if (up.error) throw up.error;
         await log('user.create', id, { email, role, mode });
@@ -148,8 +153,9 @@ Deno.serve(async (req) => {
         const id = String(body.id ?? ''), role = String(body.role ?? '');
         if (!['employee', 'admin'].includes(role)) return fail('Неизвестная роль.');
         if (lastAdminViolation(await staff(), id, { role })) return fail('Нельзя убрать последнего администратора.');
-        const r = await db.from('profiles').update({ role }).eq('id', id);
+        const r = await db.from('profiles').update({ role }).eq('id', id).select('id');
         if (r.error) throw r.error;
+        if (!r.data?.length) return fail('Сотрудник не найден.', 404);
         await log('user.role', id, { role });
         return reply({ ok: true });
       }
@@ -158,8 +164,9 @@ Deno.serve(async (req) => {
         const id = String(body.id ?? ''), active = body.active === true;
         if (id === caller.id && !active) return fail('Нельзя заблокировать самого себя.');
         if (lastAdminViolation(await staff(), id, { active })) return fail('Нельзя заблокировать последнего администратора.');
-        const r = await db.from('profiles').update({ active }).eq('id', id);
+        const r = await db.from('profiles').update({ active }).eq('id', id).select('id');
         if (r.error) throw r.error;
+        if (!r.data?.length) return fail('Сотрудник не найден.', 404);
         const ban = await db.auth.admin.updateUserById(id, { ban_duration: active ? 'none' : '876000h' });
         if (ban.error) throw ban.error;
         await log(active ? 'user.unblock' : 'user.block', id);

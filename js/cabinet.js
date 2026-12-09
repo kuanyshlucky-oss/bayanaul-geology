@@ -306,24 +306,25 @@ function renderList(a){
   return '<ul class="reqs">'+a.map(r=>`<li><div class="rh"><b>${esc(r.service||'Заявка')}</b><span class="st st-${esc(r.status)}">${esc(ST[r.status]||r.status)}</span></div><p>${esc(r.message||'')}</p><small>${fmt(r.created_at)}</small></li>`).join('')+'</ul>';
 }
 
+const BADLINK=LIVE&&/error_code=|error=access_denied/.test(location.hash); /* Supabase вернул ошибку ссылки (хэш запоминаем до смены на #cabinet) */
 let started=false;
 async function init(){
   if(started)return;started=true;
   root.innerHTML='<p class="demo">Загрузка…</p>';
-  const bad=/error_code=|error=access_denied/.test(location.hash); /* Supabase вернул ошибку ссылки */
-  try{user=await api.user()}catch(x){root.innerHTML=`<p class="err">${esc(ru(x.message))}</p>`;started=false;return}
+    try{user=await api.user()}catch(x){root.innerHTML=`<p class="err">${esc(ru(x.message))}</p>`;started=false;return}
   /* вход по ссылке из письма: сессия появляется не мгновенно */
   for(let i=0;LINK&&!user&&i<20;i++){await new Promise(r=>setTimeout(r,150));try{user=await api.user()}catch(e){}}
   if(LINK&&!user){LINK=false;shellAuth();note($('c-err'),ru('Auth session missing'));return}
   if(user)return afterLogin();
   shellAuth();
-  if(bad)note($('c-err'),'Ссылка из письма недействительна или уже использована. Нажмите «Забыли пароль?», чтобы получить новую.');
+  if(BADLINK)note($('c-err'),'Ссылка из письма недействительна или уже использована. Нажмите «Забыли пароль?», чтобы получить новую.');
 }
 const hid=()=>location.hash.slice(1);
 addEventListener('hashchange',()=>{const t=GO[hid()];if(t){WK=t;if(goTab)goTab(t);init()}else if(hid()==='cabinet')init()});
 if(LINK){api.user().then(()=>{location.hash='#cabinet';init()}).catch(()=>{location.hash='#cabinet';init()})}
 else if(GO[hid()]){WK=GO[hid()];init()}
 else if(hid()==='cabinet')init();
+else if(BADLINK){location.hash='#cabinet';init()}
 else if(LIVE){let s='';try{s=localStorage.getItem('bg_name')||''}catch(e){}if(s)navName(s);
   api.user().then(async u=>{if(!u){navName('');return}const p=await api.profile(u).catch(()=>null);navName((p&&p.full_name)||u.email)}).catch(()=>{})}
 

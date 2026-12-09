@@ -11,6 +11,6 @@ grant execute on all functions in schema public to service_role;
 
 -- Вошедшие пользователи: только то, что нужно сайту (остальное режут RLS и функции).
 grant select on public.profiles, public.requests, public.audit_log to authenticated;
-grant insert on public.requests to authenticated;
+grant insert on public.requests to anon, authenticated;
 grant select on public.objects, public.documents, public.document_versions, public.document_chunks to authenticated;
 grant usage, select on all sequences in schema public to authenticated;

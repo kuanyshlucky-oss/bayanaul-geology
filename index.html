@@ -176,8 +176,8 @@
     </div>
     <div class="fcard">
       <form class="form" id="form" novalidate>
-        <label>Имя<input id="f-name" autocomplete="name"></label>
-        <label>Телефон<input id="f-phone" type="tel" autocomplete="tel" placeholder="+7"></label>
+        <label>Имя<input id="f-name" autocomplete="name" maxlength="120"></label>
+        <label>Телефон<input id="f-phone" type="tel" autocomplete="tel" placeholder="+7" maxlength="40"></label>
         <label class="full">Услуга
           <select id="f-svc">
             <option>Инженерно-геологические изыскания</option>
@@ -189,7 +189,7 @@
             <option>Другое</option>
           </select>
         </label>
-        <label class="full grow">Объект и задача<textarea id="f-msg" placeholder="Например: частный дом, участок 10 соток, нужна скважина и геология под фундамент"></textarea></label>
+        <label class="full grow">Объект и задача<textarea id="f-msg" maxlength="2000" placeholder="Например: частный дом, участок 10 соток, нужна скважина и геология под фундамент"></textarea></label>
         <div class="full act"><button class="btn p" type="submit">Отправить заявку</button><span class="err" id="err" role="alert"></span></div>
       </form>
       <div class="ok" id="ok" role="status"></div>
