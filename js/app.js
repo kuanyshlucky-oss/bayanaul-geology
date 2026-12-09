@@ -80,6 +80,12 @@ const renderGal=()=>{};
   
   const has=id=>OBJ.regions&&OBJ.regions[id]&&OBJ.regions[id].works&&OBJ.regions[id].works.length;
   svg.setAttribute('viewBox',`0 0 ${MAP.W} ${MAP.H}`);
+  svg.insertAdjacentHTML('beforeend','<defs><linearGradient id="spkGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#c8161c"/><stop offset=".55" stop-color="#e8622a"/><stop offset="1" stop-color="#ffcf6a"/></linearGradient></defs>');
+  const relief=document.createElementNS('http://www.w3.org/2000/svg','image');
+  relief.setAttribute('class','kzrelief');relief.setAttribute('x','0');relief.setAttribute('y','0');
+  relief.setAttribute('width',MAP.W);relief.setAttribute('height',MAP.H);relief.setAttribute('preserveAspectRatio','none');
+  relief.setAttribute('href','media/kzmap-relief.webp');relief.setAttributeNS('http://www.w3.org/1999/xlink','href','media/kzmap-relief.webp');
+  relief.style.pointerEvents='none';svg.appendChild(relief);
   let FULL=[0,0,MAP.W,MAP.H];let VB=FULL.slice(),raf=0;
   const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const setVB=v=>{VB=v;svg.setAttribute('viewBox',v.join(' '))};
@@ -219,7 +225,7 @@ const renderGal=()=>{};
     if(par){g.dataset.par=par.id;g.style.setProperty('--fx',(par.x-pt.x)+'px');g.style.setProperty('--fy',(par.y-pt.y)+'px');g.style.setProperty('--j',kid++);
       const l=document.createElementNS(NS,'line');l.setAttribute('class','lk');l.dataset.par=par.id;l.setAttribute('x1',par.x);l.setAttribute('y1',par.y);l.setAttribute('x2',pt.x);l.setAttribute('y2',pt.y);l.setAttribute('pathLength','1');l.style.setProperty('--j',kid-1);lg.appendChild(l)}
     const w=Math.max(96,pt.name.length*8.6+30);
-    g.innerHTML=`<g class="pi"><circle class="hit" r="16"/><circle class="ring" r="7"/><circle class="ring r2" r="7"/><circle class="core" r="6.5"/><g class="tip"><rect x="${-w/2}" y="-44" width="${w}" height="26" rx="13"/><text y="-27" text-anchor="middle">${esc(pt.name)}</text></g>${par?`<text class="plab" x="${pt.x<par.x-20?-11:11}" y="4.5" text-anchor="${pt.x<par.x-20?'end':'start'}">${esc(pt.name)}</text>`:''}</g>`;
+    g.innerHTML=`<g class="pi"><circle class="hit" r="16"/><g class="spike"><ellipse class="spk-sh" cx="0" cy="1" rx="9" ry="3"/><rect class="spk-bar" x="-2.3" y="-52" width="4.6" height="52" rx="2.3"/><circle class="spk-tip" cx="0" cy="-52" r="4.6"/></g><circle class="ring" r="7"/><circle class="ring r2" r="7"/><circle class="core" r="6.5"/><g class="tip"><rect x="${-w/2}" y="-44" width="${w}" height="26" rx="13"/><text y="-27" text-anchor="middle">${esc(pt.name)}</text></g>${par?`<text class="plab" x="${pt.x<par.x-20?-11:11}" y="4.5" text-anchor="${pt.x<par.x-20?'end':'start'}">${esc(pt.name)}</text>`:''}</g>`;
     g.addEventListener('click',e=>{e.stopPropagation();showPt(pt)});
     g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showPt(pt)}});
     pg.appendChild(g);

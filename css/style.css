@@ -109,11 +109,12 @@ nav a.on{color:var(--red);background:#fdecec}
 .objwrap{display:block}
 .mapbox{background:transparent;border:0;border-radius:0;padding:0;position:relative}
 #kzmap{width:100%;height:auto;display:block;overflow:visible}
-.reg{fill:#dfe3e7;stroke:#fff;stroke-width:1.1;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill .25s var(--eo);opacity:0;animation:regIn .5s var(--eo) forwards;animation-delay:calc(var(--i)*22ms)}
+.kzrelief{opacity:0;animation:regIn .8s var(--eo) forwards}
+.reg{fill:rgba(223,227,231,.001);stroke:rgba(255,255,255,.65);stroke-width:1.1;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill .25s var(--eo);opacity:0;animation:regIn .5s var(--eo) forwards;animation-delay:calc(var(--i)*22ms)}
 @keyframes regIn{to{opacity:1}}
-.reg.act{fill:#e4b4b6}
-@media(hover:hover) and (pointer:fine){.reg:hover{fill:#d23b40}}
-.reg.on{fill:var(--red)!important}
+.reg.act{fill:rgba(228,180,182,.3)}
+@media(hover:hover) and (pointer:fine){.reg:hover{fill:rgba(210,59,64,.55)}}
+.reg.on{fill:rgba(227,30,36,.55)!important}
 .cities{pointer-events:none;user-select:none;-webkit-user-select:none}.city{opacity:0;animation:regIn .6s var(--eo) forwards;animation-delay:calc(.5s + var(--i)*30ms)}.city circle{fill:var(--ink);stroke:#fff;stroke-width:1.6}.city text{font:500 calc(13px/var(--z,1)) Jost,sans-serif;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}@media(max-width:700px){.city text{font-size:calc(19px/var(--z,1))}.city circle{r:5}}
 .pt{cursor:pointer;opacity:0;animation:ptIn .6s var(--eo) forwards;animation-delay:calc(.9s + var(--i)*120ms);outline:none}
 @keyframes ptIn{from{opacity:0;transform:translate(var(--tx,0),var(--ty,0))}to{opacity:1}}
@@ -121,6 +122,14 @@ nav a.on{color:var(--red);background:#fdecec}
 .pt .ring{pointer-events:none;fill:var(--red);opacity:0;transform-box:fill-box;transform-origin:center;animation:ptPulse 2.6s var(--eo) infinite}.pt .ring.r2{animation-delay:1.3s}
 @keyframes ptPulse{0%{opacity:.45;transform:scale(1)}100%{opacity:0;transform:scale(3.6)}}
 .pt.on .core{fill:var(--ink);stroke:#fff;stroke-width:2.4}.pt.on .ring{fill:var(--ink)}
+.pt .spike{opacity:0;transition:opacity .2s var(--eo)}
+.pt.on .spike{opacity:1;transition:opacity .15s var(--eo)}
+.pt .spk-sh{fill:#000;opacity:.16;transform-box:fill-box;transform-origin:center;transform:scaleX(.4);transition:transform .7s cubic-bezier(.22,1,.36,1)}
+.pt.on .spk-sh{transform:scaleX(1)}
+.pt .spk-bar{fill:url(#spkGrad);transform-origin:0 0;transform:scaleY(0);transition:transform .7s cubic-bezier(.22,1.42,.36,1)}
+.pt.on .spk-bar{transform:scaleY(1)}
+.pt .spk-tip{fill:#ffd27a;transform:translateY(52px);transition:transform .7s cubic-bezier(.22,1.42,.36,1);filter:drop-shadow(0 0 5px rgba(255,160,60,.95))}
+.pt.on .spk-tip{transform:translateY(0)}
 .pt .tip{opacity:0;transform:translateY(6px);transition:opacity .25s var(--eo),transform .25s var(--eo);pointer-events:none}
 .pt .tip rect{fill:var(--ink)}.pt .tip text{font:500 13px Jost,sans-serif;fill:#fff}
 @media(hover:hover){.pt:hover .tip,.pt:focus-visible .tip{opacity:1;transform:none}.pt:hover .core{r:8}}
@@ -134,8 +143,8 @@ nav a.on{color:var(--red);background:#fdecec}
 .lk.open{stroke-dashoffset:0;opacity:.85;transition-delay:calc(var(--j)*70ms)}
 .lks{pointer-events:none}
 #kzmap.zoomed{overflow:hidden}
-#kzmap.zoomed .reg:not(.on){fill:#dfe3e7!important}
-#kzmap.zoomed .reg:not(.on):hover{fill:#d3d8dd!important}
+#kzmap.zoomed .reg:not(.on){fill:rgba(223,227,231,.001)!important}
+#kzmap.zoomed .reg:not(.on):hover{fill:rgba(211,216,221,.4)!important}
 #kzmap .city circle{transform-box:fill-box;transform-origin:center;transform:scale(calc(1/var(--z,1)));transition:transform .8s var(--eo),opacity .5s var(--eo)}
 #kzmap .city text{transition:font-size .8s var(--eo),opacity .5s var(--eo)}
 .city.dim circle,.city.dim text{opacity:.28}
