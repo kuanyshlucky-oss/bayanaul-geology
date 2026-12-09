@@ -1,50 +1,50 @@
 [
   {
-    "title": "Aute irure",
-    "text": "In voluptate velit esse cillum dolore eu fugiat nulla pariatur lorem ipsum dolor sit amet consectetur adipiscing elit.",
+    "title": "Инженерно-геологические изыскания",
+    "text": "Изучаем грунты на участке до начала строительства: слои, прочность, уровень подземных вод. Результат — отчёт для проектировщиков и экспертизы.",
     "items": [
-      "Tempor incididunt ut",
-      "Magna aliqua ut",
-      "Veniam quis nostrud",
-      "Nisi ut aliquip",
-      "Consequat duis aute",
-      "Reprehenderit in voluptate"
+      "Бурение инженерно-геологических скважин",
+      "Отбор образцов грунта",
+      "Лабораторные испытания грунтов",
+      "Определение уровня грунтовых вод",
+      "Геологическое заключение и отчёт",
+      "Рекомендации по типу фундамента"
     ]
   },
   {
-    "title": "Dolore eu",
-    "text": "Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna.",
+    "title": "Гидрогеология и скважины на воду",
+    "text": "Находим водоносный горизонт, бурим скважины и оцениваем запасы воды для частных домов, хозяйств и предприятий.",
     "items": [
-      "Ad minim veniam",
-      "Ullamco laboris nisi",
-      "Ea commodo consequat",
-      "Dolor in reprehenderit",
-      "Esse cillum dolore",
-      "Pariatur lorem ipsum"
+      "Гидрогеологические исследования",
+      "Бурение скважин на воду",
+      "Оценка дебита скважины",
+      "Отбор проб воды",
+      "Проект водозабора",
+      "Консультации по обустройству скважины"
     ]
   },
   {
-    "title": "Consectetur adipiscing",
-    "text": "Eiusmod tempor incididunt ut labore et dolore magna aliqua ut enim ad minim veniam quis nostrud exercitation ullamco.",
+    "title": "Геодезия и топосъёмка",
+    "text": "Выполняем топографо-геодезические работы: план участка, вынос границ и осей, сопровождение строительства.",
     "items": [
-      "Aliquip ex ea",
-      "Aute irure dolor",
-      "Voluptate velit esse",
-      "Fugiat nulla pariatur",
-      "Sit amet consectetur",
-      "Do eiusmod tempor"
+      "Топографическая съёмка участков",
+      "Вынос границ и осей зданий",
+      "Исполнительная съёмка",
+      "Создание геодезической основы",
+      "Мониторинг деформаций",
+      "Топографические планы для проектирования"
     ]
   },
   {
-    "title": "Et dolore",
-    "text": "Enim ad minim veniam quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute.",
+    "title": "Разведка полезных ископаемых",
+    "text": "Ведём поисковые и разведочные работы на твёрдые полезные ископаемые: бурение, опробование, обработка данных.",
     "items": [
-      "Reprehenderit in voluptate",
-      "Dolore eu fugiat",
-      "Ipsum dolor sit",
-      "Elit sed do",
-      "Ut labore et",
-      "Ut enim ad"
+      "Разведочное бурение",
+      "Отбор и описание керна",
+      "Геологическая документация",
+      "Опробование и анализ проб",
+      "Подсчёт запасов",
+      "Геологические отчёты"
     ]
   }
 ]

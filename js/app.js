@@ -248,10 +248,10 @@ lb.addEventListener('click',e=>{if(e.target===lb||e.target===lbc)closeLb()});
 document.getElementById('lbx').addEventListener('click',e=>{e.stopPropagation();closeLb()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeLb()});
 
-const steps=[["Ad minim", "Exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."], ["Dolor in", "Velit esse cillum dolore eu fugiat nulla pariatur lorem ipsum."], ["Consectetur adipiscing", "Eiusmod tempor incididunt ut labore et dolore magna aliqua ut."], ["Veniam quis", "Laboris nisi ut aliquip ex ea commodo consequat duis aute."]];
+const steps=[["Заявка","Позвоните или оставьте заявку: расскажите об объекте и задаче."], ["Выезд и смета","Уточняем объём работ, согласуем сроки и стоимость."], ["Полевые работы","Бригада выезжает на участок: бурение, съёмка, отбор проб."], ["Отчёт","Передаём заключение и документы для проектирования и экспертизы."]];
 document.getElementById('steps').innerHTML=steps.map((s,i)=>`<div class="step"><div class="n">${i+1}</div><h3>${s[0]}</h3><p>${s[1]}</p></div>`).join('');
 
-const who=["Reprehenderit in voluptate", "Dolore eu fugiat", "Ipsum dolor sit", "Elit sed do", "Ut labore et", "Ut enim ad", "Nostrud exercitation ullamco", "Aliquip ex ea"];
+const who=["Частные заказчики", "Строительные компании", "Проектные организации", "Застройщики", "Сельские хозяйства", "Промышленные предприятия", "Добывающие компании", "Государственные организации"];
 document.getElementById('wl').innerHTML=who.map(x=>`<div>${IC.ok}${x}</div>`).join('');
 
 const MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];

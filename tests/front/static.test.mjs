@@ -120,9 +120,7 @@ test('content: у новостей и услуг заполнены заголо
   for (const s of content['services.json']) assert.ok(s.title && s.text);
 });
 
-test('content: в боевом контенте не осталось текста-заглушки «Lorem ipsum»', {
-  todo: 'КОНТЕНТ: на сайте показываются тексты-заглушки (награды, новости, описания услуг и команды, подписи фото)',
-}, () => {
+test('content: в боевом контенте не осталось текста-заглушки «Lorem ipsum»', () => {
   const lorem = Object.entries(content).filter(([, v]) => /lorem ipsum|dolor sit amet|consectetur|adipiscing/i.test(JSON.stringify(v))).map(([f]) => f);
   assert.deepEqual(lorem, [], 'в этих файлах остался текст-заглушка «Lorem ipsum»');
 });
