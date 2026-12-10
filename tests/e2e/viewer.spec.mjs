@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 async function openCabinetDemo(page) {
   const problems = [];
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
-  await page.route('**/js/config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.BG_CONFIG={};' })); // без Supabase = демо
+  await page.route(/\/js\/config\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.BG_CONFIG={};' })); // без Supabase = демо
   await page.addInitScript(() => {
     localStorage.setItem('bg_demo_user', JSON.stringify({ id: 'demo', email: 'a@b.kz' }));
     localStorage.setItem('bg_demo_profile', JSON.stringify({ full_name: 'Тест', phone: '' }));

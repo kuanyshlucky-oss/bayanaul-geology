@@ -45,7 +45,7 @@ window.__FAKE = { calls: [], session: null, tables: {}, fail: {},
 export async function openLive(page, hash) {
   const problems = [];
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
-  await page.route('**/js/config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: CFG }));
+  await page.route(/\/js\/config\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: CFG }));
   await page.route('**/vendor/supabase.js', (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE_SB }));
   await page.addInitScript(WORLD);
   page.on('pageerror', (e) => problems.push('JS: ' + e.message));

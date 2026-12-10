@@ -97,7 +97,7 @@ test('шрифты свои: нет запросов к Google, Jost и EB Garam
 test('главная не качает код кабинета (docs/admin/autofill), а вкладка «Документы» подгружает его сама', async ({ page }) => {
   const urls = track(page);
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
-  await page.route('**/js/config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.BG_CONFIG={};' }));
+  await page.route(/\/js\/config\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.BG_CONFIG={};' }));
   await page.addInitScript(() => localStorage.setItem('bg_cookies_ok', '1'));
   await page.goto('/');
   await page.waitForSelector('#cards .card', { state: 'attached' });

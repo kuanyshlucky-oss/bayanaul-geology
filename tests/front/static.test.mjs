@@ -186,3 +186,12 @@ test('kzmap-sm.json (лёгкая карта для телефона): те же
   assert.deepEqual(sm.cities, full.cities);
   assert.ok(JSON.stringify(sm).length < JSON.stringify(full).length / 3, 'лёгкая карта должна быть минимум втрое меньше');
 });
+
+test('версии файлов (?v=) в index.html и cabinet.js актуальны: после правки js/css запустите python build-version.py', async () => {
+  const { createHash } = await import('node:crypto');
+  const hash = (f) => createHash('md5').update(read(f).replace(/\r\n/g, '\n')).digest('hex').slice(0, 8);
+  const refs = [...html.matchAll(/^(?:<script src="|<link rel="stylesheet" href=")((?:js|css)\/[\w.-]+\.(?:js|css))(\?v=([0-9a-f]+))?"/gm)];
+  assert.ok(refs.length >= 6, 'не нашли подключения скриптов и стилей');
+  for (const m of refs) assert.equal(m[3], hash(m[1]), `${m[1]}: версия в index.html устарела (python build-version.py)`);
+  for (const m of read('js/cabinet.js').matchAll(/'js\/(docs|admin|autofill)\.js\?v=([0-9a-f]+)'/g)) assert.equal(m[2], hash(`js/${m[1]}.js`), `${m[1]}.js: версия в cabinet.js устарела`);
+});
