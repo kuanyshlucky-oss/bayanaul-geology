@@ -1,5 +1,5 @@
 // Поднимает настоящий Postgres (PGlite), имитирует служебные части Supabase (auth, storage, роли, pg_cron)
-// и применяет миграции 001–021 по порядку. Дальше тесты ходят в базу от имени разных пользователей.
+// и применяет миграции 001–023 по порядку. Дальше тесты ходят в базу от имени разных пользователей.
 import { PGlite } from '@electric-sql/pglite';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { readFileSync, readdirSync } from 'node:fs';

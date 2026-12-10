@@ -21,6 +21,7 @@ img{max-width:100%}
 .lead{font-size:17px;color:var(--mute);max-width:60ch;margin:14px 0 0}
 .head{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 26px;border-radius:8px;font:600 16px "Jost",system-ui,sans-serif;text-decoration:none;border:1.5px solid transparent;cursor:pointer;transition:background .2s,border-color .2s,color .2s;white-space:nowrap}
+[hidden]{display:none!important} /* атрибут hidden должен скрывать и элементы с собственным display (например .btn) */
 .btn.p{background:var(--red);color:#fff}.btn.p:hover{background:var(--red2)}
 .btn.o{border-color:var(--line);background:#fff;color:var(--ink)}.btn.o:hover{border-color:var(--ink)}
 .btn.wa{background:#25d366;color:#08311a}
@@ -779,7 +780,7 @@ details.dmore[open] summary::before{content:'▾ '}
 .ckb{position:fixed;left:16px;bottom:16px;z-index:200;max-width:520px;display:flex;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px rgb(0 0 0/.18)}
 .ckb p{margin:0;font-size:14px;line-height:1.45}
 .ckb .btn{flex:none}
-@media(max-width:900px){.ckb{left:10px;right:10px;bottom:84px;max-width:none}}
+@media(max-width:900px){.ckb{left:10px;right:10px;bottom:84px;max-width:none}body:has(nav.open) .ckb{display:none}} /* пока открыто бургер-меню, плашка не перекрывает его пункты (например «Выйти») */
 
 footer[hidden]{display:none!important}
 

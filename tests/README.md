@@ -2,7 +2,7 @@
 
 Запуск: `cd tests && npm install && npm test` (около 10 секунд, нужен Node 22+ и Python для проверки `dist/`).
 
-- `db/` — настоящий Postgres (PGlite): все миграции 001–021, права (RLS), роли, сессии, журнал, загрузка, версии, поиск, корзина.
+- `db/` — настоящий Postgres (PGlite): все миграции 001–023, права (RLS), роли, сессии, журнал, загрузка, версии, поиск, корзина.
 - `functions/` — обработчики Edge Functions (`admin-users`, `doc-access`, `index-document`) с тестовым Supabase в памяти, разбор Excel/Word/PDF, синхронность `supabase/functions/dist/`.
 - `front/` — страница целиком в jsdom: CSP, ссылки, контент, форма заявки, кабинет (вход, роли, 2FA), документы, админка, XSS.
 

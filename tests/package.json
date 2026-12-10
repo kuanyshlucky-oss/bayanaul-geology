@@ -3,10 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --import ./functions/register.mjs --test --test-reporter=spec \"./**/*.test.mjs\""
+    "test": "node --import ./functions/register.mjs --test --test-reporter=spec \"./**/*.test.mjs\"",
+    "e2e": "playwright test"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0",
+    "@playwright/test": "^1.65.2",
     "jsdom": "^26.0.0",
     "jszip": "^3.10.1",
     "mammoth": "^1.8.0",

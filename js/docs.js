@@ -154,7 +154,7 @@ const demo={
   },
   async update(id,m){Object.assign(D().docs.find(d=>d.id===id),m)},
   async setCurrent(vid){const d=D().docs.find(x=>x.versions.some(v=>v.id===vid));d.current=vid;d.updated_at=new Date().toISOString()},
-  async remove(id){D().docs.find(d=>d.id===id).deleted=true},
+  async remove(id){const x=D().docs.find(d=>d.id===id);x.deleted=true;if(x.doc_type==='contract')D().docs.forEach(k=>{if(k.parent_id===id)k.parent_id=null})}, /* как в БД (миграция 023): акты отвязываются от удалённого договора */
   async restore(id){D().docs.find(d=>d.id===id).deleted=false},
   async suggest(q){const t=q.trim().toLowerCase(),out=[],kws=new Set();
     for(const d of D().docs){if(d.deleted)continue;const cur=d.versions.find(v=>v.id===d.current)||d.versions[0]||{};

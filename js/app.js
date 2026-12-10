@@ -23,6 +23,8 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[data-soon]');i
 
 }
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* Ссылки из content/*.json (CMS): схемы javascript:, data:, vbscript: и т.п. отбрасываем; допустимы http(s), mailto, tel и относительные пути. */
+const safeUrl=u=>{u=String(u??'').trim();const t=u.replace(/[\u0000-\u0020]/g,'');return(/^[a-z][a-z0-9+.-]*:/i.test(t)&&!/^(https?|mailto|tel):/i.test(t))?'':u};
 const sel=document.getElementById('f-svc');
 /* Телефон: ссылки на соцсети и карты открываются в приложениях.
    Android — через intent с запасной ссылкой на сайт; iPhone — через универсальные ссылки (обычный переход в той же вкладке). */
@@ -277,7 +279,7 @@ const renderNews=nw=>{if(nw)NEWS=[...nw].sort((a,b)=>(b.date||'').localeCompare(
   nmi.addEventListener('click',e=>{if(e.target.closest('.nmnext'))return car(CI+1);if(e.target.closest('.nmprev'))return car(CI-1);const d=e.target.closest('[data-d]');if(d)car(+d.dataset.d)});
   const open=i=>{const n=NEWS[i];if(!n)return;CP=npics(n);CI=0;drawCar();document.getElementById('nmm').innerHTML=nmeta(n).replace(/^<div class="nmeta">|<\/div>$/g,'');
     document.getElementById('nmt').textContent=n.title||'';document.getElementById('nmtx').textContent=n.text||'';
-    document.getElementById('nml').innerHTML=n.link?`<a class="btn o" href="${esc(n.link)}">${/instagram\.com/.test(n.link)?'Открыть пост в Instagram':'Открыть ссылку'}</a>`:'';
+    document.getElementById('nml').innerHTML=safeUrl(n.link)?`<a class="btn o" href="${esc(safeUrl(n.link))}">${/instagram\.com/.test(n.link)?'Открыть пост в Instagram':'Открыть ссылку'}</a>`:'';
     nm.classList.add('open');document.getElementById('nmx').focus()};
   const close=()=>nm.classList.remove('open');
   box.addEventListener('click',e=>{if(e.target.id==='nall'){NSHOW+=6;renderNews();return}const c=e.target.closest('[data-n]');if(c)open(+c.dataset.n)});
@@ -293,13 +295,13 @@ const applySettings=st=>{
   if(ph){document.querySelectorAll('[data-phone]').forEach(e=>e.textContent=ph);document.querySelectorAll('a[href^="tel:"]').forEach(a=>a.href='tel:+'+digits)}
   const w=(st.whatsapp||'').replace(/\D/g,'');if(w){WA=w;document.querySelectorAll('a[href^="https://wa.me/"]').forEach(a=>a.href='https://wa.me/'+w)}
   if(st.address)document.querySelectorAll('[data-addr]').forEach(e=>e.textContent=st.address);
-  const S=[['WhatsApp',w?'https://wa.me/'+w:''],['Telegram',st.telegram],['Instagram',st.instagram],['Facebook',st.facebook],['LinkedIn',st.linkedin]];
+  const S=[['WhatsApp',w?'https://wa.me/'+w:''],['Telegram',safeUrl(st.telegram)],['Instagram',safeUrl(st.instagram)],['Facebook',safeUrl(st.facebook)],['LinkedIn',safeUrl(st.linkedin)]];
   const h=S.map(([n,u])=>`<a href="${u?esc(u):'#'}" aria-label="${n}" title="${n}"${u?'':' data-soon'}><svg viewBox="0 0 24 24">${SICON[n]}</svg></a>`).join('');
   document.querySelectorAll('[data-soc]').forEach(el=>el.innerHTML=h);
 };
 const J=p=>fetch(p,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
 const renderPartners=ps=>{const one=ps.map(p=>{const inner=p.logo?`<img src="${esc(p.logo)}" alt="${esc(p.name)}" loading="lazy">`:`<span>${esc(p.name)}</span>`;
-    return p.link?`<a class="plogo" href="${esc(p.link)}" title="${esc(p.name)}">${inner}</a>`:`<div class="plogo" title="${esc(p.name)}">${inner}</div>`}).join('');
+    return safeUrl(p.link)?`<a class="plogo" href="${esc(safeUrl(p.link))}" title="${esc(p.name)}">${inner}</a>`:`<div class="plogo" title="${esc(p.name)}">${inner}</div>`}).join('');
   const t=document.getElementById('mtrack');t.innerHTML=one+one.replace(/<(a|div) class="plogo"/g,'<$1 aria-hidden="true" tabindex="-1" class="plogo"');
   t.style.setProperty('--mdur',Math.max(20,ps.length*6)+'s');document.getElementById('partners').hidden=!ps.length};
 let EQ=[];

@@ -277,9 +277,7 @@ test('purge_trash: связанные акты не пропадают вмес�
   assert.equal(r.rows[0].parent_id, null);
 });
 
-test('удаление договора в корзину: привязанные документы остаются «висеть» на удалённом договоре', {
-  todo: 'ПОВЕДЕНИЕ: после delete_document(договор) дочерние акты сохраняют parent_id на удалённый договор; триггер проверяет родителя только при смене parent_id/doc_type'
-}, async () => {
+test('удаление договора в корзину: привязанные документы отвязываются и не «висят» на удалённом договоре', async () => {
   const P = (await upload(emp, { title: 'Родитель2', v: V(460) })).rows[0].id;
   const K = (await upload(emp, { title: 'Дитя2', type: 'act', v: V(461) })).rows[0].id;
   await as(db, emp, `update public.documents set parent_id=$1 where id=$2`, [P, K]);
