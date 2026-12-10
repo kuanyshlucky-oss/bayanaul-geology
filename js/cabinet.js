@@ -306,6 +306,8 @@ function renderList(a){
   return '<ul class="reqs">'+a.map(r=>`<li><div class="rh"><b>${esc(r.service||'Заявка')}</b><span class="st st-${esc(r.status)}">${esc(ST[r.status]||r.status)}</span></div><p>${esc(r.message||'')}</p><small>${fmt(r.created_at)}</small></li>`).join('')+'</ul>';
 }
 
+/* есть ли в браузере сохранённая сессия Supabase: без неё на главной не грузим библиотеку (218 КБ) только ради имени в шапке */
+const hasSession=()=>{try{for(const st of [localStorage,sessionStorage])for(let i=0;i<st.length;i++)if(/^sb-.+-auth-token$/.test(st.key(i)))return true}catch(e){}return false};
 const BADLINK=LIVE&&/error_code=|error=access_denied/.test(location.hash); /* Supabase вернул ошибку ссылки (хэш запоминаем до смены на #cabinet) */
 let started=false;
 async function init(){
@@ -325,7 +327,7 @@ if(LINK){api.user().then(()=>{location.hash='#cabinet';init()}).catch(()=>{locat
 else if(GO[hid()]){WK=GO[hid()];init()}
 else if(hid()==='cabinet')init();
 else if(BADLINK){location.hash='#cabinet';init()}
-else if(LIVE){let s='';try{s=localStorage.getItem('bg_name')||''}catch(e){}if(s)navName(s);
+else if(LIVE&&hasSession()){let s='';try{s=localStorage.getItem('bg_name')||''}catch(e){}if(s)navName(s);
   api.user().then(async u=>{if(!u){navName('');return}const p=await api.profile(u).catch(()=>null);navName((p&&p.full_name)||u.email)}).catch(()=>{})}
 
 /* заявка с главной формы тоже попадает в базу */

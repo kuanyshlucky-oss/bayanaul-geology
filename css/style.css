@@ -79,7 +79,9 @@ nav a.on{color:var(--red);background:#fdecec}
 @media(max-width:480px){.card{padding:22px}.card ul{grid-template-columns:minmax(0,1fr)}}
 
 /* фото-лента */
-.strip{position:relative;min-height:420px;display:flex;align-items:flex-end;color:#fff;background:#333 center/cover no-repeat}
+.strip{position:relative;min-height:420px;display:flex;align-items:flex-end;color:#fff;background:#333 center/cover no-repeat;background-image:image-set(url(../media/camp-800.webp) 1x,url(../media/camp.webp) 2x)}
+/* до 800 px и на обычной плотности — лёгкий вариант 79 КБ вместо 296 КБ */
+@media(min-width:801px){.strip{background-image:url(../media/camp.webp)}}
 .strip::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgb(15 18 20/.82),rgb(15 18 20/.35) 70%,rgb(15 18 20/.1))}
 .strip .wrap{position:relative;width:100%;padding:clamp(40px,6vw,72px) max(4vw,16px)}
 .strip h2{max-width:16ch}

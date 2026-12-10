@@ -109,6 +109,7 @@ test('карта 2ГИС: плитки реально загружаются (CS
 
 test('карта 2ГИС: если плитки недоступны, страница не ломается', async ({ page }) => {
   const problems = await open(page);
+  await page.locator('#lmap').scrollIntoViewIfNeeded(); // карта создаётся лениво, когда приближается к экрану
   await expect(page.locator('#lmap .leaflet-marker-icon')).toBeVisible();
   expect(problems).toEqual([]);
 });
