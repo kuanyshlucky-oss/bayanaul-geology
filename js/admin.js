@@ -2,11 +2,9 @@
 (function(){
 'use strict';
 let root=null;
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const {$,esc,note}=window.BGU;
 const ROLE={admin:'Руководство',employee:'Сотрудник'};
 const ago=d=>{if(!d)return 'ещё не входил';try{return new Date(d).toLocaleString('ru-RU',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
-const note=(el,t,good)=>{if(!el)return;el.textContent=t||'';el.className='err'+(good?' good':'')};
 
 let sb=null,isAdmin=false;
 

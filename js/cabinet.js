@@ -3,8 +3,7 @@
 'use strict';
 const CFG=window.BG_CONFIG||{};
 const LIVE=!!(CFG.supabaseUrl&&CFG.supabaseKey);
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const {$,esc,note}=window.BGU;
 const ST={new:'Новая',work:'В работе',done:'Выполнена',cancel:'Отменена'};
 const SVC=['Инженерно-геологические изыскания','Бурение скважины на воду','Гидрогеологические исследования','Топографическая съёмка','Разведка ТПИ','Комплексные изыскания','Другое'];
 const ru=m=>{m=String(m||'');
@@ -80,7 +79,6 @@ window.BGSb={LIVE,load:loadSb};
 const root=$('cab');if(!root)return;
 let user=null,LINK=LIVE&&/access_token=/.test(location.hash)&&/type=(invite|recovery)/.test(location.hash);
 const fmt=d=>{try{return new Date(d).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})}catch(e){return ''}};
-const note=(el,t,good)=>{el.textContent=t||'';el.className='err'+(good?' good':'')};
 
 function shellAuth(){navName('');window.bgSyncAuth&&window.bgSyncAuth();
   root.innerHTML=`
@@ -285,21 +283,6 @@ async function paintTab(k,prof){
     const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;
     try{await api.add(user,{name:pn,phone:pp,service:$('n-svc').value,message:msg});$('n-msg').value='';note(er,'Заявка отправлена. Мы свяжемся с вами.',true);
       $('reqlist').innerHTML=renderList(await api.list(user))}catch(x){note(er,ru(x.message))}btn.disabled=false};
-}
-function paintProfile(body,prof){
-  body.innerHTML=`
-  <div class="fcard cabauth" style="margin:0">
-    <h3>Профиль</h3><p class="mail">${esc(user.email||'')}</p>
-    <form class="form" id="proform" novalidate>
-      <label class="full">Имя<input id="p-name" value="${esc(prof.full_name)}" autocomplete="name"></label>
-      <label class="full">Телефон<input id="p-phone" type="tel" value="${esc(prof.phone)}" autocomplete="tel"></label>
-      <div class="full act"><button class="btn p" type="submit">Сохранить</button><span class="err" id="p-err" role="status"></span></div>
-    </form>
-    ${LIVE?'<p class="mail" id="p-mfa" style="margin-top:18px"></p>':''}
-  </div>`;
-  if(LIVE)api.aal().then(a=>{const p=$('p-mfa');if(p)p.innerHTML=a.nextLevel==='aal2'?'<b>Двухфакторная защита включена.</b> При входе нужен код из приложения. Если потеряли телефон, попросите руководство сбросить её.':'Двухфакторная защита не включена.'}).catch(()=>{});
-  $('proform').onsubmit=async e=>{e.preventDefault();const p={full_name:$('p-name').value.trim(),phone:$('p-phone').value.trim()},er=$('p-err');
-    try{await api.saveProfile(user,p);prof.full_name=p.full_name;prof.phone=p.phone;note(er,'Сохранено',true);navName(p.full_name||user.email,user.email)}catch(x){note(er,ru(x.message))}};
 }
 function renderList(a){
   if(!a.length)return '<p class="empty">Заявок пока нет. Отправьте первую — она появится здесь, и вы увидите статус.</p>';

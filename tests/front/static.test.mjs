@@ -160,3 +160,15 @@ test('секреты: в репозитории нет service_role ключа �
   }
   assert.match(read('js/config.js'), /sb_publishable_/, 'в config.js должен быть publishable/anon-ключ');
 });
+
+test('общие хелперы живут в js/util.js: подключён первым, копий esc/$/note в других файлах нет', () => {
+  const order = [...html.matchAll(/<script src="(js\/[^"]+)"/g)].map((m) => m[1]);
+  assert.equal(order.indexOf('js/util.js'), Math.min(...['js/cookies.js', 'js/app.js', 'js/cabinet.js', 'js/docs.js', 'js/admin.js'].map((f) => order.indexOf(f))) - 1, 'util.js подключён сразу перед остальными скриптами');
+  for (const f of ['app', 'cabinet', 'docs', 'admin']) {
+    const src = read(`js/${f}.js`);
+    assert.ok(!/const esc=s=>/.test(src), `${f}.js: своя копия esc`);
+    assert.ok(!/const \$=id=>/.test(src), `${f}.js: своя копия $`);
+    assert.ok(!/const note=\(el,t,good\)/.test(src), `${f}.js: своя копия note`);
+    assert.ok(/window\.BGU/.test(src), `${f}.js не использует общие хелперы`);
+  }
+});

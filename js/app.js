@@ -9,7 +9,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[data-soon]');i
   const intent=u=>'intent://'+u.replace('https://','')+'#Intent;scheme=https;package=ru.dublgis.dgismobile;S.browser_fallback_url='+encodeURIComponent(u)+';end';
   if(isAnd){document.getElementById('go2gis').href=intent(web);}
   const initMap=()=>{if(!window.L)return;try{
-    const P=[49.795671,73.160842],mob=matchMedia('(max-width:760px)').matches;
+    const P=[49.795671,73.160842];
     const m=L.map('lmap',{scrollWheelZoom:false,dragging:!L.Browser.mobile,tap:false,zoomControl:false,attributionControl:true}).setView(P,16);
     L.control.zoom({position:'bottomright',zoomInTitle:'Приблизить',zoomOutTitle:'Отдалить'}).addTo(m);m.attributionControl.setPrefix(false);
     L.tileLayer('https://tile{s}.maps.2gis.com/tiles?x={x}&y={y}&z={z}&v=1',{subdomains:'0123',maxZoom:18,attribution:'© <a href="https://2gis.kz">2ГИС</a>'}).addTo(m);
@@ -26,7 +26,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[data-soon]');i
   if(mapEl&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();loadMap()}},{rootMargin:'600px'});io.observe(mapEl)}else loadMap();
 
 }
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const {esc}=window.BGU;
 /* Ссылки из content/*.json (CMS): схемы javascript:, data:, vbscript: и т.п. отбрасываем; допустимы http(s), mailto, tel и относительные пути. */
 const safeUrl=u=>{u=String(u??'').trim();const t=u.replace(/[\u0000-\u0020]/g,'');return(/^[a-z][a-z0-9+.-]*:/i.test(t)&&!/^(https?|mailto|tel):/i.test(t))?'':u};
 const sel=document.getElementById('f-svc');
@@ -76,8 +76,7 @@ let svc=[];const SVCI=['geo','water','survey','ore'];
 const renderSvc=()=>{document.getElementById('cards').innerHTML=svc.map((s,i)=>`<article class="card"><div class="ic">${IC[SVCI[i%4]]}</div><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p><ul>${(s.items||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul><a class="more btn o" href="#request" data-svc="${esc(s.title)}">Заказать эту услугу</a></article>`).join('');
   sel.innerHTML=[...svc.map(s=>s.title),'Комплексные изыскания','Другое'].map(t=>`<option>${esc(t)}</option>`).join('')};
 
-let gal=[];const GSZ=['h2','w2','','','w2'];
-const renderGal=()=>{};
+let gal=[];
 // ===== Интерактивная карта «Объекты» =====
 (async()=>{
   const svg=document.getElementById('kzmap');if(!svg)return;
@@ -142,15 +141,14 @@ const renderGal=()=>{};
   FULL=cropFull();setVB(FULL.slice());fitHit();
   addEventListener('resize',refit);addEventListener('orientationchange',()=>setTimeout(refit,250));
   const byId=id=>MAP.regions.find(r=>r.id===id);
-  const card=document.getElementById('objcard'),vid=document.getElementById('objvid'),panel=document.getElementById('objpanel');
+  const card=document.getElementById('objcard'),vid=document.getElementById('objvid');
   let vt=0;
   const back=document.createElement('button');back.type='button';back.className='btn o sm mapback';back.textContent='← Вся карта';svg.parentElement.appendChild(back);
   const focusReg=id=>{
     const el=svg.querySelector(`.reg[data-id="${id}"]`);if(!el)return;
-    const b=el.getBBox(),R=MAP.W/MAP.H;
-    const NOZ=false;
-    let z=NOZ?1:Math.max(Math.min(MAP.W/(b.width*1.35),MAP.H/(b.height*1.35),3.4),1.15);
-    const w=MAP.W/z,h=MAP.H/z,cx=NOZ?MAP.W/2:b.x+b.width/2,cy=NOZ?MAP.H/2:b.y+b.height/2;
+    const b=el.getBBox();
+    let z=Math.max(Math.min(MAP.W/(b.width*1.35),MAP.H/(b.height*1.35),3.4),1.15);
+    const w=MAP.W/z,h=MAP.H/z,cx=b.x+b.width/2,cy=b.y+b.height/2;
     svg.classList.add('zoomed');svg.style.setProperty('--z',z.toFixed(3));svg.style.setProperty('--s',(1/z).toFixed(3));
     flyTo([cx-w/2,cy-h/2,w,h],1300,easeIO);
     svg.querySelectorAll('.pt').forEach(n=>{const q=PBY(n.dataset.id);n.classList.toggle('out',q.rid!==id)});
@@ -200,7 +198,7 @@ const renderGal=()=>{};
   };
   const closePM=()=>{if(!pm.classList.contains('open'))return;pm.classList.remove('open');pm.setAttribute('aria-hidden','true');document.documentElement.style.overflow='';pmStage.querySelectorAll('video').forEach(v=>v.pause());setTimeout(()=>{if(!pm.classList.contains('open'))pmStage.innerHTML=''},400);if(pmLast&&pmLast.focus)pmLast.focus({preventScroll:true})};
   pm.addEventListener('click',e=>{
-    if(e.target===pm||e.target.classList.contains('pmb')&&false){closePM();return}
+    if(e.target===pm){closePM();return}
     if(e.target.closest('.pmx')){closePM();return}
     if(e.target.closest('.pmp')){pmShow(PI-1);return}
     if(e.target.closest('.pmq')){pmShow(PI+1);return}
@@ -310,7 +308,7 @@ const renderPartners=ps=>{const one=ps.map(p=>{const inner=p.logo?`<img src="${e
   t.style.setProperty('--mdur',Math.max(20,ps.length*6)+'s');document.getElementById('partners').hidden=!ps.length};
 let EQ=[];
 /* превью 160 px лежат в media/equipment/t/*.webp (python build-thumbs.py); нет превью — показываем оригинал */
-const thumbOf=u=>String(u).replace(/^(.*\/)([^\/]+)\.(jpe?g|png|webp)$/i,'$1t/$2.webp');
+const thumbOf=u=>String(u).replace(/^(.*\/)([^/]+)\.(jpe?g|png|webp)$/i,'$1t/$2.webp');
 const renderEq=e=>{EQ=e;document.getElementById('eql').innerHTML=e.map((x,i)=>{const ph=(x.photos&&x.photos.length)?x.photos:(x.photo?[x.photo]:[]);const main=ph[0]||'';const thumbs=ph.length>1?`<div class="eqthumbs">${ph.map((u,k)=>`<button class="eqth" data-ei="${i}" data-pi="${k}" aria-label="Открыть фото ${k+1}: ${esc(x.name)}"><img src="${esc(thumbOf(u))}" data-full="${esc(u)}" alt="${esc(x.name)}" loading="lazy"></button>`).join('')}</div>`:'';return `<article class="eqc"><div class="eqp" data-ei="${i}" data-pi="0">${main?'':''}${main?`<img src="${esc(main)}" alt="${esc(x.name)}" loading="lazy">`:''}${x.example?'<span class="eqbadge">Пример</span>':''}${ph.length>1?`<span class="eqcount">${ph.length} фото</span>`:''}</div><div class="eqb"><h3>${esc(x.name)}</h3>${thumbs}${x.text?`<p>${esc(x.text)}</p>`:''}${(x.specs||[]).length?`<table class="eqt"><tbody>${x.specs.map(r=>`<tr><td>${esc(r.label)}</td><td>${esc(r.value)}</td></tr>`).join('')}</tbody></table>`:''}<a class="btn o" href="#request">Заказать выезд</a></div></article>`}).join('')};
 document.getElementById('eql').addEventListener('error',e=>{const i=e.target;if(i.tagName==='IMG'&&i.dataset.full&&!i.dataset.fb){i.dataset.fb='1';i.src=i.dataset.full}},true);
 document.getElementById('eql').addEventListener('click',e=>{const t=e.target.closest('[data-ei]');if(!t)return;const x=EQ[+t.dataset.ei];if(!x)return;const list=(x.photos&&x.photos.length)?x.photos:(x.photo?[x.photo]:[]);if(list.length)openSet(list,+t.dataset.pi||0,x.name,true)});
@@ -340,7 +338,7 @@ Promise.all([J('content/settings.json'),J('content/services.json'),J('content/ga
   if(Array.isArray(aw))renderAwards(aw);
   if(st)applySettings(st);
   if(Array.isArray(sv)){svc=sv;renderSvc()}
-  if(Array.isArray(gl)){gal=gl;renderGal()}
+  if(Array.isArray(gl))gal=gl;
   if(Array.isArray(nw))renderNews(nw);
 });
 

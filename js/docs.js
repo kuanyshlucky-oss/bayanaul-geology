@@ -4,8 +4,7 @@
 'use strict';
 let root=null;
 const CFG=window.BG_CONFIG||{},LIVE=!!(CFG.supabaseUrl&&CFG.supabaseKey);
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const {$,esc,note}=window.BGU;
 const TYPES={contract:'Договор',offer:'Коммерческое предложение',invoice:'Счёт на оплату',act:'Акт выполненных работ',recon:'Акт сверки'};
 const SECS=[{id:'contract',name:'Договоры'},{id:'offer',name:'Коммерческие предложения'},{id:'invoice',name:'Счета на оплату'},{id:'act',name:'Акт выполненных работ'},{id:'recon',name:'Акт сверок'}];
 const STAT={draft:['Черновик','n'],signing:['На подписи','w'],active:['Действует','g'],done:['Выполнен','g'],closed:['Закрыт','n']};
@@ -48,7 +47,6 @@ const IMG=/\.(jpe?g|png|webp|bmp|gif)$/i;
 const EXT=/\.(docx|doc|xlsx|xls|pdf)$/i,MAXMB=50;
 const size=n=>!n?'':n<1024?n+' Б':n<1048576?Math.round(n/1024)+' КБ':(n/1048576).toFixed(1)+' МБ';
 const fd=d=>{if(!d)return '';try{return new Date(d).toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'})}catch(e){return ''}};
-const note=(el,t,good)=>{if(el){el.textContent=t||'';el.className='err'+(good?' good':'')}};
 const ext=n=>((String(n).match(/\.([A-Za-z0-9]+)$/)||[])[1]||'').toLowerCase();
 const mark=s=>esc(s).replace(/\[\[/g,'<mark>').replace(/\]\]/g,'</mark>');
 const loadJs=src=>new Promise((ok,bad)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>bad(new Error('Не удалось загрузить библиотеку просмотра (нет интернета?)'));document.head.appendChild(s)});
@@ -568,7 +566,7 @@ function docHtml(d){
   const ix=IDX[cur.index_status]||IDX.pending;
   const meta=[TYPES[d.doc_type]||'',d.doc_number?'№ '+d.doc_number:'',d.doc_date?fd(d.doc_date):'',d.doc_type==='invoice'&&d.amount?money(d.amount):''].filter(Boolean).join(' · ');
   const open=S.open.has(d.id),edit=S.edit===d.id;
-  const kids=S.kids[d.id]||[],isC=d.doc_type==='contract',kopen=S.kidsOpen.has(d.id);
+  const kids=S.kids[d.id]||[],isC=d.doc_type==='contract';
   const par=d.parent_id&&S.contracts.find(c=>c.id===d.parent_id);
   return `<li class="fcard ditem${S.flash===d.id?' flash':''}" data-id="${esc(d.id)}">
    <div class="dh"><div class="dhl">${fico(cur.file_name)}<div>${trash?`<b class="dt">${esc(d.title)}</b>`:isC?`<button type="button" class="dt dtlink" data-act="page" title="Открыть страницу договора">${esc(d.title)} <span class="chev" aria-hidden="true">›</span></button>`:par?`<button type="button" class="dt dtlink" data-act="gocontract" data-p="${esc(par.id)}" title="Перейти к договору">${esc(d.title)}</button>`:`<b class="dt">${esc(d.title)}</b>`}${meta?`<span class="sub">${esc(meta)}</span>`:''}</div></div>
@@ -711,7 +709,7 @@ function bindList(){
       if(a==='tsign'||a==='tpaid'){
         const kid=b.dataset.k,ks=S.kids[id]||[],it=kid===id?d:ks.find(x=>x.id===kid);if(!it)return;
         b.disabled=true;await api.update(kid,a==='tsign'?{signed:!it.signed}:{paid:!it.paid});
-        S.flash=null;const ex=S.docs.find(x=>x.id===kid);await loadDocs();S.kidsOpen.add(id);drawDocs();return}
+        S.flash=null;await loadDocs();S.kidsOpen.add(id);drawDocs();return}
       if(a==='kdel'){
         const kid=b.dataset.k,ks=S.kids[id]||[],it=ks.find(x=>x.id===kid);if(!it)return;
         if(!confirm('Удалить «'+it.title+'»? Документ уйдёт в корзину, руководство сможет его восстановить.'))return;
