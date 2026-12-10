@@ -937,7 +937,7 @@ html[data-page=cabinet].cab-dark .dhits .loc{color:#ff8a8f}
 .wkhead .wktabs{margin-bottom:0;flex:1 1 auto;min-width:0}
 .wkhead #c-dark{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;font-size:15px;white-space:nowrap}
 .wkhead #c-dark svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-@media(max-width:560px){.wkhead #c-dark{padding:0 10px;font-size:14px}}
+@media(max-width:560px){.wkhead #c-dark{padding:0 10px;font-size:14px}.wkhead{flex-wrap:wrap}.wkhead .wktabs{flex:1 1 100%;order:2}.wkhead #c-dark{order:1;margin-left:auto}} /* телефон: вкладки на всю ширину под кнопкой темы, чтобы «Сотрудники» не обрезалась */
 /* кнопка темы чуть правее края карточек */
 
 /* выдача логина и пароля после создания аккаунта */
@@ -1073,4 +1073,15 @@ html[data-page=cabinet].cab-dark .dmn b.m-ok{color:#7fd3a0}html[data-page=cabine
   .dkrow .dkid b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .dkact{width:100%}.dkact .ibtn{width:44px;height:44px}
   .dfr .row-act{flex-wrap:wrap}
+}
+
+/* Сенсорные экраны: цель нажатия не меньше 44 px (ссылки-кнопки в кабинете, верхняя полоса контактов, зум и подпись карты) */
+@media(pointer:coarse){
+  .cab .lnk{min-height:44px;display:inline-flex;align-items:center}
+  .dtrash{min-height:44px}
+  .topbar a{display:inline-flex;align-items:center;min-height:44px}
+  .soc.sm a{width:44px;height:44px}
+  .lmap .leaflet-bar a,.leaflet-touch .lmap .leaflet-bar a{width:44px!important;height:44px!important;line-height:44px!important;font-size:22px}
+  .lmap .leaflet-control-attribution{font-size:12px}
+  .lmap .leaflet-control-attribution a{display:inline-block;min-height:44px;line-height:44px;padding:0 6px}
 }
