@@ -1161,3 +1161,29 @@ html[data-page=cabinet].cab-dark .dmn b.m-ok{color:#7fd3a0}html[data-page=cabine
 html[data-page=cabinet].cab-dark .menu{background:#1d2227;color:var(--ink);border-color:#4a525a}
 @media(max-width:860px){html[data-page=cabinet].cab-dark nav{background:#16191d;border-color:var(--line)}}
 html[data-page=cabinet].cab-dark nav a.on{background:#3a1a1c;color:#ff7b80}
+
+/* ===== светлый кабинет в стиле Apple: мягкий серый фон, белые карточки с широкими скруглениями и тенью, стеклянная шапка ===== */
+html[data-page=cabinet]:not(.cab-dark){--bg:#fff;--bg2:#f5f5f7;--ink:#1d1d1f;--mute:#6e6e73;--line:rgba(0,0,0,.09);--ap-sh:0 1px 2px rgba(0,0,0,.04),0 8px 28px rgba(0,0,0,.06)}
+html[data-page=cabinet]:not(.cab-dark) body,html[data-page=cabinet]:not(.cab-dark) input,html[data-page=cabinet]:not(.cab-dark) select,html[data-page=cabinet]:not(.cab-dark) textarea,html[data-page=cabinet]:not(.cab-dark) .btn{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","Jost",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+html[data-page=cabinet]:not(.cab-dark) body{background:var(--bg2);color:var(--ink);letter-spacing:-.011em}
+html[data-page=cabinet]:not(.cab-dark) header{background:rgba(251,251,253,.72);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(0,0,0,.08)}
+html[data-page=cabinet]:not(.cab-dark) nav a{color:#1d1d1f}
+html[data-page=cabinet]:not(.cab-dark) nav a.on{background:rgba(227,30,36,.08);color:var(--red)}
+@media(max-width:860px){html[data-page=cabinet]:not(.cab-dark) nav{background:rgba(251,251,253,.96);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}}
+html[data-page=cabinet]:not(.cab-dark) .menu{background:rgba(255,255,255,.8);border-color:rgba(0,0,0,.1);border-radius:12px}
+html[data-page=cabinet]:not(.cab-dark) .fcard,html[data-page=cabinet]:not(.cab-dark) .dmenup,html[data-page=cabinet]:not(.cab-dark) .accmenu,html[data-page=cabinet]:not(.cab-dark) .dsg{background:#fff;border:0;border-radius:20px;box-shadow:var(--ap-sh)}
+html[data-page=cabinet]:not(.cab-dark) .dmenup,html[data-page=cabinet]:not(.cab-dark) .accmenu,html[data-page=cabinet]:not(.cab-dark) .dsg{border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.14),0 0 0 1px rgba(0,0,0,.05)}
+html[data-page=cabinet]:not(.cab-dark) h1,html[data-page=cabinet]:not(.cab-dark) h2,html[data-page=cabinet]:not(.cab-dark) h3{font-family:inherit;font-weight:700;letter-spacing:-.02em;color:#1d1d1f}
+html[data-page=cabinet]:not(.cab-dark) input,html[data-page=cabinet]:not(.cab-dark) select,html[data-page=cabinet]:not(.cab-dark) textarea{background:#f5f5f7;border:1.5px solid transparent;border-radius:12px;transition:background .2s ease,border-color .2s ease,box-shadow .2s ease}
+html[data-page=cabinet]:not(.cab-dark) input:focus,html[data-page=cabinet]:not(.cab-dark) select:focus,html[data-page=cabinet]:not(.cab-dark) textarea:focus{background:#fff;border-color:var(--red);box-shadow:0 0 0 4px rgba(227,30,36,.14);outline:0}
+html[data-page=cabinet]:not(.cab-dark) .btn{border-radius:999px;letter-spacing:-.01em}
+html[data-page=cabinet]:not(.cab-dark) .btn.p{box-shadow:0 1px 2px rgba(227,30,36,.3),0 6px 16px rgba(227,30,36,.22)}
+html[data-page=cabinet]:not(.cab-dark) .btn.o,html[data-page=cabinet]:not(.cab-dark) #cabbtn{background:rgba(0,0,0,.05);border-color:transparent;color:#1d1d1f}
+html[data-page=cabinet]:not(.cab-dark) .btn.o:hover{background:rgba(0,0,0,.09);border-color:transparent}
+html[data-page=cabinet]:not(.cab-dark) .tabs{background:rgba(118,118,128,.12);border-radius:12px;padding:3px}
+html[data-page=cabinet]:not(.cab-dark) .tabs button{border-radius:10px;color:#1d1d1f}
+html[data-page=cabinet]:not(.cab-dark) .tabs button.on{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12),0 3px 8px rgba(0,0,0,.08)}
+html[data-page=cabinet]:not(.cab-dark) .dsg li.on,html[data-page=cabinet]:not(.cab-dark) .dmenup button:hover,html[data-page=cabinet]:not(.cab-dark) .accmenu .ai:hover{background:rgba(0,0,0,.05)}
+html[data-page=cabinet]:not(.cab-dark) .dvers li,html[data-page=cabinet]:not(.cab-dark) .dhits li button{background:#fff;border:0;border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05)}
+html[data-page=cabinet]:not(.cab-dark) .drop{background:#fafafc;border-radius:18px;border-color:rgba(0,0,0,.14)}
+html[data-page=cabinet]:not(.cab-dark) .sub,html[data-page=cabinet]:not(.cab-dark) .dhint,html[data-page=cabinet]:not(.cab-dark) .demo{color:var(--mute)}
