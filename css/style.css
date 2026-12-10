@@ -1156,3 +1156,8 @@ html[data-page=cabinet].cab-dark .dmn b.m-ok{color:#7fd3a0}html[data-page=cabine
   .lmap .leaflet-control-attribution{font-size:12px}
   .lmap .leaflet-control-attribution a{display:inline-block;min-height:44px;line-height:44px;padding:0 6px}
 }
+
+/* тёмная тема кабинета: кнопка меню и выпадающее меню были с жёстким белым фоном */
+html[data-page=cabinet].cab-dark .menu{background:#1d2227;color:var(--ink);border-color:#4a525a}
+@media(max-width:860px){html[data-page=cabinet].cab-dark nav{background:#16191d;border-color:var(--line)}}
+html[data-page=cabinet].cab-dark nav a.on{background:#3a1a1c;color:#ff7b80}

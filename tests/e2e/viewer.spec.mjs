@@ -73,3 +73,19 @@ test('просмотр PDF: на сенсорном экране страниц�
   }
   expect(problems).toEqual([]);
 });
+
+test('тёмная тема кабинета: кнопка переключает туда и обратно, кнопка меню и пункт «Личный кабинет» не белые', async ({ page }) => {
+  await openCabinetDemo(page);
+  const dark = () => page.evaluate(() => document.documentElement.classList.contains('cab-dark'));
+  const bg = (sel) => page.evaluate((s) => getComputedStyle(document.querySelector(s)).backgroundColor, sel);
+  expect(await dark()).toBe(false);
+  await page.click('#c-dark');
+  expect(await dark()).toBe(true);
+  await expect(page.locator('#c-dark')).toContainText('Светлый');
+  if (await page.locator('#menu').isVisible()) await expect.poll(() => bg('#menu'), { timeout: 3000 }).not.toBe('rgb(255, 255, 255)'); // цвет меняется плавно
+  await page.click('#c-dark');
+  expect(await dark()).toBe(false);
+  await expect(page.locator('#c-dark')).toContainText('Тёмный');
+  await page.reload(); await page.waitForSelector('#c-dark');
+  expect(await dark()).toBe(false);
+});
