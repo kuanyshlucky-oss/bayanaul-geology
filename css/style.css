@@ -742,6 +742,10 @@ nav a{color:#2c3238}
 .dcs mark,.dvw mark{background:#ffe27a;color:inherit;border-radius:3px;padding:0 2px}
 /* окно просмотра */
 body.dv-open{overflow:hidden}
+/* окно просмотра: щипок пальцами (приблизить и отдалить) разрешён на всех слоях; на сенсорных экранах страница под окном не блокируется (iOS иначе «залипает» в приближении), а прокрутка не проваливается под окно */
+.dvw,.dvbox,.dvb,.dvpdf{touch-action:pan-x pan-y pinch-zoom}
+.dvw,.dvb{overscroll-behavior:contain}
+@media(pointer:coarse){body.dv-open{overflow:visible}}
 .dvw{position:fixed;inset:0;z-index:100;background:rgb(15 18 22/.66);display:flex;align-items:stretch;justify-content:center;padding:20px}
 .dvbox{background:#fff;color:#1b1b1b;border-radius:12px;display:flex;flex-direction:column;width:min(1200px,100%);min-height:0}
 .dvh{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line)}

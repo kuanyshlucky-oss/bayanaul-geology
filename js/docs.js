@@ -899,7 +899,12 @@ document.addEventListener('click',e=>document.querySelectorAll('details.dmenu[op
 
 /* ============ Просмотр файлов ============ */
 let vw=null,lastFocus=null;
-function closeViewer(){if(!vw)return;if(vw.url)URL.revokeObjectURL(vw.url);vw.el.remove();vw=null;document.body.classList.remove('dv-open');document.removeEventListener('keydown',onKey);if(lastFocus)lastFocus.focus()}
+/* iPhone не даёт отдалить страницу меньше вписанной ширины: пока открыто окно просмотра, разрешаем уменьшение до 30%
+   (широкая таблица Excel или лист PDF видны целиком); при закрытии возвращаем исходную настройку. */
+let vpMeta=null,vpOrig=null;
+function zoomOutOn(){const m=document.querySelector('meta[name=viewport]');if(!m||vpMeta)return;vpMeta=m;vpOrig=m.getAttribute('content')||'';m.setAttribute('content',vpOrig.replace(/,?\s*(minimum|maximum)-scale=[^,]*/g,'')+', minimum-scale=0.3, maximum-scale=6')}
+function zoomOutOff(){if(vpMeta){vpMeta.setAttribute('content',vpOrig);vpMeta=vpOrig=null}}
+function closeViewer(){if(!vw)return;zoomOutOff();if(vw.url)URL.revokeObjectURL(vw.url);vw.el.remove();vw=null;document.body.classList.remove('dv-open');document.removeEventListener('keydown',onKey);if(lastFocus)lastFocus.focus()}
 function onKey(e){if(e.key==='Escape')closeViewer()}
 async function openViewer(o){
   closeViewer();lastFocus=document.activeElement;
@@ -907,7 +912,7 @@ async function openViewer(o){
   el.innerHTML=`<div class="dvbox"><div class="dvh"><div class="dhl">${fico(o.file,26)}<div><b>${esc(o.title)}</b><span class="sub">${esc(o.file||'')}${o.no?' · v'+o.no:''}</span></div></div>
    <div class="row-act"><button class="btn o sm" type="button" id="dv-dl">Скачать</button><button class="btn p sm" type="button" id="dv-x">Закрыть</button></div></div>
    <div class="dvb" id="dv-body"><p class="demo">Открываем файл…</p></div></div>`;
-  document.body.appendChild(el);document.body.classList.add('dv-open');vw={el,url:null};
+  document.body.appendChild(el);document.body.classList.add('dv-open');zoomOutOn();vw={el,url:null};
   $('dv-x').onclick=closeViewer;el.addEventListener('click',e=>{if(e.target===el)closeViewer()});document.addEventListener('keydown',onKey);$('dv-x').focus();
   $('dv-dl').onclick=async e=>{try{e.target.disabled=true;await download(o.versionId,o.file)}catch(x){body().innerHTML=`<p class="err">${esc(x.message)}</p>`}e.target.disabled=false};
   const body=()=>$('dv-body');
