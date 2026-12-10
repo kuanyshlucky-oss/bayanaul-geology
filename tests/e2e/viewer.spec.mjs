@@ -56,3 +56,20 @@ test('просмотр документа: щипок разрешён (touch-ac
   if (coarse) expect(ov, 'на телефоне страница под окном заблокирована (залипание масштаба на iOS)').not.toBe('hidden');
   else expect(ov).toBe('hidden');
 });
+
+test('просмотр PDF: на сенсорном экране страницы рисуются (canvas), а не пустой iframe', async ({ page }) => {
+  const problems = await openCabinetDemo(page);
+  const coarse = await page.evaluate(() => matchMedia('(pointer:coarse)').matches);
+  const pdfItem = page.locator('#d-list .ditem', { hasText: /\.pdf/i }).locator('button[data-act="view"]').first();
+  if (!(await pdfItem.count())) test.skip(true, 'нет PDF в демо-списке');
+  await pdfItem.click();
+  await expect(page.locator('.dvw')).toBeVisible();
+  if (coarse) {
+    await expect(page.locator('.dvcan').first()).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('iframe.dvpdf')).toHaveCount(0);
+    await expect.poll(() => page.locator('.dvcan').first().evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < d.length; i += 4) if (d[i] < 200) return true; return false; }), { message: 'страница пустая', timeout: 15000 }).toBe(true);
+  } else {
+    await expect(page.locator('iframe.dvpdf')).toHaveCount(1);
+  }
+  expect(problems).toEqual([]);
+});

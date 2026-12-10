@@ -906,6 +906,22 @@ function zoomOutOn(){const m=document.querySelector('meta[name=viewport]');if(!m
 function zoomOutOff(){if(vpMeta){vpMeta.setAttribute('content',vpOrig);vpMeta=vpOrig=null}}
 function closeViewer(){if(!vw)return;zoomOutOff();if(vw.url)URL.revokeObjectURL(vw.url);vw.el.remove();vw=null;document.body.classList.remove('dv-open');document.removeEventListener('keydown',onKey);if(lastFocus)lastFocus.focus()}
 function onKey(e){if(e.key==='Escape')closeViewer()}
+/* PDF через pdf.js: iPhone и Android не умеют показывать PDF во встроенном окне */
+async function showPdf(box,buf,page){
+  const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc='vendor/pdf.worker.min.js';
+  const pdf=await L.getDocument({data:new Uint8Array(buf).slice(),isEvalSupported:false}).promise;if(!vw)return;
+  box.innerHTML='<div class="dvpages"></div>';const wrap=box.firstChild;
+  const w=Math.max(280,Math.min(box.clientWidth||window.innerWidth,1000)-16),dpr=Math.min(window.devicePixelRatio||1,2);
+  const slots=[];
+  for(let n=1;n<=pdf.numPages;n++){
+    const pg=await pdf.getPage(n);if(!vw)return;
+    const v0=pg.getViewport({scale:1}),sc=w/v0.width,v=pg.getViewport({scale:sc*dpr});
+    const c=document.createElement('canvas');c.className='dvcan';c.width=Math.floor(v.width);c.height=Math.floor(v.height);c.style.width=Math.floor(v.width/dpr)+'px';c.style.height=Math.floor(v.height/dpr)+'px';
+    c.setAttribute('role','img');c.setAttribute('aria-label','Страница '+n);wrap.appendChild(c);slots.push([pg,c,v]);
+  }
+  if(page&&slots[page-1])slots[page-1][1].scrollIntoView();
+  for(const [pg,c,v] of slots){if(!vw)return;await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise}
+}
 async function openViewer(o){
   closeViewer();lastFocus=document.activeElement;
   const el=document.createElement('div');el.className='dvw';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',o.title);
@@ -920,7 +936,10 @@ async function openViewer(o){
     const e=ext(o.file||''),tg=o.target||{};
     if(e==='pdf'){
       const buf=await api.bytes(o.versionId);if(!vw)return;vw.url=URL.createObjectURL(new Blob([buf],{type:'application/pdf'}));
-      body().innerHTML=`<iframe class="dvpdf" title="${esc(o.title)}" src="${vw.url}${tg.page?'#page='+tg.page:''}"></iframe><p class="demo">Если файл не отображается, нажмите «Скачать».</p>`;
+      const touch=matchMedia('(pointer:coarse)').matches||/iP(hone|ad|od)/.test(navigator.userAgent);
+      let done=false;
+      if(touch){try{await lib('pdfjs','vendor/pdf.min.js',()=>window.pdfjsLib);if(!vw)return;await showPdf(body(),buf,tg.page);done=true}catch(x){console.warn('pdf.js не сработал:',x)}}
+      if(!done&&vw)body().innerHTML=`<iframe class="dvpdf" title="${esc(o.title)}" src="${vw.url}${tg.page?'#page='+tg.page:''}"></iframe><p class="demo">Если файл не отображается, нажмите «Скачать».</p>`;
     }else if(e==='xlsx'||e==='xls'){
       await lib('xlsx','vendor/xlsx.full.min.js',()=>window.XLSX);
       const buf=await api.bytes(o.versionId);if(!vw)return;
