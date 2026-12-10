@@ -938,7 +938,7 @@ async function openViewer(o){
       const buf=await api.bytes(o.versionId);if(!vw)return;vw.url=URL.createObjectURL(new Blob([buf],{type:'application/pdf'}));
       const touch=matchMedia('(pointer:coarse)').matches||/iP(hone|ad|od)/.test(navigator.userAgent);
       let done=false;
-      if(touch){try{await lib('pdfjs','vendor/pdf.min.js',()=>window.pdfjsLib);if(!vw)return;await showPdf(body(),buf,tg.page);done=true}catch(x){console.warn('pdf.js не сработал:',x)}}
+      if(touch){try{await lib('pdfjs','vendor/pdf.min.js',()=>window.pdfjsLib);if(!vw)return;await showPdf(body(),buf,tg.page);done=true}catch(x){console.warn('pdf.js не сработал:',x);if(vw)body().innerHTML=`<p class="err">Не удалось показать PDF: ${esc(x&&x.message||String(x))}. Нажмите «Скачать».</p>`;return}}
       if(!done&&vw)body().innerHTML=`<iframe class="dvpdf" title="${esc(o.title)}" src="${vw.url}${tg.page?'#page='+tg.page:''}"></iframe><p class="demo">Если файл не отображается, нажмите «Скачать».</p>`;
     }else if(e==='xlsx'||e==='xls'){
       await lib('xlsx','vendor/xlsx.full.min.js',()=>window.XLSX);
