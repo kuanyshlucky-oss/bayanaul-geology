@@ -156,3 +156,27 @@ test('карта: у точек нет видео-заглушек (example.mp4)
     expect((await request.get('/' + m.src)).status(), p.name + ' ' + m.src).toBe(200);
   }
 });
+
+test('объекты: список карточек виден только на телефоне, нажатие открывает окно с фото, свайп листает', async ({ page }) => {
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  await page.addInitScript(() => localStorage.setItem('bg_cookies_ok', '1'));
+  await page.goto('/#works');
+  await page.waitForSelector('.olc', { state: 'attached' });
+  const phone = await page.evaluate(() => matchMedia('(max-width:700px)').matches);
+  if (!phone) { await expect(page.locator('.objlist')).toBeHidden(); return; }
+  await expect(page.locator('.objhint')).toBeVisible();
+  const cards = page.locator('button.olc');
+  expect(await cards.count()).toBeGreaterThan(3);
+  expect(await page.locator('div.olc.off').count(), 'карточки без фото не должны быть кнопками').toBeGreaterThan(0);
+  const over = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+  expect(over, 'список объектов шире экрана').toBe(false);
+  await page.locator('button.olc', { hasText: 'Абай' }).first().click();
+  await expect(page.locator('#pm.open')).toBeVisible();
+  const bg = await page.evaluate(() => getComputedStyle(document.getElementById('pm')).backgroundColor);
+  expect(bg, 'фон окна должен быть сплошным').not.toMatch(/rgba\(.*,\s*0?\.\d+\)/);
+  await expect(page.locator('#pmc')).toContainText('1 /');
+  await page.evaluate(() => { const st = document.getElementById('pms'); const ev = (type, k, x) => Object.assign(new Event(type, { bubbles: true }), { [k]: [{ clientX: x, clientY: 300 }] }); st.dispatchEvent(ev('touchstart', 'touches', 300)); st.dispatchEvent(ev('touchend', 'changedTouches', 120)); }); // WebKit не даёт создать настоящий Touch
+  await expect(page.locator('#pmc')).toContainText('2 /');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pm.open')).toHaveCount(0);
+});

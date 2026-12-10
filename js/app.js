@@ -141,7 +141,7 @@ let gal=[];
     /* подпись города, рядом с которым стоит метка, сдвигаем вправо, чтобы метка её не закрывала */
     svg.querySelectorAll('.city').forEach((n,i)=>{const c=MAP.cities[i],t=n.querySelector('text');if(!c||!t||c.a==='e')return;t.setAttribute('x',c.x+7+(coarse&&c.n==='Караганда'?Math.max(6.5,8*k)+4:0))});
   };
-  const refit=()=>{FULL=cropFull();if(!svg.classList.contains('zoomed'))setVB(FULL.slice());fitHit()};
+  const refit=()=>{FULL=cropFull();svg.style.aspectRatio=MQ.matches?FULL[2].toFixed(1)+' / '+FULL[3].toFixed(1):''; /* высота блока = высота обрезанной карты (иначе под картой остаётся наложение) */if(!svg.classList.contains('zoomed'))setVB(FULL.slice());fitHit()};
   FULL=cropFull();setVB(FULL.slice());fitHit();
   addEventListener('resize',refit);addEventListener('orientationchange',()=>setTimeout(refit,250));
   const byId=id=>MAP.regions.find(r=>r.id===id);
@@ -234,6 +234,26 @@ let gal=[];
     pg.appendChild(g);
   });
   svg.appendChild(pg);
+  /* ===== телефон: подсказка, список объектов карточками и свайп в окне просмотра ===== */
+  const wrapEl=svg.closest('.objwrap');
+  if(wrapEl){
+    const hint=document.createElement('p');hint.className='objhint';hint.innerHTML='Нажмите на точку на карте или выберите объект из списка ниже';wrapEl.parentElement.insertBefore(hint,wrapEl);
+    const names=new Set(PT.map(q=>q.name));
+    svg.querySelectorAll('.city').forEach((n,i)=>{if(names.has(MAP.cities[i].n))n.classList.add('keep')}); /* на телефоне подписываем только города с объектами */
+    const list=document.createElement('div');list.className='objlist';
+    const thumb=q=>{const m=(q.media||[]).find(x=>x.type==='image')||(q.media||[])[0];return m?(m.type==='video'?(m.poster||''):m.src):''};
+    const tag=q=>{const v=(q.media||[]).filter(x=>x.type==='video').length,f=(q.media||[]).filter(x=>x.type!=='video').length;return[v?'видео':'',f?f+' фото':''].filter(Boolean).join(' · ')};
+    const regs=[...new Set(PT.map(q=>q.region))];
+    list.innerHTML='<h3 class="olh">Объекты</h3>'+regs.map(rn=>`<div class="olr"><div class="olrn">${esc(rn)}</div>`+PT.filter(q=>q.region===rn).map(q=>{
+      const has=(q.media||[]).length,th=thumb(q);
+      return `<${has?'button type="button"':'div'} class="olc${has?'':' off'}" data-id="${esc(q.id)}"><span class="olt">${th?`<img src="${esc(th)}" alt="" loading="lazy" decoding="async" width="64" height="64">`:'<i></i>'}</span><span class="olx"><b>${esc(q.name)}</b><span>${esc(q.work||'')}</span></span><em>${has?esc(tag(q)):'фото скоро'}</em></${has?'button':'div'}>`}).join('')+'</div>').join('');
+    wrapEl.after(list);
+    list.addEventListener('click',e=>{const b=e.target.closest('button.olc');if(b){const q=PBY(b.dataset.id);if(q)openPM(q)}});
+  }
+  /* свайп влево/вправо листает фото в окне просмотра */
+  let sx=0,sy=0;
+  pmStage.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+  pmStage.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5)pmShow(PI+(dx<0?1:-1))},{passive:true});
   const setOpen=fam=>svg.querySelectorAll('.pt.sub,.lk').forEach(n=>{const on=n.dataset.par===fam;n.classList.toggle('open',on);if(n.classList.contains('pt'))n.setAttribute('tabindex',on?'0':'-1')});
   svg.addEventListener('click',e=>{const p=e.target.closest('.reg');if(p)select(p.dataset.id);else if(svg.classList.contains('zoomed'))reset()});
   svg.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('reg')){e.preventDefault();select(e.target.dataset.id)}});
