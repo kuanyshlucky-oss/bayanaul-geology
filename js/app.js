@@ -20,8 +20,8 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[data-soon]');i
       if(!matchMedia('(max-width:760px)').matches){const off=(card.offsetWidth+24)/2;m.panBy([-off,0],{animate:false})}};
     new ResizeObserver(()=>center()).observe(box);addEventListener('load',center);center();
   }catch(e){}};
-  /* Leaflet (144 КБ) грузим, только когда карта приблизилась к экрану */
-  const loadMap=()=>{if(window.L)return initMap();const sc=document.createElement('script');sc.src='vendor/leaflet/leaflet.js';sc.onload=initMap;document.head.appendChild(sc)};
+  /* Leaflet (JS 144 КБ + CSS) грузим, только когда карта приблизилась к экрану */
+  const loadMap=()=>{if(window.L)return initMap();const css=document.createElement('link');css.rel='stylesheet';css.href='vendor/leaflet/leaflet.css';document.head.appendChild(css);const sc=document.createElement('script');sc.src='vendor/leaflet/leaflet.js';sc.onload=initMap;document.head.appendChild(sc)};
   const mapEl=document.getElementById('lmap');
   if(mapEl&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();loadMap()}},{rootMargin:'600px'});io.observe(mapEl)}else loadMap();
 

@@ -40,8 +40,8 @@ test('CSP: Turnstile (включается в config.js) работает: scrip
 });
 
 test('CSP: все внешние адреса из кода страницы разрешены (шрифты, карта 2ГИС)', () => {
-  assert.ok(directive('font-src').includes('https://fonts.gstatic.com'));
-  assert.ok(directive('style-src').includes('https://fonts.googleapis.com'));
+  assert.ok(!/googleapis|gstatic/.test(csp), 'шрифты свои: Google в CSP не нужен');
+  assert.ok(directive('font-src').includes("'self'") || directive('font-src').includes('data:') || directive('default-src').includes("'self'"));
   assert.ok(directive('img-src').includes('https://*.maps.2gis.com'));
   assert.ok(directive('form-action').includes('https://wa.me'));
 });

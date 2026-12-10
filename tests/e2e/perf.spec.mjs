@@ -78,3 +78,18 @@ test.describe('фон полосы на главной', () => {
     expect(bg).toMatch(/camp/); // фон на месте
   });
 });
+
+test('шрифты свои: нет запросов к Google, Jost и EB Garamond применяются из media/fonts', async ({ page }) => {
+  const external = [];
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => { external.push(r.request().url()); return r.abort(); });
+  const fonts = [];
+  page.on('response', (r) => { if (/media\/fonts\/.+\.woff2$/.test(r.url())) fonts.push(r.url().split('/').pop()); });
+  await page.goto('/');
+  await page.waitForSelector('#cards .card', { state: 'attached' });
+  await page.evaluate(() => document.fonts.ready);
+  expect(external.filter((u) => /google|gstatic/.test(u)), 'запросы к Google').toEqual([]);
+  expect(fonts.some((f) => f.startsWith('jost-cyrillic')), 'Jost (кириллица) не загрузился: ' + fonts.join(',')).toBe(true);
+  expect(fonts.some((f) => f.startsWith('eb-garamond-cyrillic')), 'EB Garamond (кириллица) не загрузился').toBe(true);
+  const ok = await page.evaluate(() => ['400 16px Jost', '500 32px "EB Garamond"'].map((f) => document.fonts.check(f, 'Привет')));
+  expect(ok).toEqual([true, true]);
+});
