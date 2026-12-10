@@ -78,13 +78,19 @@ test('index.html: ссылки с target=_blank содержат rel=noopener', 
 });
 
 test('index.html: подключены все скрипты, на которые рассчитан код', () => {
-  for (const s of ['antiframe', 'cookies', 'app', 'config', 'cabinet', 'autofill', 'docs', 'admin']) assert.ok(html.includes(`js/${s}.js`), s);
+  for (const s of ['antiframe', 'cookies', 'app', 'config', 'cabinet']) assert.ok(html.includes(`js/${s}.js`), s);
+  // docs/admin/autofill подгружает cabinet.js при открытии вкладки (не качаются на публичных страницах)
+  const cab = read('js/cabinet.js');
+  for (const s of ['docs', 'admin', 'autofill']) {
+    assert.ok(!html.includes(`js/${s}.js`), `${s}.js не должен грузиться на каждой странице`);
+    assert.ok(cab.includes(`'js/${s}.js`), `cabinet.js не подгружает ${s}.js`);
+    assert.ok(existsSync(join(ROOT, `js/${s}.js`)), `нет файла js/${s}.js`);
+  }
   assert.ok(html.indexOf('js/antiframe.js') < html.indexOf('Content-Security-Policy'), 'antiframe должен идти первым');
 });
 
 test('index.html: config.js грузится до cabinet.js (иначе кабинет всегда в демо-режиме)', () => {
   assert.ok(html.indexOf('js/config.js') < html.indexOf('js/cabinet.js'));
-  assert.ok(html.indexOf('js/config.js') < html.indexOf('js/docs.js'));
 });
 
 // ---------- содержимое
@@ -163,7 +169,7 @@ test('секреты: в репозитории нет service_role ключа �
 
 test('общие хелперы живут в js/util.js: подключён первым, копий esc/$/note в других файлах нет', () => {
   const order = [...html.matchAll(/<script src="(js\/[^"?]+)/g)].map((m) => m[1]);
-  assert.equal(order.indexOf('js/util.js'), Math.min(...['js/cookies.js', 'js/app.js', 'js/cabinet.js', 'js/docs.js', 'js/admin.js'].map((f) => order.indexOf(f))) - 1, 'util.js подключён сразу перед остальными скриптами');
+  assert.equal(order.indexOf('js/util.js'), Math.min(...['js/cookies.js', 'js/app.js', 'js/cabinet.js'].map((f) => order.indexOf(f))) - 1, 'util.js подключён сразу перед остальными скриптами');
   for (const f of ['app', 'cabinet', 'docs', 'admin']) {
     const src = read(`js/${f}.js`);
     assert.ok(!/const esc=s=>/.test(src), `${f}.js: своя копия esc`);

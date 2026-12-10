@@ -93,3 +93,18 @@ test('шрифты свои: нет запросов к Google, Jost и EB Garam
   const ok = await page.evaluate(() => ['400 16px Jost', '500 32px "EB Garamond"'].map((f) => document.fonts.check(f, 'Привет')));
   expect(ok).toEqual([true, true]);
 });
+
+test('главная не качает код кабинета (docs/admin/autofill), а вкладка «Документы» подгружает его сама', async ({ page }) => {
+  const urls = track(page);
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  await page.route('**/js/config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.BG_CONFIG={};' }));
+  await page.addInitScript(() => localStorage.setItem('bg_cookies_ok', '1'));
+  await page.goto('/');
+  await page.waitForSelector('#cards .card', { state: 'attached' });
+  await page.waitForTimeout(1200);
+  for (const f of ['js/docs.js', 'js/admin.js', 'js/autofill.js']) expect(urls.some((u) => u.includes(f)), f + ' загружен на главной').toBe(false);
+  await page.evaluate(() => { localStorage.setItem('bg_demo_user', JSON.stringify({ id: 'demo', email: 'a@b.kz' })); localStorage.setItem('bg_demo_profile', JSON.stringify({ full_name: 'Т', phone: '' })); location.hash = '#cabinet'; });
+  await page.reload();
+  await page.waitForSelector('#d-list .ditem');
+  expect(urls.some((u) => u.includes('js/docs.js')), 'docs.js не подгрузился в кабинете').toBe(true);
+});
