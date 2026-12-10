@@ -79,11 +79,6 @@
    "y": 233.1,
    "media": [
     {
-     "type": "video",
-     "src": "media/objects/example.mp4",
-     "poster": "media/objects/example-poster.jpg"
-    },
-    {
      "type": "image",
      "src": "media/objects/kar-1.jpg"
     }
@@ -115,13 +110,7 @@
    "x": 713,
    "y": 350.8,
    "parent": "k0",
-   "media": [
-    {
-     "type": "video",
-     "src": "media/objects/example.mp4",
-     "poster": "media/objects/example-poster.jpg"
-    }
-   ]
+   "media": []
   },
   {
    "id": "p1",
@@ -131,13 +120,7 @@
    "rid": "KZ-55",
    "x": 720.4,
    "y": 151.6,
-   "media": [
-    {
-     "type": "video",
-     "src": "media/objects/example.mp4",
-     "poster": "media/objects/example-poster.jpg"
-    }
-   ]
+   "media": []
   },
   {
    "id": "u1",
@@ -147,13 +130,7 @@
    "rid": "KZ-62",
    "x": 492.5,
    "y": 329.2,
-   "media": [
-    {
-     "type": "video",
-     "src": "media/objects/example.mp4",
-     "poster": "media/objects/example-poster.jpg"
-    }
-   ]
+   "media": []
   },
   {
    "id": "a1",

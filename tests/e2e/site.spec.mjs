@@ -128,3 +128,31 @@ test('карта: точки стоят на своих местах и видн
   await page.mouse.click(c.x + c.width / 2, c.y + c.height / 2);
   await expect(page.locator('#pm')).toHaveClass(/open/);
 });
+
+test('карта: каждая точка нажимается без ошибок; у точки без медиа окно не открывается и прокрутка не блокируется', async ({ page }) => {
+  const problems = await open(page, 'works');
+  await page.waitForSelector('#kzmap .pt', { state: 'attached' });
+  await page.waitForTimeout(1500);
+  const info = await page.evaluate(async () => {
+    const O = await (await fetch('content/objects.json')).json();
+    return O.points.map((p) => ({ id: p.id, media: (p.media || []).length, sub: !!p.parent }));
+  });
+  expect(info.some((p) => !p.media), 'ожидали точки без медиа').toBe(true);
+  for (const p of info.filter((x) => !x.sub)) {
+    await page.locator(`#kzmap .pt[data-id="${p.id}"]`).dispatchEvent('click');
+    await page.waitForTimeout(150);
+    const open_ = await page.locator('#pm').evaluate((e) => e.classList.contains('open'));
+    expect(open_, `точка ${p.id} (медиа: ${p.media})`).toBe(p.media > 0);
+    if (open_) await page.keyboard.press('Escape');
+    expect(await page.evaluate(() => document.documentElement.style.overflow), 'прокрутка заблокирована').toBe('');
+  }
+  expect(problems).toEqual([]);
+});
+
+test('карта: у точек нет видео-заглушек (example.mp4), все медиа существуют', async ({ request }) => {
+  const O = await (await request.get('/content/objects.json')).json();
+  for (const p of O.points) for (const m of p.media || []) {
+    expect(m.src, p.name).not.toMatch(/example/);
+    expect((await request.get('/' + m.src)).status(), p.name + ' ' + m.src).toBe(200);
+  }
+});
