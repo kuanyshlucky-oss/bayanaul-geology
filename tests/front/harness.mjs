@@ -60,7 +60,7 @@ export async function openPage({ hash = '', live = false, fake = null, supabaseS
       w.fetch = (u, o) => fetch(new URL(u, b), o);
       w.matchMedia ??= (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
       w.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
-      w.IntersectionObserver = class { observe() {} disconnect() {} unobserve() {} takeRecords() { return []; } };
+      w.IntersectionObserver = class { constructor(cb) { this.cb = cb; } observe(el) { Promise.resolve().then(() => this.cb([{ isIntersecting: true, target: el }])); } disconnect() {} unobserve() {} takeRecords() { return []; } };
       w.scrollTo = () => {};
       w.HTMLElement.prototype.scrollIntoView = () => {};
       w.SVGElement.prototype.getBBox = () => ({ x: 0, y: 0, width: 10, height: 10 });

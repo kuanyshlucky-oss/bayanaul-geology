@@ -172,3 +172,11 @@ test('общие хелперы живут в js/util.js: подключён п�
     assert.ok(/window\.BGU/.test(src), `${f}.js не использует общие хелперы`);
   }
 });
+
+test('kzmap-sm.json (лёгкая карта для телефона): те же регионы и города, что в kzmap.json, и заметно меньше', () => {
+  const full = content['kzmap.json'], sm = content['kzmap-sm.json'];
+  assert.ok(sm, 'нет content/kzmap-sm.json: python build-kzmap-sm.py');
+  assert.deepEqual(sm.regions.map((r) => [r.id, r.name, r.cx, r.cy]), full.regions.map((r) => [r.id, r.name, r.cx, r.cy]));
+  assert.deepEqual(sm.cities, full.cities);
+  assert.ok(JSON.stringify(sm).length < JSON.stringify(full).length / 3, 'лёгкая карта должна быть минимум втрое меньше');
+});

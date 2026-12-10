@@ -80,8 +80,12 @@ let gal=[];
 // ===== Интерактивная карта «Объекты» =====
 (async()=>{
   const svg=document.getElementById('kzmap');if(!svg)return;
+  /* карта не нужна, пока раздел далеко от экрана: не качаем и не рисуем её заранее (на телефоне это заметно ускоряет страницу) */
+  if('IntersectionObserver' in window)await new Promise(ok=>{const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();ok()}},{rootMargin:'700px'});io.observe(svg)});
   let MAP,OBJ;
-  try{[MAP,OBJ]=await Promise.all([fetch('content/kzmap.json').then(r=>r.json()),fetch('content/objects.json').then(r=>r.json())]);}catch(e){return}
+  /* телефон: облегчённые контуры регионов (43 КБ вместо 293 КБ) */
+  const small=matchMedia('(max-width:700px), (pointer:coarse) and (max-width:1000px)').matches;
+  try{[MAP,OBJ]=await Promise.all([fetch(small?'content/kzmap-sm.json':'content/kzmap.json').then(r=>r.json()),fetch('content/objects.json').then(r=>r.json())]);}catch(e){return}
   
   const has=id=>OBJ.regions&&OBJ.regions[id]&&OBJ.regions[id].works&&OBJ.regions[id].works.length;
   svg.setAttribute('viewBox',`0 0 ${MAP.W} ${MAP.H}`);
@@ -190,7 +194,7 @@ let gal=[];
     if(!PM.length)return;pmLast=document.activeElement;
     pm.querySelector('#pmt').textContent=pt.name;pm.querySelector('#pmw').textContent=pt.work||'';
     pmStage.innerHTML=PM.map(m=>m.type==='video'
-      ?`<div class="pmi"><video src="${esc(m.src)}" poster="${esc(m.poster||'')}" muted loop playsinline preload="metadata" disablepictureinpicture></video></div>`
+      ?`<div class="pmi"><video src="${esc(m.src)}" poster="${esc(m.poster||'')}" muted loop playsinline preload="${m.poster?'none':'metadata'}" disablepictureinpicture></video></div>`
       :`<div class="pmi"><img src="${esc(m.src)}" alt="${esc(pt.name)}" draggable="false"></div>`).join('');
     pmTh.innerHTML=PM.map((m,k)=>`<button class="pmtb${m.type==='video'?' vid':''}" type="button" data-k="${k}" aria-label="${m.type==='video'?'Видео':'Фото'} ${k+1}"><img src="${esc(m.type==='video'?(m.poster||''):m.src)}" alt="" draggable="false"></button>`).join('');
     pm.classList.add('open');pm.setAttribute('aria-hidden','false');document.documentElement.style.overflow='hidden';
