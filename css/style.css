@@ -117,7 +117,7 @@ nav a.on{color:var(--red);background:#fdecec}
 .reg.on{fill:var(--red)!important}
 .cities{pointer-events:none;user-select:none;-webkit-user-select:none}.city{opacity:0;animation:regIn .6s var(--eo) forwards;animation-delay:calc(.5s + var(--i)*30ms)}.city circle{fill:var(--ink);stroke:#fff;stroke-width:1.6}.city text{font:500 calc(13px/var(--z,1)) Jost,sans-serif;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}@media(max-width:700px){.city text{font-size:calc(19px/var(--z,1))}.city circle{r:5}}
 .pt{cursor:pointer;opacity:0;animation:ptIn .6s var(--eo) forwards;animation-delay:calc(.9s + var(--i)*120ms);outline:none}
-@keyframes ptIn{from{opacity:0;transform:translate(var(--tx,0),var(--ty,0))}to{opacity:1}}
+@keyframes ptIn{from{opacity:0}to{opacity:1}} /* только прозрачность: позицию точки задаёт атрибут transform, а WebKit (Safari) затирает его, если анимировать transform */
 .pt .hit{fill:transparent}.pt .core{fill:#fff;stroke:var(--ink);stroke-width:3;transition:r .3s var(--eo);transform-box:fill-box;transform-origin:center}
 .pt .ring{pointer-events:none;fill:var(--red);opacity:0;transform-box:fill-box;transform-origin:center;animation:ptPulse 2.6s var(--eo) infinite}.pt .ring.r2{animation-delay:1.3s}
 @keyframes ptPulse{0%{opacity:.45;transform:scale(1)}100%{opacity:0;transform:scale(3.6)}}

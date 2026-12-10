@@ -49,7 +49,7 @@ export async function openLive(page, hash) {
   await page.route('**/vendor/supabase.js', (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE_SB }));
   await page.addInitScript(WORLD);
   page.on('pageerror', (e) => problems.push('JS: ' + e.message));
-  page.on('console', (m) => { const t = m.text(); if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED|net::/.test(t)) problems.push('console: ' + t); });
+  page.on('console', (m) => { const t = m.text(); if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED|net::|Cross-Origin Request Blocked|NetworkError/.test(t)) problems.push('console: ' + t); });
   await page.goto('/#' + hash);
   return problems;
 }

@@ -5,7 +5,7 @@ async function open(page, hash = '', { net = false } = {}) {
   const problems = [];
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => (net && /^https:\/\/tile\d\.maps\.2gis\.com\//.test(r.request().url()) ? r.continue() : r.abort()));
   page.on('pageerror', (e) => problems.push('JS: ' + e.message));
-  page.on('console', (m) => { const t = m.text(); if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED|net::/.test(t)) problems.push('console: ' + t); });
+  page.on('console', (m) => { const t = m.text(); if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED|net::|Cross-Origin Request Blocked|NetworkError/.test(t)) problems.push('console: ' + t); });
   await page.goto('/' + (hash ? '#' + hash : ''));
   await page.waitForSelector('#cards .card', { state: 'attached' });
   return problems;
@@ -34,7 +34,6 @@ test('каждый раздел меню открывается и не лома
 test('карта: клик по области и точке открывает окно, Escape и ✕ закрывают', async ({ page }) => {
   const problems = await open(page, 'works');
   const pt = page.locator('#kzmap .pt:not(.sub)').first();
-  await pt.scrollIntoViewIfNeeded();
   await pt.dispatchEvent('click');
   await expect(page.locator('#pm')).toHaveClass(/open/);
   await page.keyboard.press('Escape');
@@ -112,4 +111,19 @@ test('карта 2ГИС: если плитки недоступны, стран
   const problems = await open(page);
   await expect(page.locator('#lmap .leaflet-marker-icon')).toBeVisible();
   expect(problems).toEqual([]);
+});
+
+test('карта: точки стоят на своих местах и видны (в Safari анимация не должна сбрасывать позицию)', async ({ page }) => {
+  await open(page, 'works');
+  await page.waitForSelector('#kzmap .pt', { state: 'attached' });
+  await page.waitForTimeout(2800); // анимация появления
+  const pos = await page.evaluate(() => [...document.querySelectorAll('#kzmap .pt:not(.sub)')].map((e) => { const r = e.querySelector('.core').getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)].join(','); }));
+  expect(pos.length).toBeGreaterThan(2);
+  expect(new Set(pos).size, 'точки наложены друг на друга: ' + pos.join(' | ')).toBe(pos.length);
+  // настоящий клик мышью/касанием по центру точки (не программный): под курсором должна быть именно она
+  const c = await page.locator('#kzmap .pt:not(.sub) .core').first().boundingBox();
+  const hit = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.pt'), [c.x + c.width / 2, c.y + c.height / 2]);
+  expect(hit, 'под центром точки другой элемент').toBe(true);
+  await page.mouse.click(c.x + c.width / 2, c.y + c.height / 2);
+  await expect(page.locator('#pm')).toHaveClass(/open/);
 });
