@@ -401,6 +401,7 @@ function bindFlt(){
   const c=$('f-clear');if(c)c.onclick=clr;const c2=$('f-clear2');if(c2)c2.onclick=clr;
   const mo=$('f-more');if(mo)mo.onclick=()=>{S.lim+=30;const l=$('d-list');if(l){l.innerHTML=listHtml();bindFlt()}};
   const at=document.querySelector('.datt');if(at)at.onclick=async e=>{
+    if(e.target.closest('#att-all')){S.attAll=!S.attAll;const d=document.querySelector('.datt');if(d)d.outerHTML=attHtml();bindFlt();return}
     const b=e.target.closest('button[data-go]');if(!b)return;
     S.flt={q:'',status:'',signed:'',year:'',free:false,per:'',rest:''};S.lim=30;
     if(b.dataset.go==='c'){S.obj='contract';S.page=b.dataset.id}else{S.obj=b.dataset.t;S.flash=b.dataset.id}
@@ -542,25 +543,44 @@ function fltHtml(){
    ${isC?'':`<label class="chk"><input id="f-free" type="checkbox" ${f.free?'checked':''}> Без договора</label>`}
    ${fltOn()?'<button type="button" class="lnk" id="f-clear">Сбросить</button>':''}</div>`;
 }
+/* «Что требует внимания»: одна строка на договор, задачи — понятными метками; отдельно — документы без договора */
+const plural=(n,a,b,c)=>{const m=n%100,d=n%10;return m>10&&m<20?c:d===1?a:d>=2&&d<=4?b:c};
+const AI={sign:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',pay:'<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20"/>',act:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 13v5M9.5 15.5h5"/>',
+  inv:'<path d="M4 4h16v16l-3-2-3 2-2-2-2 2-3-2-3 2z"/><path d="M8 9h8M8 13h5"/>',time:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  go:'<path d="M9 6l6 6-6 6"/>'};
+const aico=k=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${AI[k]}</svg>`;
+const cName=c=>{const t=String(c.title||'').trim(),n=String(c.doc_number||'').trim();return n&&!normNo(t).includes(normNo(n))?t+' № '+n:t};
+const ATT_N=5;
 function attHtml(){
   const a=S.att;if(!a||S.trash)return '';
-  const items=[];
-  for(const c of a.contracts){
-    if(c.status==='done'||c.status==='closed')continue;
-    const n=daysTo(c.valid_until);if(n===null)continue;
-    if(n<0)items.push({k:'r',t:'Срок договора истёк',x:c.title+(c.doc_number?' № '+c.doc_number:'')+' · '+fd(c.valid_until),go:'c',id:c.id,o:n});
-    else if(n<=30)items.push({k:'w',t:'Договор заканчивается через '+n+' '+(n%10===1&&n!==11?'день':(n%10>=2&&n%10<=4&&(n<10||n>20)?'дня':'дней')),x:c.title+(c.doc_number?' № '+c.doc_number:'')+' · до '+fd(c.valid_until),go:'c',id:c.id,o:n});
-  }
+  const rows=[],tot={sign:0,pay:0,act:0};
   for(const c of a.contracts){
     if(c.status==='closed')continue;
-    const ks=(a.kids||[]).filter(k=>k.parent_id===c.id),lf=leftover(c,ks);if(!lf.length)continue;
+    const tasks=[];let lvl='w',ord=1000;
+    const lf=leftover(c,(a.kids||[]).filter(k=>k.parent_id===c.id));
     const sg=lf.filter(x=>x.k==='sign').length,py=lf.filter(x=>x.k==='pay').length,na=lf.some(x=>x.k==='act'),ni=lf.find(x=>x.k==='inv');
-    items.push({k:'w',t:'Договор не закрыт',x:(c.title+(c.doc_number?' № '+c.doc_number:''))+' · '+[sg?'подписать: '+sg:'',py?'оплатить: '+py:'',na?'нет акта':'',ni?ni.t.toLowerCase():''].filter(Boolean).join(', '),go:'c',id:c.id,o:500});
+    if(sg){tasks.push({k:'sign',c:'n',t:'Подписать '+sg+' '+plural(sg,'документ','документа','документов')});tot.sign+=sg}
+    if(py){tasks.push({k:'pay',c:'n',t:'Оплатить '+py+' '+plural(py,'счёт','счёта','счетов')});tot.pay+=py}
+    if(na){tasks.push({k:'act',c:'n',t:'Нет акта выполненных работ'});tot.act++}
+    if(ni)tasks.push({k:'inv',c:'n',t:ni.t});
+    if(!tasks.length)continue;
+    rows.push({c,tasks,lvl,ord:ord*100-tasks.length});
   }
-  for(const u of a.unlinked)items.push({k:'w',t:'Не привязан к договору',x:(TYPES[u.doc_type]||'')+' · '+u.title,go:'k',id:u.id,ty:u.doc_type,o:999});
-  items.sort((x,y)=>x.o-y.o);
-  if(!items.length)return '';
-  return `<details class="fcard datt" open><summary><b>Что требует внимания</b> <span class="st st-w">${items.length}</span></summary><ul>${items.slice(0,8).map(i=>`<li><button type="button" data-go="${i.go}" data-id="${esc(i.id)}" ${i.ty?`data-t="${esc(i.ty)}"`:''}><span class="st st-${i.k}">${esc(i.t)}</span> <span>${esc(i.x)}</span><span class="go">Открыть →</span></button></li>`).join('')}</ul>${items.length>8?`<p class="demo" style="margin:6px 0 0">И ещё ${items.length-8}.</p>`:''}</details>`;
+  rows.sort((x,y)=>x.ord-y.ord);
+  const un=a.unlinked||[];
+  if(!rows.length&&!un.length)return '';
+  const sum=[rows.length?rows.length+' '+plural(rows.length,'договор','договора','договоров'):'',tot.sign?'подписать: '+tot.sign:'',tot.pay?'оплатить: '+tot.pay:'',tot.act?'без акта: '+tot.act:'',un.length?'без договора: '+un.length:''].filter(Boolean);
+  const all=S.attAll,shown=all?rows:rows.slice(0,ATT_N),ushown=all?un:un.slice(0,3),more=rows.length-shown.length+un.length-ushown.length;
+  const row=r=>`<li class="dai dai-${r.lvl}"><button type="button" data-go="c" data-id="${esc(r.c.id)}" aria-label="Открыть договор ${esc(cName(r.c))}">
+    <span class="dam"><b class="dat">${esc(cName(r.c))}</b><span class="datk">${r.tasks.map(t=>`<span class="dtk dtk-${t.c}">${aico(t.k)}${esc(t.t)}</span>`).join('')}</span></span>
+    <span class="dago">Открыть${aico('go')}</span></button></li>`;
+  const urow=u=>`<li class="dai dai-n"><button type="button" data-go="k" data-id="${esc(u.id)}" data-t="${esc(u.doc_type)}" aria-label="Открыть документ ${esc(u.title)}">
+    <span class="dam"><b class="dat">${esc(u.title)}</b><span class="datk"><span class="dtk dtk-n">${aico('link')}${esc(TYPES[u.doc_type]||'Документ')} без договора — привяжите его</span></span></span>
+    <span class="dago">Открыть${aico('go')}</span></button></li>`;
+  return `<details class="fcard datt" open><summary><span class="dah"><b>Что требует внимания</b><span class="dacnt">${rows.length+un.length}</span></span><span class="dasum">${esc(sum.join(' · '))}</span></summary>
+   ${rows.length?`<ul class="dalist">${shown.map(row).join('')}</ul>`:''}
+   ${un.length?`<p class="dasub">Документы без договора</p><ul class="dalist">${ushown.map(urow).join('')}</ul>`:''}
+   ${more>0||all&&rows.length+un.length>ATT_N+3?`<button type="button" class="lnk damore" id="att-all">${all?'Свернуть':'Показать все ('+(rows.length+un.length)+')'}</button>`:''}</details>`;
 }
 function listHtml(){
   if(S.docs.length&&!flt().length)return `<div class="fcard"><p class="empty" style="margin:0">По фильтрам ничего нет. <button type="button" class="lnk" id="f-clear2">Сбросить фильтры</button></p></div>`;
