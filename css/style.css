@@ -729,6 +729,36 @@ nav a{color:#2c3238}
 .adm .dmenup button:disabled{opacity:.45;cursor:not-allowed}
 .adm tr[hidden]{display:none}
 .adm #ap-staff .tw{overflow:visible}
+.adm .aname{border:0;background:none;padding:0;font:600 16px "Jost",system-ui,sans-serif;color:var(--ink);cursor:pointer;text-align:left}.adm .aname:hover{color:var(--red);text-decoration:underline;text-underline-offset:3px}
+/* карточка сотрудника */
+.adm .uback{display:inline-flex;align-items:center;min-height:44px;margin-bottom:8px;border:0;background:none;padding:0;color:var(--red);font:600 15px "Jost",system-ui,sans-serif;cursor:pointer;text-decoration:none}.adm .uback:hover{text-decoration:underline}
+.adm .uhead{display:flex;flex-direction:row;gap:18px;align-items:center;flex-wrap:wrap}
+.adm .uava{width:64px;height:64px;font-size:22px}
+.adm .uwho{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:4px}.adm .uwho h3{margin:0;font-size:26px;line-height:1.15}
+.adm .ubadges{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}.adm .uon{background:#e3eeff;color:#1a4fa0}
+.adm .uacts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.adm .uacts .dmenup{left:auto;right:0}.adm .uacts summary{display:inline-flex;gap:6px;align-items:center}
+.adm .udanger{color:#a31212!important}
+.adm #a-cmsg:empty{display:none}
+.adm .ustats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:24px}
+.adm .ustat{background:var(--bg);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;border:1px solid var(--line)}.adm .ustat b{font-size:26px;letter-spacing:-.02em}.adm .ustat span{font-size:14px;color:var(--mute)}
+.adm .ucols{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.adm .ufeed{flex:999 1 560px;min-width:0}.adm .uside{flex:1 1 300px;min-width:0;display:flex;flex-direction:column}
+.adm .ufh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.adm .ufh h3{margin:0}
+.adm .uper{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin:0}
+.adm .usearch{margin-top:12px;flex:none}
+.adm .uday{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);padding:18px 0 4px}
+.adm .uev{list-style:none;margin:0;padding:0}
+.adm .uev li{display:grid;grid-template-columns:52px 34px minmax(0,1fr);gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.adm .uev .ut{font-size:14px;color:var(--mute);padding-top:6px;font-variant-numeric:tabular-nums}
+.adm .uev b{display:block;font-weight:600;font-size:15px;line-height:1.45}.adm .uev .sub{font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.adm .ui{width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center}
+.adm .ui-in{background:#e8f1ff;color:#1a4fa0}.adm .ui-out,.adm .ui-eye{background:#eef0f2;color:#4b5560}.adm .ui-up{background:#dcf5e5;color:#14703a}.adm .ui-dl{background:#f1ecff;color:#5b3fb0}.adm .ui-edit,.adm .ui-key{background:#fff1d6;color:#8a5300}.adm .ui-del{background:#fde8e8;color:#a31212}
+.adm .ucenter{justify-content:center;margin-top:12px}
+.adm .ubars{display:flex;align-items:flex-end;gap:3px;height:76px}.adm .ubars i{flex:1 1 0;min-width:2px;border-radius:4px 4px 2px 2px;background:#9fb7e6}.adm .ubars i.zero{background:#d9dbe0}.adm .ubars i.now{background:var(--red)}
+.adm .ubl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:6px}
+.adm .urow{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}.adm .urow span{color:var(--mute)}.adm .urow b{font-weight:500;text-align:right}.adm .urow:last-child{border:0}
+.adm .utop{margin:0;padding-left:20px;display:grid;gap:6px}
+@media(max-width:600px){.adm .uev li{grid-template-columns:44px 30px minmax(0,1fr);gap:8px}.adm .uwho h3{font-size:22px}}
 @media(max-width:900px){.adm .aadd{margin-left:0;width:100%;justify-content:center}.adm .aact{text-align:left}.adm .aact .dmenup{left:0;right:auto}}
 @media(max-width:900px){.adm .cols{grid-template-columns:1fr}.adm thead{display:none}.adm tr{display:block;border:1px solid var(--line);border-radius:10px;margin-bottom:12px;padding:6px 4px}.adm td{display:block;border:0;padding:6px 10px}}
 
@@ -1021,6 +1051,7 @@ html[data-page=cabinet].cab-dark .dmenup button:hover,html[data-page=cabinet].ca
 html[data-page=cabinet].cab-dark a.lnk,html[data-page=cabinet].cab-dark .dtrash{color:#ff6b70}
 html[data-page=cabinet].cab-dark .st-v{background:#1d3350;color:#9cc4ff}
 html[data-page=cabinet].cab-dark .adm .achip{background:#1d2227;border-color:#3a4148;color:var(--ink)}html[data-page=cabinet].cab-dark .adm .achip[aria-pressed=true]{background:var(--ink);color:#16191d}html[data-page=cabinet].cab-dark .adm .achip[aria-pressed=true] span{color:#3a4148}
+html[data-page=cabinet].cab-dark .adm .ui-in{background:#1a2c47;color:#8fbaff}html[data-page=cabinet].cab-dark .adm .ui-out,html[data-page=cabinet].cab-dark .adm .ui-eye{background:#262c32;color:#b9c2cb}html[data-page=cabinet].cab-dark .adm .ui-up{background:#16362a;color:#6fdc9b}html[data-page=cabinet].cab-dark .adm .ui-dl{background:#2a2245;color:#c3b1ff}html[data-page=cabinet].cab-dark .adm .ui-edit,html[data-page=cabinet].cab-dark .adm .ui-key{background:#3a2e12;color:#ffc75a}html[data-page=cabinet].cab-dark .adm .ui-del{background:#3d1a1c;color:#ff8a8f}html[data-page=cabinet].cab-dark .adm .uon{background:#1a2c47;color:#8fbaff}html[data-page=cabinet].cab-dark .adm .ubars i{background:#3f5f99}html[data-page=cabinet].cab-dark .adm .ubars i.zero{background:#2c3238}html[data-page=cabinet].cab-dark .adm .ustat{background:#1d2227}
 html[data-page=cabinet].cab-dark .adm .aava{color:hsl(var(--h) 70% 82%);background:hsl(var(--h) 30% 22%)}
 html[data-page=cabinet].cab-dark .adm .acnt{background:#2c3238}html[data-page=cabinet].cab-dark .adm .ame{background:#262c32}
 html[data-page=cabinet].cab-dark .adm .st-on{background:#16362a;color:#6fdc9b}html[data-page=cabinet].cab-dark .adm .st-off{background:#262c32;color:#b9c2cb}
@@ -1153,6 +1184,8 @@ html[data-page=cabinet].cab-dark .dtroot,html[data-page=cabinet].cab-dark .dkid{
 .dleft.ok .dok-i{width:36px;height:36px;border-radius:50%;background:#1f7a46;color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}.dleft.ok .dok-i svg{width:18px;height:18px}
 .dleft.ok .dok-t{display:flex;flex-direction:column;min-width:0}.dleft.ok .dok-t b{color:#14512e}.dleft.ok .dok-t span{color:#3d6b50;font-size:14px}
 .dleft.ok .btn{margin-left:auto}
+/* роль «Сотрудник»: поля только для руководства скрыты (сервер их всё равно не примет) */
+.dcs.emp .adm-only{display:none!important}
 /* статусы договора: белая плашка с цветной точкой; «Закрыт» — залитая зелёная с галочкой */
 .cst{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;line-height:1.2;border-radius:8px;padding:4px 10px;background:#fff;color:var(--ink);border:1px solid #d6dade;white-space:nowrap}
 .cst::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c,#8a939c);flex:none}

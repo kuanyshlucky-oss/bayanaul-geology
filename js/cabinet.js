@@ -1,6 +1,12 @@
 /* Личный кабинет: вход, регистрация, профиль, заявки. Supabase или демо-режим (localStorage). */
 (function(){
 'use strict';
+/* устройство для журнала входов: «Компьютер · Chrome, Windows» (без точных версий) */
+function device(){const u=navigator.userAgent||'';
+  const os=/iPhone|iPad|iPod/.test(u)?(/iPad/.test(u)?'iPad':'iPhone'):/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac OS X|Macintosh/.test(u)?'macOS':/Linux/.test(u)?'Linux':'';
+  const br=/Edg\//.test(u)?'Edge':/YaBrowser/.test(u)?'Яндекс Браузер':/OPR\/|Opera/.test(u)?'Opera':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'';
+  const mob=/Mobi|iPhone|Android/.test(u)&&!/iPad/.test(u),tab=/iPad|Tablet/.test(u);
+  return [(tab?'Планшет':mob?'Телефон':'Компьютер'),[br,os].filter(Boolean).join(', ')].filter(Boolean).join(' · ')}
 const CFG=window.BG_CONFIG||{};
 const LIVE=!!(CFG.supabaseUrl&&CFG.supabaseKey);
 const {$,esc,note}=window.BGU;
@@ -38,7 +44,7 @@ const live={
   async signIn(email,pass,captchaToken){const c=await loadSb();const {data,error}=await c.auth.signInWithPassword({email,password:pass,options:captchaToken?{captchaToken}:undefined});if(error)throw error;return data.user},
   async signOut(){const c=await loadSb();await c.auth.signOut({scope:'local'})},
   async setPassword(p){const c=await loadSb();const s=await c.auth.getSession();if(!s.data.session)throw new Error('Auth session missing!');const {error}=await c.auth.updateUser({password:p,data:{must_change_password:false}});if(error)throw error},
-  async claim(){const c=await loadSb();await c.rpc('claim_session');await c.rpc('log_event',{p_action:'auth.login'})},
+  async claim(){const c=await loadSb();await c.rpc('claim_session');await c.rpc('log_event',{p_action:'auth.login',p_details:{device:device()}})},
   async logOut(){try{const c=await loadSb();await c.rpc('log_event',{p_action:'auth.logout'})}catch(e){}},
   async sessionOk(){const c=await loadSb();const {data,error}=await c.rpc('session_ok');if(error)return true;return data!==false},
   async aal(){const c=await loadSb();const {data,error}=await c.auth.mfa.getAuthenticatorAssuranceLevel();if(error)throw error;return data},
@@ -253,7 +259,7 @@ async function showCab(){
 }
 /* модули docs.js и admin.js грузятся после кабинета: ждём, пока появятся */
 /* код вкладок «Документы» и «Сотрудники» (около 120 КБ) нужен только вошедшим: на публичных страницах не качаем, подгружаем при открытии вкладки */
-const MODSRC={BGDocs:['js/docs.js?v=662f091d','js/autofill.js?v=378e7e18'],BGAdmin:['js/admin.js?v=3bb0d9a9']};
+const MODSRC={BGDocs:['js/docs.js?v=d6a36443','js/autofill.js?v=378e7e18'],BGAdmin:['js/admin.js?v=60b767bf']};
 const mod=async n=>{if(!window[n])(MODSRC[n]||[]).forEach(src=>{if(document.querySelector('script[src="'+src+'"]'))return;const e=document.createElement('script');e.src=src;document.head.appendChild(e)});for(let i=0;i<400&&!window[n];i++)await new Promise(r=>setTimeout(r,25));return window[n]};
 async function paintTab(k,prof){
   const body=$('wk-body');

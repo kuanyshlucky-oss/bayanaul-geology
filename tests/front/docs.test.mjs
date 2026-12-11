@@ -204,3 +204,22 @@ test('без входа раздел документов не показыва�
   assert.equal(p.d.getElementById('d-view'), null);
   p.close();
 });
+
+test('роль «Сотрудник»: нет удаления, суммы, статуса и отметок; руководство всё видит', async () => {
+  const emp = await docsPage({ localStorage: { bg_demo_user: JSON.stringify({ id: 'demo', email: 'e@b.kz' }), bg_demo_profile: JSON.stringify({ full_name: 'Сотрудник', phone: '' }), bg_demo_role: 'employee' } });
+  const root = emp.d.querySelector('.dcs');
+  assert.ok(root.classList.contains('emp'), 'корень помечен для сотрудника');
+  assert.equal(emp.d.querySelector('#d-list [data-act=del]'), null, 'нет «Удалить»');
+  for (const b of emp.d.querySelectorAll('#d-list .ditem .dt')) { click(b); }
+  await emp.settle(60);
+  assert.equal(emp.d.querySelector('#d-list [data-act=kdel], #d-list [data-act=tsign], #d-list [data-act=tpaid], #d-list [data-act=closec], #d-list [data-act=reopen]'), null, 'нет удаления и отметок');
+  assert.equal(emp.d.querySelector('#d-list .dmoney2'), null, 'нет денег по договору');
+  const edit = emp.d.querySelector('#d-list [data-act=edit]');
+  if (edit) { click(edit); await emp.settle(30); const f = emp.d.querySelector('form[data-form=edit]'); assert.ok(f); assert.equal(f.querySelector('[name=amount],[name=status],[name=signed],[name=paid]'), null, 'в правке нет суммы, статуса и отметок'); }
+  assert.deepEqual(emp.errors, []);
+  emp.close();
+  const adm = await docsPage();
+  assert.ok(!adm.d.querySelector('.dcs').classList.contains('emp'));
+  assert.ok(adm.d.querySelector('#d-list [data-act=del]'), 'у руководства есть «Удалить»');
+  adm.close();
+});

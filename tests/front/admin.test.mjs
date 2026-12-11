@@ -240,3 +240,20 @@ test('вкладка «Сотрудники» недоступна сотруд�
   assert.equal(p.d.getElementById('af'), null);
   p.close();
 });
+
+test('карточка сотрудника: открывается по имени, показывает действия, «← Все сотрудники» возвращает к списку', async () => {
+  const card = { id: 'e1', email: 'e@x.kz', role: 'employee', active: true, counts: { login: 2, upload: 1, view: 3, download: 0, edit: 0, delete: 0, denied: 0 }, per_day: [{ d: '2026-12-10', n: 1 }, { d: '2026-12-11', n: 4 }], top: [], last: { at: new Date().toISOString(), action: 'doc.view' }, device: 'Телефон · Safari, iPhone' };
+  const ev = [{ id: 2, at: new Date().toISOString(), action: 'doc.view', target: 'd1', details: { file: 'a.pdf' }, actor_id: 'e1', doc_title: EVIL }, { id: 1, at: new Date().toISOString(), action: 'auth.login', details: { device: 'Телефон · Safari, iPhone' }, actor_id: 'e1' }];
+  const p = await adminPage({ fake: { rpcs: { session_ok: () => ({ data: true, error: null }), storage_usage: () => ({ data: { bytes: 0, files: 0, trash_bytes: 0, trash_docs: 0, old_trash_docs: 0 }, error: null }), audit_list: () => ({ data: [], error: null }), user_card: () => ({ data: card, error: null }), user_events: () => ({ data: ev, error: null }) } } });
+  click(p.d.querySelector('button[data-open="e1"]'));
+  await waitFor(() => p.d.querySelectorAll('#a-ufeed .uev li').length === 2, { msg: 'лента' });
+  assert.equal(p.d.getElementById('a-list').hidden, true);
+  assert.match(p.d.getElementById('a-ufeed').textContent, /Открыл документ/); assert.match(p.d.getElementById('a-ufeed').textContent, /Safari, iPhone/);
+  await waitFor(() => /Сейчас в кабинете/.test(p.d.getElementById('a-uon')?.textContent || ''));
+  assert.equal(p.d.querySelector('img[src="x"]'), null);
+  assert.ok(p.F.calls.some((c) => c.rpc === 'user_events' && c.args.p_user === 'e1'));
+  click(p.d.getElementById('a-back'));
+  assert.equal(p.d.getElementById('a-list').hidden, false);
+  assert.deepEqual(p.errors, []);
+  p.close();
+});

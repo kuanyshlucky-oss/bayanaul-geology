@@ -80,7 +80,7 @@ test('профиль: чужой профиль через update не меня�
 });
 
 test('клиент не видит документы, объекты, журнал и не может вызвать функции документов', async () => {
-  assert.equal((await as(db, cli, `select * from public.documents`)).rows.length, 0);
+  assert.equal((await as(db, cli, `select id from public.documents`)).rows.length, 0);
   assert.equal((await as(db, cli, `select * from public.objects`)).rows.length, 0);
   assert.equal((await as(db, cli, `select * from public.audit_log`)).rows.length, 0);
   await rejects(as(db, cli, `select public.delete_document('11111111-1111-1111-1111-111111111111')`), /Нет доступа/);
@@ -90,25 +90,25 @@ test('клиент не видит документы, объекты, журн�
 });
 
 test('сотрудник видит документы и объекты; уволенный (active=false) — нет', async () => {
-  assert.equal((await as(db, emp, `select * from public.documents`)).rows.length, 1);
+  assert.equal((await as(db, emp, `select id from public.documents`)).rows.length, 1);
   assert.equal((await as(db, emp, `select * from public.objects`)).rows.length, 1);
-  assert.equal((await as(db, { sub: FIRED }, `select * from public.documents`)).rows.length, 0);
+  assert.equal((await as(db, { sub: FIRED }, `select id from public.documents`)).rows.length, 0);
   await rejects(as(db, { sub: FIRED }, `select * from public.suggest_documents('д')`), /Только для сотрудников/);
 });
 
 test('2FA: сессия aal1 не открывает данные сотрудника (миграция 016 — финальное состояние)', async () => {
-  assert.equal((await as(db, { sub: EMP, aal: 'aal1' }, `select * from public.documents`)).rows.length, 0);
-  assert.equal((await as(db, { sub: EMP, aal: undefined }, `select * from public.documents`)).rows.length, 0);
+  assert.equal((await as(db, { sub: EMP, aal: 'aal1' }, `select id from public.documents`)).rows.length, 0);
+  assert.equal((await as(db, { sub: EMP, aal: undefined }, `select id from public.documents`)).rows.length, 0);
 });
 
 test('один вход на аккаунт: чужая сессия теряет доступ после claim_session', async () => {
   const S1 = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1', S2 = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2';
   await as(db, { sub: EMP2, session_id: S1 }, `select public.claim_session()`);
-  assert.equal((await as(db, { sub: EMP2, session_id: S1 }, `select * from public.documents`)).rows.length, 1);
-  assert.equal((await as(db, { sub: EMP2, session_id: S2 }, `select * from public.documents`)).rows.length, 0, 'старое устройство должно быть выкинуто');
+  assert.equal((await as(db, { sub: EMP2, session_id: S1 }, `select id from public.documents`)).rows.length, 1);
+  assert.equal((await as(db, { sub: EMP2, session_id: S2 }, `select id from public.documents`)).rows.length, 0, 'старое устройство должно быть выкинуто');
   await as(db, { sub: EMP2, session_id: S2 }, `select public.claim_session()`);
-  assert.equal((await as(db, { sub: EMP2, session_id: S1 }, `select * from public.documents`)).rows.length, 0);
-  assert.equal((await as(db, { sub: EMP2, session_id: S2 }, `select * from public.documents`)).rows.length, 1);
+  assert.equal((await as(db, { sub: EMP2, session_id: S1 }, `select id from public.documents`)).rows.length, 0);
+  assert.equal((await as(db, { sub: EMP2, session_id: S2 }, `select id from public.documents`)).rows.length, 1);
   await db.query(`update public.profiles set current_session=null where id=$1`, [EMP2]);
 });
 
@@ -122,7 +122,8 @@ test('объекты: создаёт и правит только руковод
 
 test('документ: сотрудник правит только разрешённые колонки', async () => {
   const id = '11111111-1111-1111-1111-111111111111';
-  await as(db, emp, `update public.documents set title='Договор №1 (ред.)', amount=1500.5, signed=true where id='${id}'`);
+  await as(db, emp, `update public.documents set title='Договор №1 (ред.)' where id='${id}'`);
+  await as(db, admin, `update public.documents set amount=1500.5, signed=true where id='${id}'`);
   await rejects(as(db, emp, `update public.documents set created_by='${EMP2}' where id='${id}'`), /permission denied/);
   await rejects(as(db, emp, `update public.documents set deleted_at=now() where id='${id}'`), /permission denied/);
   await rejects(as(db, emp, `update public.documents set current_version_id=null where id='${id}'`), /permission denied/);
@@ -131,9 +132,9 @@ test('документ: сотрудник правит только разре�
 
 test('документ: проверки значений (сумма, статус, тип)', async () => {
   const id = '11111111-1111-1111-1111-111111111111';
-  await rejects(as(db, emp, `update public.documents set amount=-1 where id='${id}'`), /documents_amount_check/);
-  await rejects(as(db, emp, `update public.documents set amount=100000000000 where id='${id}'`), /documents_amount_check/);
-  await rejects(as(db, emp, `update public.documents set status='bogus' where id='${id}'`), /documents_status_check/);
+  await rejects(as(db, admin, `update public.documents set amount=-1 where id='${id}'`), /documents_amount_check/);
+  await rejects(as(db, admin, `update public.documents set amount=100000000000 where id='${id}'`), /documents_amount_check/);
+  await rejects(as(db, admin, `update public.documents set status='bogus' where id='${id}'`), /documents_status_check/);
   await rejects(as(db, emp, `update public.documents set doc_type='bogus' where id='${id}'`), /documents_doc_type_check/);
 });
 
@@ -161,23 +162,33 @@ test('привязка к удалённому договору запрещен
   await rejects(as(db, admin, `update public.documents set parent_id='${D}' where id='${K}'`), /только к действующему договору/);
 });
 
-test('корзина: сотрудник удаляет только свои, не чужие; чужое видит только руководство', async () => {
+test('корзина: сотрудник не удаляет даже свой документ (миграция 024); удалённое видит только руководство', async () => {
   const MINE = '44444444-4444-4444-4444-444444444444';
   await db.query(`insert into public.documents (id, doc_type, title, created_by) values ($1,'act','Моё',$2)`, [MINE, EMP2]);
-  await rejects(as(db, emp, `select public.delete_document('${MINE}')`), /только свои документы/);
-  await as(db, emp2, `select public.delete_document('${MINE}')`);
-  assert.equal((await as(db, emp, `select * from public.documents where id='${MINE}'`)).rows.length, 0, 'сотрудник не видит удалённое');
-  assert.equal((await as(db, admin, `select * from public.documents where id='${MINE}'`)).rows.length, 1, 'руководство видит корзину');
+  await rejects(as(db, emp, `select public.delete_document('${MINE}')`), /только руководство/);
+  await rejects(as(db, emp2, `select public.delete_document('${MINE}')`), /только руководство/, 'и свой тоже');
+  await as(db, admin, `select public.delete_document('${MINE}')`);
+  assert.equal((await as(db, emp, `select id from public.documents where id='${MINE}'`)).rows.length, 0, 'сотрудник не видит удалённое');
+  assert.equal((await as(db, admin, `select id from public.documents where id='${MINE}'`)).rows.length, 1, 'руководство видит корзину');
   await rejects(as(db, emp2, `select public.restore_document('${MINE}')`), /только руководство/);
   await as(db, admin, `select public.restore_document('${MINE}')`);
-  assert.equal((await as(db, emp, `select * from public.documents where id='${MINE}'`)).rows.length, 1);
+  assert.equal((await as(db, emp, `select id from public.documents where id='${MINE}'`)).rows.length, 1);
 });
 
-test('корзина: сотрудник не может удалить свой документ старше 30 дней; руководство может', async () => {
-  const OLD = '55555555-5555-5555-5555-555555555555';
-  await db.query(`insert into public.documents (id, doc_type, title, created_by, created_at) values ($1,'act','Старый',$2, now() - interval '31 days')`, [OLD, EMP]);
-  await rejects(as(db, emp, `select public.delete_document('${OLD}')`), /30 дней/);
-  await as(db, admin, `select public.delete_document('${OLD}')`);
+test('сотрудник: сумма скрыта, статус/срок/подпись/оплату/сумму не меняет; руководство — может (миграция 024)', async () => {
+  const id = '11111111-1111-1111-1111-111111111111';
+  await as(db, admin, `update public.documents set amount=250000 where id='${id}'`);
+  await rejects(as(db, emp, `select amount from public.documents where id='${id}'`), /permission denied/);
+  await rejects(as(db, emp, `select * from public.documents`), /permission denied/);
+  assert.equal((await as(db, emp, `select * from public.doc_amounts(array['${id}']::uuid[])`)).rows.length, 0, 'сотруднику суммы не отдаются');
+  assert.equal(Number((await as(db, admin, `select amount from public.doc_amounts(array['${id}']::uuid[])`)).rows[0].amount), 250000);
+  await rejects(as(db, emp, `update public.documents set amount=1 where id='${id}'`), /Сумму меняет только руководство/);
+  await rejects(as(db, emp, `update public.documents set status='closed' where id='${id}'`), /Статус и срок/);
+  await rejects(as(db, emp, `update public.documents set valid_until='2030-01-01' where id='${id}'`), /Статус и срок/);
+  await rejects(as(db, emp, `update public.documents set signed=not signed where id='${id}'`), /Подписан/);
+  await rejects(as(db, emp, `update public.documents set paid=not paid where id='${id}'`), /Оплачен/);
+  await as(db, emp, `update public.documents set doc_number='А-1', signed=signed where id='${id}'`);
+  await as(db, admin, `update public.documents set status='active', signed=true where id='${id}'`);
 });
 
 test('нельзя удалить уже удалённый или несуществующий документ', async () => {
@@ -272,4 +283,25 @@ test('все SECURITY DEFINER функции закрепляют search_path (�
 test('миграция 004 при выключенной автовыдаче прав: аноним всё равно может оставить заявку с сайта', async () => {
   const strict = await migratedDb(99, { autoGrant: false });
   await as(strict, null, `insert into public.requests (name, phone) values ('Иван','+77001112233')`);
+});
+
+test('карточка сотрудника (025): устройство входа, лента и сводка — только руководству', async () => {
+  const D = '11111111-1111-1111-1111-111111111111';
+  await as(db, emp, `select public.log_event('auth.login', '{"device":"Компьютер · Chrome, Windows","x":"лишнее"}'::jsonb)`);
+  await as(db, emp, `select public.log_event('doc.denied', $1::jsonb)`, [JSON.stringify({ what: 'удаление', doc: D, evil: 1 })]);
+  await rejects(as(db, emp, `select public.log_event('doc.delete', null)`), /Неизвестное событие/);
+  const last = await db.query(`select action, target, details from public.audit_log where user_id=$1 order by id desc limit 2`, [EMP]);
+  assert.deepEqual(last.rows[0], { action: 'doc.denied', target: D, details: { what: 'удаление' } });
+  assert.deepEqual(last.rows[1].details, { device: 'Компьютер · Chrome, Windows' }, 'лишние поля не пишутся');
+  await rejects(as(db, emp, `select public.user_card('${EMP}', 30)`), /Только для руководства/);
+  await rejects(as(db, emp, `select * from public.user_events('${EMP2}')`), /Только для руководства/);
+  const c = (await as(db, admin, `select public.user_card('${EMP}', 30) c`)).rows[0].c;
+  assert.equal(c.email, 'emp@x.kz'); assert.equal(c.device, 'Компьютер · Chrome, Windows');
+  assert.ok(c.counts.login >= 1); assert.equal(c.counts.denied, 1); assert.equal(c.per_day.length, 30);
+  const all = (await as(db, admin, `select action, doc_title from public.user_events('${EMP}')`)).rows;
+  assert.ok(all.some((r) => r.action === 'doc.denied' && String(r.doc_title).startsWith('Договор №1')));
+  const auth = (await as(db, admin, `select action from public.user_events('${EMP}', 50, null, 'auth')`)).rows;
+  assert.ok(auth.length && auth.every((r) => r.action.startsWith('auth.')));
+  const none = (await as(db, admin, `select 1 from public.user_events('${EMP}', 50, null, null, null, 'нет-такого%_')`)).rows;
+  assert.equal(none.length, 0);
 });

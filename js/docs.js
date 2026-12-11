@@ -64,8 +64,15 @@ async function fn(name,body){
 }
 const ck=r=>{if(r.error)throw new Error(r.error.message||'Ошибка');return r.data};
 const sha256=async f=>{try{const h=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return null}};
-const DOCSEL='id,object_id,doc_type,title,doc_number,doc_date,keywords,current_version_id,updated_at,deleted_at,parent_id,status,valid_until,signed,paid,amount';
-const KIDSEL='id,doc_type,title,doc_number,doc_date,parent_id,updated_at,signed,paid,amount';
+const DOCSEL='id,object_id,doc_type,title,doc_number,doc_date,keywords,current_version_id,updated_at,deleted_at,parent_id,status,valid_until,signed,paid';
+const KIDSEL='id,doc_type,title,doc_number,doc_date,parent_id,updated_at,signed,paid';
+/* суммы видит только руководство: колонка amount закрыта для прямого чтения, отдаёт её функция doc_amounts */
+async function withAmounts(c,rows){
+  if(!rows.length||!isAdmin())return rows;
+  try{const a=ck(await c.rpc('doc_amounts',{p_ids:rows.map(r=>r.id)}))||[];const m=new Map(a.map(x=>[x.id,x.amount]));return rows.map(r=>({...r,amount:m.has(r.id)?m.get(r.id):null}))}catch(e){return rows}
+}
+/* сервер отказал (нет прав) — оставляем след в журнале, чтобы руководство видело попытку */
+function denied(c,e,what,id){if(/только руководство/i.test(String(e&&e.message)))c.rpc('log_event',{p_action:'doc.denied',p_details:{what,doc:id}}).then(()=>{},()=>{})}
 const live={
   async me(){const c=await client();const {data}=await c.auth.getSession();const u=data.session&&data.session.user;if(!u)return null;
     const r=await c.from('profiles').select('role,active').eq('id',u.id).maybeSingle();
@@ -75,7 +82,7 @@ const live={
     const c=await client();let q=c.from('documents').select(DOCSEL);
     if(!trash)q=q.eq('doc_type',obj);
     q=trash?q.not('deleted_at','is',null):q.is('deleted_at',null);
-    const ds=ck(await q.order('updated_at',{ascending:false}).limit(1000))||[];if(!ds.length)return [];
+    const ds=await withAmounts(c,ck(await q.order('updated_at',{ascending:false}).limit(1000))||[]);if(!ds.length)return [];
     const vs=ck(await c.from('document_versions').select('id,document_id,version_no,file_name,size_bytes,created_at,comment,index_status,index_error').in('document_id',ds.map(d=>d.id)).order('version_no',{ascending:false}))||[];
     return ds.map(d=>({...d,current:d.current_version_id,versions:vs.filter(v=>v.document_id===d.id)}));
   },
@@ -84,7 +91,7 @@ const live={
   },
   async children(ids){
     if(!ids.length)return [];const c=await client();
-    return ck(await c.from('documents').select(KIDSEL).in('parent_id',ids).is('deleted_at',null).order('doc_date',{ascending:false,nullsFirst:false}).limit(1000))||[];
+    return withAmounts(c,ck(await c.from('documents').select(KIDSEL).in('parent_id',ids).is('deleted_at',null).order('doc_date',{ascending:false,nullsFirst:false}).limit(1000))||[]);
   },
   async attention(){
     const c=await client();
@@ -112,15 +119,15 @@ const live={
     const c=await client(),vid=crypto.randomUUID(),path=vid+'/file.'+ext(p.file.name),mime=p.file.type||'application/octet-stream';
     const up=await c.storage.from('documents').upload(path,p.file,{contentType:mime,upsert:false});if(up.error)throw new Error(up.error.message);
     const id=ck(await c.rpc('upload_document',{p_document:p.docId||null,p_object:null,p_request:null,p_type:p.type||null,p_title:p.title||null,p_version:vid,p_path:path,p_name:p.file.name,p_mime:mime,p_size:p.file.size,p_sha:await sha256(p.file),p_comment:p.comment||null}));
-    if(!p.docId){const m={};if(p.number)m.doc_number=p.number;if(p.date)m.doc_date=p.date;if(p.keywords&&p.keywords.length)m.keywords=p.keywords;if(p.parent)m.parent_id=p.parent;if(p.status)m.status=p.status;if(p.until)m.valid_until=p.until;if(p.signed)m.signed=true;if(p.paid)m.paid=true;if(p.amount)m.amount=p.amount;
+    if(!p.docId){const m={};if(p.number)m.doc_number=p.number;if(p.date)m.doc_date=p.date;if(p.keywords&&p.keywords.length)m.keywords=p.keywords;if(p.parent)m.parent_id=p.parent;if(isAdmin()){if(p.status)m.status=p.status;if(p.until)m.valid_until=p.until;if(p.signed)m.signed=true;if(p.paid)m.paid=true;if(p.amount)m.amount=p.amount}
       if(Object.keys(m).length)await c.from('documents').update(m).eq('id',id)}
     let idx='',dup='';try{const r=await fn('index-document',{version_id:vid});if(r&&r.duplicates&&r.duplicates.length)dup=' Внимание: такой же файл уже есть в документе «'+r.duplicates[0].title+'»'+(r.duplicates.length>1?' (и ещё '+(r.duplicates.length-1)+')':'')+'.';if(r&&r.status&&r.status!=='done')idx=r.message||''}catch(e){idx='Файл загружен, но не прочитан для поиска: '+e.message}
     if(p.ocr){try{const pages=await p.ocr;if(pages&&pages.some(x=>x.text&&x.text.trim().length>10)){const r=await fn('index-document',{version_id:vid,ocr_pages:pages});if(r&&r.status==='done')idx=''}else idx=idx||'Скан не удалось распознать: поиск по тексту недоступен.'}catch(e){idx='Файл загружен, но распознать скан не получилось: '+e.message}}
     return idx||dup?(idx||'Документ загружен.')+dup:'';
   },
-  async update(id,m){const c=await client();ck(await c.from('documents').update(m).eq('id',id))},
+  async update(id,m){const c=await client();try{ck(await c.from('documents').update(m).eq('id',id))}catch(e){denied(c,e,'изменение данных',id);throw e}},
   async setCurrent(vid){const c=await client();ck(await c.rpc('make_current_version',{p_version:vid}))},
-  async remove(id){const c=await client();ck(await c.rpc('delete_document',{p_id:id}))},
+  async remove(id){const c=await client();try{ck(await c.rpc('delete_document',{p_id:id}))}catch(e){denied(c,e,'удаление',id);throw e}},
   async restore(id){const c=await client();ck(await c.rpc('restore_document',{p_id:id}))},
   async suggest(q){const c=await client();return ck(await c.rpc('suggest_documents',{q,lim:8}))||[]},
   async history(id,all){const c=await client();return ck(await c.rpc('doc_history',{p_doc:id,p_all:!!all}))||[]},
@@ -133,7 +140,7 @@ const live={
 const D=()=>window.BGDocsDemo;
 const mem=new Map();
 const demo={
-  async me(){try{return JSON.parse(localStorage.getItem('bg_demo_user'))?{id:'demo',role:'admin'}:null}catch(e){return null}},
+  async me(){try{return JSON.parse(localStorage.getItem('bg_demo_user'))?{id:'demo',role:localStorage.getItem('bg_demo_role')==='employee'?'employee':'admin'}:null}catch(e){return null}},
   async objects(){return SECS.slice()},
   async docs(obj,trash){return D().docs.filter(d=>(trash||d.doc_type===obj)&&!!d.deleted===!!trash).map(d=>({...d,current_version_id:d.current,versions:d.versions.slice().sort((a,b)=>b.version_no-a.version_no)}))},
   async contracts(){return D().docs.filter(d=>d.doc_type==='contract'&&!d.deleted).map(d=>({id:d.id,title:d.title,doc_number:d.doc_number,doc_date:d.doc_date,status:d.status||null,valid_until:d.valid_until||null}))},
@@ -203,6 +210,7 @@ async function access(){
 async function render(){
   if(!root)return;
   if(!(await access())){msg('Раздел для сотрудников. Войдите в аккаунт.');return}
+  root.classList.toggle('emp',!isAdmin());
   if(!LIVE&&!D()){try{await loadJs('js/docs-demo.js')}catch(e){msg('Не удалось загрузить демо-данные.');return}}
   root.innerHTML='<p class="demo">Загрузка…</p>';
   try{S.objects=await api.objects()}catch(e){msg('Не удалось загрузить разделы: '+esc(e.message));return}
@@ -341,7 +349,7 @@ function pageHtml(d){
        <button type="button" data-act="vers">Версии и обновление файла (${d.versions.length})</button>
        <button type="button" data-act="hist">История документа</button>
        <button type="button" data-act="edit">Изменить название и данные</button>
-       <button type="button" data-act="del" class="danger">Удалить</button></div></details>
+       ${isAdmin()?'<button type="button" data-act="del" class="danger">Удалить</button>':''}</div></details>
      </div></div>
     ${(d.keywords||[]).length?`<p class="dkw">${d.keywords.map(k=>`<span>${esc(k)}</span>`).join('')}</p>`:''}
     ${S.up&&S.upParent===d.id?uploadForm():''}
@@ -410,13 +418,13 @@ function uploadForm(){
     <label>Название <small>(можно не заполнять — возьмём имя файла)</small><input id="u-title" maxlength="250"></label>
     <label>Тип документа<select id="u-type">${typeOpts(t0)}</select></label>
     <label id="u-plab" ${DEP(t0)?'':'hidden'}>К какому договору относится<select id="u-parent">${contractOpts(S.upParent)}</select></label>
-    <div class="cols" id="u-cbox" ${t0==='contract'?'':'hidden'}><label>Статус договора<select id="u-status">${Object.entries(STAT).map(([k,v])=>`<option value="${k}" ${k==='active'?'selected':''}>${v[0]}</option>`).join('')}</select></label>
+    <div class="cols adm-only" id="u-cbox" ${t0==='contract'?'':'hidden'}><label>Статус договора<select id="u-status">${Object.entries(STAT).map(([k,v])=>`<option value="${k}" ${k==='active'?'selected':''}>${v[0]}</option>`).join('')}</select></label>
      <label>Действует до<input id="u-until" type="date"></label></div>
-    <label class="chk"><input id="u-signed" type="checkbox"> Подписан (загружаю подписанный экземпляр)</label>
-    <label class="chk" id="u-paidl" ${t0==='invoice'?'':'hidden'}><input id="u-paid" type="checkbox"> Оплачен</label>
+    <label class="chk adm-only"><input id="u-signed" type="checkbox"> Подписан (загружаю подписанный экземпляр)</label>
+    <label class="chk adm-only" id="u-paidl" ${t0==='invoice'?'':'hidden'}><input id="u-paid" type="checkbox"> Оплачен</label>
     <p class="demo" id="u-phint" style="margin:0" hidden>Договор не выбран: документ не попадёт в состав договора. Привязать можно и позже: «Ещё → Изменить название и данные».</p>
     <details class="dmore"><summary>Номер, дата, ключевые слова</summary>
-     <div class="cols"><label>Сумма, ₸<input id="u-amount" inputmode="decimal" maxlength="20"></label><label>Номер<input id="u-num" maxlength="60"></label><label>Дата документа<input id="u-date" type="date"></label>
+     <div class="cols"><label class="adm-only">Сумма, ₸<input id="u-amount" inputmode="decimal" maxlength="20"></label><label>Номер<input id="u-num" maxlength="60"></label><label>Дата документа<input id="u-date" type="date"></label>
      <label class="full">Ключевые слова (через запятую)<input id="u-kw" maxlength="200"></label></div>
      <p class="demo" style="margin-top:6px">Номер, дату, тип и ключевые слова мы подставляем из файла сами: проверьте их перед загрузкой.</p></details>
     <div class="act"><button class="btn p" type="submit">Загрузить</button><button class="btn o" type="button" id="u-cancel">Отмена</button><span class="err" id="u-err" role="alert"></span></div>
@@ -489,7 +497,7 @@ function bindUpload(){
     const b=f.querySelector('button[type=submit]');b.disabled=true;note(er,job?'Загружаем файл и дожидаемся распознавания скана…':'Загружаем и читаем файл…',true);
     try{
       const ptype=$('u-type').value,parent=DEP(ptype)?($('u-parent').value||null):null;
-      const isCt=ptype==='contract',w=await api.upload({file,parent,status:isCt?$('u-status').value:null,until:isCt?$('u-until').value:'',signed:$('u-signed').checked,paid:ptype==='invoice'&&$('u-paid').checked,amount:parseAmt($('u-amount').value),title:$('u-title').value.trim(),type:ptype,number:$('u-num').value.trim(),date:$('u-date').value,keywords:$('u-kw').value.split(',').map(s=>s.trim()).filter(Boolean),ocr:job});
+      const isCt=ptype==='contract'&&isAdmin(),A=isAdmin(),w=await api.upload({file,parent,status:isCt?$('u-status').value:null,until:isCt?$('u-until').value:'',signed:A&&$('u-signed').checked,paid:A&&ptype==='invoice'&&$('u-paid').checked,amount:A?parseAmt($('u-amount').value):null,title:$('u-title').value.trim(),type:ptype,number:$('u-num').value.trim(),date:$('u-date').value,keywords:$('u-kw').value.split(',').map(s=>s.trim()).filter(Boolean),ocr:job});
       S.up=false;const ut=$('u-type').value;
       if(parent){S.obj='contract';S.kidsOpen.add(parent);S.flash=parent;S.grpOpen.add(parent+':'+ut)}else if(TYPES[ut])S.obj=ut;
       S.upParent=null;S.upType=null;await loadDocs();drawDocs();note($('d-msg'),w||'Документ загружен.',!w);scrollFlash();
@@ -585,7 +593,7 @@ function docHtml(d){
      <button type="button" data-act="vers">Версии и обновление файла (${d.versions.length})</button>
      <button type="button" data-act="hist">История документа</button>
      <button type="button" data-act="edit">Изменить название и данные</button>
-     <button type="button" data-act="del" class="danger">Удалить</button></div></details>`}
+     ${isAdmin()?'<button type="button" data-act="del" class="danger">Удалить</button>':''}</div></details>`}
    </div></div>
    ${(d.keywords||[]).length?`<p class="dkw">${d.keywords.map(k=>`<span>${esc(k)}</span>`).join('')}</p>`:''}
    ${edit?editHtml(d):''}${open?versHtml(d):''}${S.hist.has(d.id)?'<div class="dpanel dhist" data-hist="'+esc(d.id)+'"><p class="demo">Загрузка истории…</p></div>':''}
@@ -627,13 +635,14 @@ function moneyOf(c,kids){
 }
 function leftHtml(d,kids){
   const closed=d.status==='closed',items=leftover(d,kids);
-  if(closed&&!items.length)return `<div class="dleft ok"><span class="dok-i">${CKI}</span><div class="dok-t"><b>Договор закрыт</b><span>Всё подписано и оплачено.</span></div><button class="btn o sm" type="button" data-act="reopen">Открыть заново</button></div>`;
-  if(!items.length)return `<div class="dleft ok"><b>Всё подписано и оплачено</b><span>Можно закрывать договор.</span><button class="btn p sm" type="button" data-act="closec">Закрыть договор</button></div>`;
-  const head=closed?`<b>Договор отмечен закрытым, но не всё готово (${items.length})</b> <button class="btn o sm" type="button" data-act="reopen">Открыть заново</button>`:`<b>Что осталось по договору (${items.length})</b>`;
+  if(closed&&!items.length)return `<div class="dleft ok"><span class="dok-i">${CKI}</span><div class="dok-t"><b>Договор закрыт</b><span>Всё подписано и оплачено.</span></div>${isAdmin()?'<button class="btn o sm" type="button" data-act="reopen">Открыть заново</button>':''}</div>`;
+  if(!items.length)return `<div class="dleft ok"><b>Всё подписано и оплачено</b><span>${isAdmin()?'Можно закрывать договор.':'Закрыть договор может руководство.'}</span>${isAdmin()?'<button class="btn p sm" type="button" data-act="closec">Закрыть договор</button>':''}</div>`;
+  const head=closed?`<b>Договор отмечен закрытым, но не всё готово (${items.length})</b> ${isAdmin()?'<button class="btn o sm" type="button" data-act="reopen">Открыть заново</button>':''}`:`<b>Что осталось по договору (${items.length})</b>`;
   return `<div class="dleft">${head}<ul>${items.map(i=>`<li><span class="st st-${i.k==='act'?'n':'w'}">${esc(i.t)}</span>${i.title?` <span class="lt">${esc(i.title)}</span>`:''}
-   ${i.k==='sign'?`<button class="btn o sm" type="button" data-act="tsign" data-k="${esc(i.id)}">Отметить подписанным</button>`:i.k==='pay'?`<button class="btn o sm" type="button" data-act="tpaid" data-k="${esc(i.id)}">Отметить оплаченным</button>`:i.k==='inv'?`<button class="btn o sm" type="button" data-act="addkid" data-t="invoice">＋ Добавить счёт</button>`:`<button class="btn o sm" type="button" data-act="addkid" data-t="act">＋ Добавить акт</button>`}</li>`).join('')}</ul></div>`;
+   ${i.k==='sign'?(!isAdmin()?'':`<button class="btn o sm" type="button" data-act="tsign" data-k="${esc(i.id)}">Отметить подписанным</button>`):i.k==='pay'?(!isAdmin()?'':`<button class="btn o sm" type="button" data-act="tpaid" data-k="${esc(i.id)}">Отметить оплаченным</button>`):i.k==='inv'?`<button class="btn o sm" type="button" data-act="addkid" data-t="invoice">＋ Добавить счёт</button>`:`<button class="btn o sm" type="button" data-act="addkid" data-t="act">＋ Добавить акт</button>`}</li>`).join('')}</ul></div>`;
 }
 function sumHtml(d,kids){
+  if(!isAdmin())return '';
   const m=moneyOf(d,kids),pc=v=>m.tot?Math.max(0,Math.min(100,v/m.tot*100)):0;
   if(!m.tot&&!m.inv)return '';
   const cell=(l,v,c)=>`<div><span>${l}</span><b${c?` class="${c}"`:''}>${money(v)}</b></div>`;
@@ -651,7 +660,7 @@ function kidsHtml(d,kids){
     const ks=kids.filter(k=>k.doc_type===t).sort((x,y)=>String(y.doc_date||'').localeCompare(String(x.doc_date||''))),key=d.id+':'+t,all=S.grpOpen.has(key),shown=all?ks:ks.slice(0,GRP_N);
     return `<li class="dbg" data-g="${t}"><div class="dbgh"><span class="tg2">${esc(TYPES[t])} <small>${ks.length}</small></span><button class="btn o sm" type="button" data-act="addkid" data-t="${t}">＋ Добавить</button></div>
      ${ks.length?`<ul>${shown.map(k=>`<li class="dkrow ${S.flash===k.id?'flash':''}"><button type="button" class="dkid" data-act="kopen" data-k="${esc(k.id)}" title="Открыть документ"><b>${esc(k.title)}</b><span class="sub">${esc([k.doc_number?'№ '+k.doc_number:'',k.doc_date?fd(k.doc_date):'',k.doc_type==='invoice'&&k.amount?money(k.amount):''].filter(Boolean).join(' · '))}</span></button>
-      <span class="dkact"><button class="st st-${k.signed?'g':'w'} stbtn" type="button" data-act="tsign" data-k="${esc(k.id)}" title="Нажмите, чтобы изменить отметку">${k.signed?'Подписан':'Не подписан'}</button>${k.doc_type==='invoice'?`<button class="st st-${k.paid?'g':'w'} stbtn" type="button" data-act="tpaid" data-k="${esc(k.id)}" title="Нажмите, чтобы изменить отметку">${k.paid?'Оплачен':'Не оплачен'}</button>`:''}<span class="dkbtn"><button class="ibtn" type="button" data-act="kdl" data-k="${esc(k.id)}" aria-label="Скачать" title="Скачать"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg></button><details class="dmenu"><summary class="ibtn" aria-label="Ещё действия" title="Ещё"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="dmenup"><button type="button" data-act="kopen" data-k="${esc(k.id)}">Открыть</button><button type="button" data-act="kdl" data-k="${esc(k.id)}">Скачать</button><button type="button" data-act="tsign" data-k="${esc(k.id)}">${k.signed?'Отметить неподписанным':'Отметить подписанным'}</button>${k.doc_type==='invoice'?`<button type="button" data-act="tpaid" data-k="${esc(k.id)}">${k.paid?'Отметить неоплаченным':'Отметить оплаченным'}</button>`:''}<button type="button" data-act="gokid" data-k="${esc(k.id)}" data-t="${esc(k.doc_type)}">Открыть в разделе</button><button type="button" data-act="kdel" data-k="${esc(k.id)}" class="danger">Удалить</button></div></details></span></span></li>`).join('')}</ul>
+      <span class="dkact">${isAdmin()?`<button class="st st-${k.signed?'g':'w'} stbtn" type="button" data-act="tsign" data-k="${esc(k.id)}" title="Нажмите, чтобы изменить отметку">${k.signed?'Подписан':'Не подписан'}</button>${k.doc_type==='invoice'?`<button class="st st-${k.paid?'g':'w'} stbtn" type="button" data-act="tpaid" data-k="${esc(k.id)}" title="Нажмите, чтобы изменить отметку">${k.paid?'Оплачен':'Не оплачен'}</button>`:''}`:`<span class="st st-${k.signed?'g':'w'}">${k.signed?'Подписан':'Не подписан'}</span>${k.doc_type==='invoice'?`<span class="st st-${k.paid?'g':'w'}">${k.paid?'Оплачен':'Не оплачен'}</span>`:''}`}<span class="dkbtn"><button class="ibtn" type="button" data-act="kdl" data-k="${esc(k.id)}" aria-label="Скачать" title="Скачать"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg></button><details class="dmenu"><summary class="ibtn" aria-label="Ещё действия" title="Ещё"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="dmenup"><button type="button" data-act="kopen" data-k="${esc(k.id)}">Открыть</button><button type="button" data-act="kdl" data-k="${esc(k.id)}">Скачать</button>${isAdmin()?`<button type="button" data-act="tsign" data-k="${esc(k.id)}">${k.signed?'Отметить неподписанным':'Отметить подписанным'}</button>${k.doc_type==='invoice'?`<button type="button" data-act="tpaid" data-k="${esc(k.id)}">${k.paid?'Отметить неоплаченным':'Отметить оплаченным'}</button>`:''}`:''}<button type="button" data-act="gokid" data-k="${esc(k.id)}" data-t="${esc(k.doc_type)}">Открыть в разделе</button>${isAdmin()?`<button type="button" data-act="kdel" data-k="${esc(k.id)}" class="danger">Удалить</button>`:''}</div></details></span></span></li>`).join('')}</ul>
       ${ks.length>GRP_N?`<button type="button" class="lnk dgmore" data-act="grp" data-g="${key}">${all?'Свернуть':'Показать все ('+ks.length+')'}</button>`:''}`:'<p class="dgempty">Пока пусто</p>'}</li>`;
   }).join('');
   return `<div class="dpanel dkids"><div class="dtmain"><span class="tg">Главный</span> ${esc(d.title)}</div>
@@ -668,11 +677,11 @@ function editHtml(d){
    <label>Название<input name="title" maxlength="250" value="${esc(d.title)}"></label>
    <label>Тип<select name="type">${typeOpts(d.doc_type)}</select></label>
    ${d.doc_type==='contract'?'':`<label class="full">К какому договору относится<select name="parent">${contractOpts(d.parent_id,d.id)}</select></label>`}
-   ${d.doc_type==='contract'?`<label>Статус договора<select name="status"><option value="">— не указан —</option>${Object.entries(STAT).map(([k,v])=>`<option value="${k}" ${d.status===k?'selected':''}>${v[0]}</option>`).join('')}</select></label>
+   ${d.doc_type==='contract'&&isAdmin()?`<label>Статус договора<select name="status"><option value="">— не указан —</option>${Object.entries(STAT).map(([k,v])=>`<option value="${k}" ${d.status===k?'selected':''}>${v[0]}</option>`).join('')}</select></label>
    <label>Действует до<input name="until" type="date" value="${esc(d.valid_until||'')}"></label>`:''}
-   <label class="chk full"><input name="signed" type="checkbox" ${d.signed?'checked':''}> Подписан (есть подписанный экземпляр)</label>
-   ${d.doc_type==='invoice'?`<label class="chk full"><input name="paid" type="checkbox" ${d.paid?'checked':''}> Оплачен</label>`:''}
-   <label>Сумма, ₸<input name="amount" inputmode="decimal" maxlength="20" value="${d.amount?esc(String(d.amount)):''}"></label>
+   ${isAdmin()?`<label class="chk full"><input name="signed" type="checkbox" ${d.signed?'checked':''}> Подписан (есть подписанный экземпляр)</label>`:''}
+   ${d.doc_type==='invoice'&&isAdmin()?`<label class="chk full"><input name="paid" type="checkbox" ${d.paid?'checked':''}> Оплачен</label>`:''}
+   ${isAdmin()?`<label>Сумма, ₸<input name="amount" inputmode="decimal" maxlength="20" value="${d.amount?esc(String(d.amount)):''}"></label>`:''}
    <label>Номер<input name="num" maxlength="60" value="${esc(d.doc_number||'')}"></label>
    <label>Дата<input name="date" type="date" value="${esc(d.doc_date||'')}"></label>
    <label class="full">Ключевые слова (через запятую)<input name="kw" maxlength="200" value="${esc((d.keywords||[]).join(', '))}"></label>
@@ -740,7 +749,8 @@ function bindList(){
     e.preventDefault();const f=e.target,li=f.closest('.ditem'),id=li.dataset.id,er=f.querySelector('.err'),btn=f.querySelector('button[type=submit]');
     try{
       if(f.dataset.form==='edit'){
-        const m={title:f.title.value.trim(),doc_type:f.type.value,parent_id:DEP(f.type.value)&&f.parent?(f.parent.value||null):null,doc_number:f.num.value.trim()||null,doc_date:f.date.value||null,signed:f.signed.checked,paid:f.type.value==='invoice'&&f.paid?f.paid.checked:false,amount:parseAmt(f.amount.value),status:f.type.value==='contract'&&f.status?(f.status.value||null):null,valid_until:f.type.value==='contract'&&f.until?(f.until.value||null):null,keywords:f.kw.value.split(',').map(s=>s.trim()).filter(Boolean)};
+        const m={title:f.title.value.trim(),doc_type:f.type.value,parent_id:DEP(f.type.value)&&f.parent?(f.parent.value||null):null,doc_number:f.num.value.trim()||null,doc_date:f.date.value||null,keywords:f.kw.value.split(',').map(s=>s.trim()).filter(Boolean)};
+        if(isAdmin())Object.assign(m,{signed:f.signed.checked,paid:f.type.value==='invoice'&&f.paid?f.paid.checked:false,amount:parseAmt(f.amount.value),status:f.type.value==='contract'&&f.status?(f.status.value||null):null,valid_until:f.type.value==='contract'&&f.until?(f.until.value||null):null});
         if(!m.title){note(er,'Укажите название.');return}
         btn.disabled=true;await api.update(id,m);S.edit=null;return redraw();
       }

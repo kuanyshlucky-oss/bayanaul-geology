@@ -56,7 +56,7 @@ test('загрузка: проверки (расширение, путь, раз
   await rejects(upload({ sub: CLI }, { v: V(10) }), /Нет доступа/);
   await rejects(upload(emp, { doc: '99999999-9999-9999-9999-999999999999', v: V(10) }), /не найден/);
   const d = (await upload(emp, { v: V(11), title: 'Для удаления' })).rows[0].id;
-  await as(db, emp, `select public.delete_document($1)`, [d]);
+  await as(db, admin, `select public.delete_document($1)`, [d]);
   await rejects(upload(emp, { doc: d, v: V(12) }), /не найден/);
 });
 
@@ -83,7 +83,7 @@ test('make_current_version: переключает версию; чужой/не
   assert.equal((await db.query(`select current_version_id c from public.documents where id=$1`, [d])).rows[0].c, V(20));
   await rejects(as(db, emp, `select public.make_current_version(gen_random_uuid())`), /Версия не найдена/);
   await rejects(as(db, { sub: CLI }, `select public.make_current_version($1)`, [V(21)]), /Нет доступа/);
-  await as(db, emp, `select public.delete_document($1)`, [d]);
+  await as(db, admin, `select public.delete_document($1)`, [d]);
   await as(db, emp, `select public.make_current_version($1)`, [V(21)]);
   assert.equal((await db.query(`select current_version_id c from public.documents where id=$1`, [d])).rows[0].c, V(20), 'у удалённого текущая версия не меняется');
 });
@@ -229,7 +229,7 @@ test('suggest_documents: префикс названия, номер, ключе
 test('suggest_documents: удалённый документ не подсказывается', async () => {
   const d = (await upload(emp, { title: 'Призрак договор', v: V(330) })).rows[0].id;
   assert.equal((await as(db, emp, `select * from public.suggest_documents('призрак')`)).rows.length, 1);
-  await as(db, emp, `select public.delete_document($1)`, [d]);
+  await as(db, admin, `select public.delete_document($1)`, [d]);
   assert.equal((await as(db, emp, `select * from public.suggest_documents('призрак')`)).rows.length, 0);
 });
 
@@ -295,5 +295,5 @@ test('миграции безопасно применяются повторн�
 
 test('повторный прогон миграций не сбрасывает данные и права', async () => {
   assert.ok((await db.query(`select count(*)::int n from public.documents`)).rows[0].n > 5);
-  assert.equal((await as(db, { sub: CLI }, `select * from public.documents`)).rows.length, 0);
+  assert.equal((await as(db, { sub: CLI }, `select id from public.documents`)).rows.length, 0);
 });
