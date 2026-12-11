@@ -1322,11 +1322,25 @@ html[data-page=cabinet] .dfl{background:#fff;border-radius:16px;padding:12px;box
 html[data-page=cabinet].cab-dark .dfl{background:#1d2227;box-shadow:none}
 html[data-page=cabinet] .dfl label{min-width:0}
 @media(max-width:700px){
-  html[data-page=cabinet] .dfl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  html[data-page=cabinet] .dfl .dflq,html[data-page=cabinet] .dfl .chk,html[data-page=cabinet] .dfl .lnk,html[data-page=cabinet] .dfl label:only-of-type{grid-column:1/-1}
+  html[data-page=cabinet] .dfl .chk,html[data-page=cabinet] .dfl .lnk,html[data-page=cabinet] .dfl label:only-of-type{grid-column:1/-1}
   html[data-page=cabinet] .dfl select,html[data-page=cabinet] .dfl input{width:100%;min-width:0}
 }
-@media(max-width:480px){html[data-page=cabinet] .dfl{grid-template-columns:1fr}}
+/* фильтры: на компьютере — все в одну полосу; на телефоне — строка поиска + кнопка-иконка, остальное раскрывается */
+.dflr,.dflx{display:contents}
+.dflb{display:none}
+@media(max-width:700px){
+  html[data-page=cabinet] .dfl{display:block}
+  html[data-page=cabinet] .dfl .dflr{display:flex;gap:8px;align-items:center}
+  html[data-page=cabinet] .dfl .dflq{flex:1 1 auto}
+  html[data-page=cabinet] .dfl .dflx{display:none;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  html[data-page=cabinet] .dfl.open .dflx{display:grid}
+  .dflb{display:inline-flex;position:relative;flex:none;width:46px;height:46px;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .dfl.open .dflb,.dflb.on{border-color:var(--red);color:var(--red)}
+  .dflc{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font:600 11px/18px system-ui,sans-serif;text-align:center}
+}
+html[data-page=cabinet].cab-dark .dflb{border-color:#3a4047;color:#e8eaed}
+html[data-page=cabinet].cab-dark .dfl.open .dflb,html[data-page=cabinet].cab-dark .dflb.on{border-color:#ff7b80;color:#ff7b80}
+@media(max-width:480px){html[data-page=cabinet] .dfl .dflx{grid-template-columns:1fr}}
 /* флажки: крупные (на телефоне в 14 px не попасть), красный акцент, нажимается вся строка */
 html[data-page=cabinet] input[type=checkbox]{width:24px;height:24px;min-height:0;flex:0 0 auto;accent-color:var(--red);margin:0;cursor:pointer}
 html[data-page=cabinet] label.chk,html[data-page=cabinet] .chk{min-height:44px;cursor:pointer}

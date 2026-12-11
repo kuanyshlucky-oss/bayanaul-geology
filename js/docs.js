@@ -398,6 +398,9 @@ function bindFlt(){
   const on=(id,k,ev,get)=>{const e=$(id);if(e)e.addEventListener(ev,()=>{S.flt[k]=get(e);S.lim=30;redo()})};
   on('f-q','q','input',e=>e.value);on('f-status','status','change',e=>e.value);on('f-signed','signed','change',e=>e.value);on('f-year','year','change',e=>e.value);on('f-per','per','change',e=>e.value);on('f-rest','rest','change',e=>e.value);on('f-free','free','change',e=>e.checked);
   const clr=()=>{S.flt={q:'',status:'',signed:'',year:'',free:false,per:'',rest:''};S.lim=30;drawDocs()};
+  const tg=$('f-tog');if(tg)tg.onclick=()=>{S.flOpen=!S.flOpen;const w=$('d-fl');if(w)w.classList.toggle('open',S.flOpen);tg.setAttribute('aria-expanded',String(S.flOpen))};
+  const cnt=()=>{const t=$('f-tog');if(!t)return;const f=S.flt,n=[f.status,f.signed,f.year,f.free,f.per,f.rest].filter(Boolean).length;t.classList.toggle('on',!!n);let b=t.querySelector('.dflc');if(!n){if(b)b.remove();return}if(!b){b=document.createElement('span');b.className='dflc';t.appendChild(b)}b.textContent=n};
+  ['f-status','f-signed','f-year','f-per','f-rest','f-free'].forEach(id=>{const e=$(id);if(e)e.addEventListener('change',cnt)});
   const c=$('f-clear');if(c)c.onclick=clr;const c2=$('f-clear2');if(c2)c2.onclick=clr;
   const mo=$('f-more');if(mo)mo.onclick=()=>{S.lim+=30;const l=$('d-list');if(l){l.innerHTML=listHtml();bindFlt()}};
   const at=document.querySelector('.datt');if(at)at.onclick=async e=>{
@@ -533,15 +536,18 @@ function fltHtml(){
    <label class="dflq"><span class="sr">Фильтр по названию или номеру</span><input id="f-q" type="search" placeholder="Фильтр по названию или номеру" value="${esc(f.q)}" autocomplete="off"></label>
    ${fltOn()?'<button type="button" class="lnk" id="f-clear">Сбросить</button>':''}</div>`;
   const years=[...new Set(S.docs.map(d=>String(d.doc_date||'').slice(0,4)).filter(Boolean))].sort().reverse(),isC=S.obj==='contract';
-  return `<div class="dfl" id="d-fl">
-   <label class="dflq"><span class="sr">Фильтр по названию или номеру</span><input id="f-q" type="search" placeholder="Фильтр по названию или номеру" value="${esc(f.q)}" autocomplete="off"></label>
+  const nf=[f.status,f.signed,f.year,f.free,f.per,f.rest].filter(Boolean).length;
+  return `<div class="dfl${S.flOpen?' open':''}" id="d-fl">
+   <div class="dflr"><label class="dflq"><span class="sr">Фильтр по названию или номеру</span><input id="f-q" type="search" placeholder="${isC?'Поиск договора':'Поиск документа'}" value="${esc(f.q)}" autocomplete="off"></label>
+   <button type="button" class="dflb${nf?' on':''}" id="f-tog" aria-expanded="${S.flOpen?'true':'false'}" aria-controls="f-x" title="Фильтры"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="sr">Фильтры</span>${nf?`<span class="dflc">${nf}</span>`:''}</button></div>
+   <div class="dflx" id="f-x">
    ${isC?`<label><span class="sr">Что осталось</span><select id="f-rest"><option value="">Все договоры</option><option value="rest" ${f.rest==='rest'?'selected':''}>Есть что доделать</option><option value="ok" ${f.rest==='ok'?'selected':''}>Всё подписано и оплачено</option></select></label>`:''}
    ${isC?`<label><span class="sr">Статус</span><select id="f-status"><option value="">Любой статус</option>${Object.entries(STAT).map(([k,v])=>`<option value="${k}" ${f.status===k?'selected':''}>${v[0]}</option>`).join('')}</select></label>`:''}
    <label><span class="sr">Подпись</span><select id="f-signed"><option value="">Подписанные и нет</option><option value="y" ${f.signed==='y'?'selected':''}>Только подписанные</option><option value="n" ${f.signed==='n'?'selected':''}>Ждут подписи</option></select></label>
    ${years.length>1?`<label><span class="sr">Год</span><select id="f-year"><option value="">Все годы</option>${years.map(y=>`<option ${f.year===y?'selected':''}>${y}</option>`).join('')}</select></label>`:''}
    <label><span class="sr">Период</span><select id="f-per"><option value="">За всё время</option><option value="30" ${f.per==='30'?'selected':''}>Изменены за 30 дней</option><option value="7" ${f.per==='7'?'selected':''}>Изменены за 7 дней</option></select></label>
    ${isC?'':`<label class="chk"><input id="f-free" type="checkbox" ${f.free?'checked':''}> Без договора</label>`}
-   ${fltOn()?'<button type="button" class="lnk" id="f-clear">Сбросить</button>':''}</div>`;
+   ${fltOn()?'<button type="button" class="lnk" id="f-clear">Сбросить</button>':''}</div></div>`;
 }
 /* «Что требует внимания»: одна строка на договор, задачи — понятными метками; отдельно — документы без договора */
 const plural=(n,a,b,c)=>{const m=n%100,d=n%10;return m>10&&m<20?c:d===1?a:d>=2&&d<=4?b:c};
