@@ -7,6 +7,7 @@ const CFG=window.BG_CONFIG||{},LIVE=!!(CFG.supabaseUrl&&CFG.supabaseKey);
 const {$,esc,note}=window.BGU;
 const TYPES={contract:'Договор',offer:'Коммерческое предложение',invoice:'Счёт на оплату',act:'Акт выполненных работ',recon:'Акт сверки'};
 const SECS=[{id:'contract',name:'Договоры'},{id:'offer',name:'Коммерческие предложения'},{id:'invoice',name:'Счета на оплату'},{id:'act',name:'Акт выполненных работ'},{id:'recon',name:'Акт сверок'}];
+const CKI='<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>';
 const STAT={draft:['Черновик','n'],signing:['На подписи','w'],active:['Действует','g'],done:['Выполнен','g'],closed:['Закрыт','n']};
 const money=n=>Number(n).toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₸';
 const parseAmt=v=>{const n=parseFloat(String(v||'').replace(/[\s ]/g,'').replace(',','.'));return isFinite(n)&&n>=0?n:null};
@@ -593,14 +594,14 @@ function docHtml(d){
 function badges(d){
   if(S.trash)return '';
   let h='';
-  if(d.doc_type==='contract'&&d.status&&STAT[d.status])h+=`<span class="st st-${STAT[d.status][1]}">${STAT[d.status][0]}</span>`;
+  if(d.doc_type==='contract'&&d.status&&STAT[d.status])h+=d.status==='closed'?`<span class="cst cst-closed"><span class="ck">${CKI}</span>${STAT.closed[0]}</span>`:`<span class="cst cst-${d.status}">${STAT[d.status][0]}</span>`;
   if(d.doc_type==='contract'&&d.valid_until&&d.status!=='done'&&d.status!=='closed'){
     const n=daysTo(d.valid_until);
-    h+=n<0?`<span class="st st-r">Срок истёк ${fd(d.valid_until)}</span>`:n<=30?`<span class="st st-w">Заканчивается через ${n} дн.</span>`:`<span class="st st-n">до ${fd(d.valid_until)}</span>`;
+    h+=n<0?`<span class="st st-r">Срок истёк ${fd(d.valid_until)}</span>`:n<=30?`<span class="st st-w">Заканчивается через ${n} дн.</span>`:`<span class="stx">до ${fd(d.valid_until)}</span>`;
   }
-  h+=d.signed?'<span class="st st-g">Подписан</span>':'<span class="st st-n">Без подписи</span>';
+  h+=d.signed?`<span class="stx stx-ok">${CKI}Подписан</span>`:'<span class="stx">Без подписи</span>';
   if(d.doc_type==='contract'){
-    if(d.status!=='closed'){const n=leftover(d,S.kids[d.id]||[]).length;h+=n?`<span class="st st-w">Осталось: ${n}</span>`:'<span class="st st-g">Всё подписано и оплачено</span>'}
+    if(d.status!=='closed'){const n=leftover(d,S.kids[d.id]||[]).length;h+=n?`<span class="st st-w">Осталось: ${n}</span>`:`<span class="stx stx-ok">${CKI}Всё подписано и оплачено</span>`}
   }
   if(d.doc_type==='invoice')h+=d.paid?'<span class="st st-g">Оплачен</span>':'<span class="st st-w">Не оплачен</span>';
   return h;
@@ -626,7 +627,7 @@ function moneyOf(c,kids){
 }
 function leftHtml(d,kids){
   const closed=d.status==='closed',items=leftover(d,kids);
-  if(closed&&!items.length)return `<div class="dleft ok"><b>Договор закрыт</b><span>Всё подписано и оплачено.</span><button class="btn o sm" type="button" data-act="reopen">Открыть заново</button></div>`;
+  if(closed&&!items.length)return `<div class="dleft ok"><span class="dok-i">${CKI}</span><div class="dok-t"><b>Договор закрыт</b><span>Всё подписано и оплачено.</span></div><button class="btn o sm" type="button" data-act="reopen">Открыть заново</button></div>`;
   if(!items.length)return `<div class="dleft ok"><b>Всё подписано и оплачено</b><span>Можно закрывать договор.</span><button class="btn p sm" type="button" data-act="closec">Закрыть договор</button></div>`;
   const head=closed?`<b>Договор отмечен закрытым, но не всё готово (${items.length})</b> <button class="btn o sm" type="button" data-act="reopen">Открыть заново</button>`:`<b>Что осталось по договору (${items.length})</b>`;
   return `<div class="dleft">${head}<ul>${items.map(i=>`<li><span class="st st-${i.k==='act'?'n':'w'}">${esc(i.t)}</span>${i.title?` <span class="lt">${esc(i.title)}</span>`:''}

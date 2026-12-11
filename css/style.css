@@ -995,6 +995,12 @@ html[data-page=cabinet].cab-dark .sub,html[data-page=cabinet].cab-dark .dhint,ht
 html[data-page=cabinet].cab-dark .dmenup button:hover,html[data-page=cabinet].cab-dark .accmenu .ai:hover,html[data-page=cabinet].cab-dark .dsg li.on{background:#2a3036}
 html[data-page=cabinet].cab-dark a.lnk,html[data-page=cabinet].cab-dark .dtrash{color:#ff6b70}
 html[data-page=cabinet].cab-dark .st-v{background:#1d3350;color:#9cc4ff}
+html[data-page=cabinet].cab-dark .dcs .st-g{background:#16362a;color:#6fdc9b}html[data-page=cabinet].cab-dark .dcs .st-w{background:#3a2e12;color:#ffc75a}html[data-page=cabinet].cab-dark .dcs .st-r{background:#3d1a1c;color:#ff8a8f}html[data-page=cabinet].cab-dark .dcs .st-n{background:#262c32;color:#b9c2cb}
+html[data-page=cabinet].cab-dark .cst{background:#1d2227;border-color:#3a4148;color:var(--ink)}
+html[data-page=cabinet].cab-dark .cst-signing{--c:#ffc23d}html[data-page=cabinet].cab-dark .cst-active{--c:#6aa2ff}html[data-page=cabinet].cab-dark .cst-done{--c:#4cd387}
+html[data-page=cabinet].cab-dark .cst-closed{background:#2a9d5c;border-color:#2a9d5c;color:#fff}
+html[data-page=cabinet].cab-dark .stx-ok{color:#4cd387}
+html[data-page=cabinet].cab-dark .dleft.ok{background:rgb(42 157 92/.12);border-color:#2a5a3f}html[data-page=cabinet].cab-dark .dleft.ok .dok-t b{color:#bff0d3}html[data-page=cabinet].cab-dark .dleft.ok .dok-t span{color:#8fc9a8}
 html[data-page=cabinet].cab-dark table,html[data-page=cabinet].cab-dark td,html[data-page=cabinet].cab-dark th{border-color:var(--line)}
 html[data-page=cabinet].cab-dark .drop{background:#14171a;border-color:#4a525a;color:var(--ink)}
 html[data-page=cabinet].cab-dark .drop:hover,html[data-page=cabinet].cab-dark .drop.over{background:#2a1a1c;border-color:var(--red)}
@@ -1114,7 +1120,19 @@ html[data-page=cabinet].cab-dark .dtroot,html[data-page=cabinet].cab-dark .dkid{
 .dkact .lnk{font-size:13px}
 /* что осталось по договору */
 .dleft{border:1px solid #d9a21b;background:rgba(217,162,27,.1);border-radius:10px;padding:10px 12px;margin:0 0 10px}
-.dleft.ok{border-color:#1d7a46;background:rgba(29,122,70,.1);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.dleft.ok{border-color:#bfe3cd;background:#eaf6ef;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px}
+.dleft.ok .dok-i{width:36px;height:36px;border-radius:50%;background:#1f7a46;color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}.dleft.ok .dok-i svg{width:18px;height:18px}
+.dleft.ok .dok-t{display:flex;flex-direction:column;min-width:0}.dleft.ok .dok-t b{color:#14512e}.dleft.ok .dok-t span{color:#3d6b50;font-size:14px}
+.dleft.ok .btn{margin-left:auto}
+/* статусы договора: белая плашка с цветной точкой; «Закрыт» — залитая зелёная с галочкой */
+.cst{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;line-height:1.2;border-radius:8px;padding:4px 10px;background:#fff;color:var(--ink);border:1px solid #d6dade;white-space:nowrap}
+.cst::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c,#8a939c);flex:none}
+.cst-draft::before{background:none;border:2px solid #8a939c;box-sizing:border-box}
+.cst-signing{--c:#e0a100}.cst-active{--c:#2f6fdb}.cst-done{--c:#1f9d55}
+.cst-closed{background:#1f7a46;border-color:#1f7a46;color:#fff;font-weight:600;gap:6px}.cst-closed::before{display:none}
+.cst-closed .ck{width:16px;height:16px;border-radius:50%;background:rgb(255 255 255/.22);display:inline-flex;align-items:center;justify-content:center}
+.stx{display:inline-flex;align-items:center;gap:5px;font-size:13px;line-height:1.2;color:var(--mute);padding:5px 2px;white-space:nowrap}
+.stx-ok{color:#1f7a46;font-weight:500}.stx svg{width:12px;height:12px}
 .dleft ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
 .dleft li{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dleft li .btn{margin-left:auto}.dleft .lt{font-size:14px}
 .stbtn{border:0;cursor:pointer;font:inherit;font-size:12.5px}.stbtn:hover{filter:brightness(.95);outline:1px solid currentColor}
