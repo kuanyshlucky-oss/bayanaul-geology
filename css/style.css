@@ -1264,3 +1264,31 @@ html[data-page=cabinet]:not(.cab-dark) .sub,html[data-page=cabinet]:not(.cab-dar
   .pms{height:auto;min-height:0;border-radius:16px}
   .pmn{display:none}
 }
+
+/* ===== юзабилити кабинета после нового дизайна: фильтры, флажки, списки ===== */
+/* полоса фильтров стоит на сером фоне страницы, поэтому она — белая карточка (иначе серые поля сливаются с фоном) */
+html[data-page=cabinet] .dfl{background:#fff;border-radius:16px;padding:12px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 28px rgba(0,0,0,.06);margin-bottom:14px}
+html[data-page=cabinet].cab-dark .dfl{background:#1d2227;box-shadow:none}
+html[data-page=cabinet] .dfl label{min-width:0}
+@media(max-width:700px){
+  html[data-page=cabinet] .dfl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  html[data-page=cabinet] .dfl .dflq,html[data-page=cabinet] .dfl .chk,html[data-page=cabinet] .dfl .lnk,html[data-page=cabinet] .dfl label:only-of-type{grid-column:1/-1}
+  html[data-page=cabinet] .dfl select,html[data-page=cabinet] .dfl input{width:100%;min-width:0}
+}
+@media(max-width:480px){html[data-page=cabinet] .dfl{grid-template-columns:1fr}}
+/* флажки: крупные (на телефоне в 14 px не попасть), красный акцент, нажимается вся строка */
+html[data-page=cabinet] input[type=checkbox]{width:24px;height:24px;min-height:0;flex:0 0 auto;accent-color:var(--red);margin:0;cursor:pointer}
+html[data-page=cabinet] label.chk,html[data-page=cabinet] .chk{min-height:44px;cursor:pointer}
+/* выпадающие списки в светлой теме: единый вид без нативных линий, со своей стрелкой */
+html[data-page=cabinet]:not(.cab-dark) select{-webkit-appearance:none;appearance:none;padding-right:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1.5l6 6 6-6' fill='none' stroke='%236e6e73' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center}
+html[data-page=cabinet] input[type=radio]{width:24px;height:24px;min-height:0;flex:0 0 auto;accent-color:var(--red);margin:0;cursor:pointer}
+html[data-page=cabinet] label:has(>input[type=radio]),html[data-page=cabinet] label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+/* тёмная тема: красные ссылки и кнопки-ссылки были слишком тусклыми (контраст ниже 3), берём светлее */
+html[data-page=cabinet].cab-dark .go,html[data-page=cabinet].cab-dark .danger,html[data-page=cabinet].cab-dark .lnk,html[data-page=cabinet].cab-dark #c-reset,html[data-page=cabinet].cab-dark a.lnk{color:#ff8a8f}
+/* телефон: заголовок документа и «Что требует внимания» — крупные цели нажатия (на пальце 26 px мало) */
+@media(pointer:coarse){
+  html[data-page=cabinet] button.dt{min-height:44px;display:inline-flex;align-items:center}
+  html[data-page=cabinet] details>summary{min-height:44px;display:flex;align-items:center}
+}
+/* список сотрудников: выпадающий список роли не должен обрезать слова «Руководство» / «Сотрудник» */
+@media(min-width:701px){.adm select{min-width:176px}}
