@@ -72,7 +72,9 @@ test.describe('админка (настоящий браузер, тестовы
     await loginAs(page, 'admin@x.kz');
     await page.locator('.wktabs button', { hasText: 'Сотрудники' }).click();
     await expect(page.locator('#a-rows tr')).toHaveCount(2);
+    await page.locator('#at-store').click();
     await expect(page.locator('#a-store')).toContainText('Занято');
+    await page.locator('#at-add').click(); // форма создания — на вкладке «Добавить»
     await page.locator('#af button[type=submit]').click();
     await expect(page.locator('#a-err')).toHaveText('Укажите имя.');
     await page.fill('#a-name', 'Иван'); await page.fill('#a-email', 'плохой');
@@ -81,6 +83,7 @@ test.describe('админка (настоящий браузер, тестовы
     await page.fill('#a-email', 'ivan@x.kz');
     await page.locator('#af button[type=submit]').click();
     await expect(page.locator('#pw-p')).toHaveText('GenPass123');
+    await page.locator('#at-staff').click();
     await expect(page.locator('#a-rows tr')).toHaveCount(3);
     await page.locator('.pwc').first().click();
     await expect(page.locator('.pwc').first()).toHaveText(/Скопировано/);
@@ -92,29 +95,31 @@ test.describe('админка (настоящий браузер, тестовы
     await loginAs(page, 'admin@x.kz');
     await page.locator('.wktabs button', { hasText: 'Сотрудники' }).click();
     const row = page.locator('#a-rows tr[data-id="u-emp"]');
+    // действия лежат в меню «Действия» строки: открываем его и нажимаем пункт
+    const act = async (name) => { await row.locator('summary').click(); await row.locator(`button[data-act=${name}]`).click(); };
     await expect(page.locator('#a-rows tr[data-id="u-admin"] button[data-act=toggle]'), 'себя блокировать нельзя').toBeDisabled();
     // отмена диалога — ничего не отправляется
     page.once('dialog', (d) => d.dismiss());
-    await row.locator('button[data-act=toggle]').click();
+    await act('toggle');
     expect(await page.evaluate(() => window.__FAKE.adminCalls.length)).toBe(0);
     // блокировка
     page.once('dialog', (d) => d.accept());
-    await row.locator('button[data-act=toggle]').click();
+    await act('toggle');
     await expect(row.locator('.st')).toHaveText('Заблокирован');
-    await row.locator('button[data-act=toggle]').click(); // разблокировка без диалога
+    await act('toggle'); // разблокировка без диалога
     await expect(row.locator('.st')).toHaveText('Активен');
     // роль
     await row.locator('select[data-act=role]').selectOption('admin');
     await expect(page.locator('#a-msg')).toHaveText('Роль изменена.');
     // временный пароль
     page.once('dialog', (d) => d.accept());
-    await page.locator('#a-rows tr[data-id="u-emp"] button[data-act=temp]').click();
+    await act('temp');
     await expect(page.locator('#pw-p')).toHaveText('Temp-Pass-9');
     // сброс 2FA и письмо
     page.once('dialog', (d) => d.accept());
-    await page.locator('#a-rows tr[data-id="u-emp"] button[data-act=mfa]').click();
+    await act('mfa');
     await expect(page.locator('#a-msg')).toContainText('Двухфакторная защита сброшена');
-    await page.locator('#a-rows tr[data-id="u-emp"] button[data-act=reset]').click();
+    await act('reset');
     await expect(page.locator('#a-msg')).toContainText('Письмо для сброса пароля отправлено на emp@x.kz');
     const acts = await page.evaluate(() => window.__FAKE.adminCalls.map((c) => c.action));
     expect(acts).toEqual(['setActive', 'setActive', 'setRole', 'setTempPassword', 'resetMfa', 'resetPassword']);
@@ -125,12 +130,14 @@ test.describe('админка (настоящий браузер, тестовы
     const problems = await openLive(page, 'cabinet');
     await loginAs(page, 'admin@x.kz');
     await page.locator('.wktabs button', { hasText: 'Сотрудники' }).click();
+    await page.locator('#at-log').click();
     await expect(page.locator('#a-lrows tr')).toHaveCount(50);
     await page.locator('#a-lmore').click();
     await expect(page.locator('#a-lrows tr')).toHaveCount(70);
     await expect(page.locator('#a-lmore')).toBeHidden();
     await page.locator('#a-lf').selectOption('auth.');
     await expect(page.locator('#a-lrows tr')).toHaveCount(35);
+    await page.locator('#at-store').click();
     page.once('dialog', (d) => d.accept());
     await page.locator('#a-purge').click();
     await expect(page.locator('#a-pmsg')).toHaveText('Удалено документов: 1, файлов: 2.');

@@ -89,6 +89,7 @@ for (const dark of [false, true]) {
       await loginAs(page, 'admin@x.kz'); await page.waitForSelector('.wktabs button');
       await page.locator('.wktabs button', { hasText: 'Сотрудники' }).click(); await page.waitForSelector('#a-rows'); await page.waitForTimeout(400);
       await check(page, 'сотрудники');
+      for (const [id, name] of [['add', 'Добавить'], ['log', 'Журнал'], ['store', 'Хранилище']]) { await page.locator('#at-' + id).click(); await page.waitForTimeout(300); await check(page, 'вкладка «' + name + '»'); }
       expect(problems).toEqual([]);
     });
   });
