@@ -94,3 +94,21 @@ for (const dark of [false, true]) {
     });
   });
 }
+
+test.describe('вкладки «Сотрудников» на узких телефонах', () => {
+  for (const w of [340, 360, 390]) {
+    test(`${w} px: четыре вкладки видны целиком, без прокрутки; переключатели создания одной ширины`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: 800 });
+      await openLive(page, 'cabinet');
+      await page.evaluate(() => localStorage.setItem('bg_cookies_ok', '1')); await page.reload(); await page.waitForSelector('#c-email');
+      await loginAs(page, 'admin@x.kz'); await page.waitForSelector('.wktabs button');
+      await page.locator('.wktabs button', { hasText: 'Сотрудники' }).click(); await page.waitForSelector('#a-rows');
+      const t = await page.evaluate(() => { const bar = document.querySelector('.atabs'); return { sw: bar.scrollWidth, cw: bar.clientWidth, labels: [...bar.querySelectorAll('button')].map((b) => b.textContent.replace(/\s+/g, ' ').trim()) }; });
+      expect(t.labels).toHaveLength(4);
+      expect(t.sw, 'вкладки не помещаются: ' + t.labels.join(' | ')).toBeLessThanOrEqual(t.cw + 1);
+      await page.locator('#at-add').click();
+      const rw = await page.locator('.adm label:has(> input[type=radio])').evaluateAll((ls) => ls.map((l) => Math.round(l.getBoundingClientRect().width)));
+      expect(rw).toHaveLength(2); expect(Math.abs(rw[0] - rw[1])).toBeLessThanOrEqual(1);
+    });
+  }
+});

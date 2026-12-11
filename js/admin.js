@@ -42,7 +42,7 @@ async function render(){
 }
 
 /* вкладки раздела «Сотрудники»: запоминаем выбор и поиск между перерисовками */
-const TABS=[['staff','Сотрудники'],['add','Добавить'],['log','Журнал действий'],['store','Хранилище']];
+const TABS=[['staff','Сотрудники'],['add','Добавить'],['log','Журнал'],['store','Хранилище']];
 let TAB='staff',Q='',FLT='all';
 try{const t=sessionStorage.getItem('bg-adm-tab');if(TABS.some(x=>x[0]===t))TAB=t}catch(e){}
 const FLTS=[['all','Все'],['on','Активные'],['off','Заблокированные'],['admin','Руководство']];

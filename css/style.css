@@ -1292,3 +1292,16 @@ html[data-page=cabinet].cab-dark .go,html[data-page=cabinet].cab-dark .danger,ht
 }
 /* список сотрудников: выпадающий список роли не должен обрезать слова «Руководство» / «Сотрудник» */
 @media(min-width:701px){.adm select{min-width:176px}}
+
+/* вкладки «Сотрудников» на телефоне: все четыре помещаются в экран без прокрутки (на 360 px тоже) */
+@media(max-width:600px){
+  .adm .atabs{gap:2px}
+  .adm .atabs button{flex:1 1 auto;min-width:0;padding:0 8px;font-size:14px}
+  .adm .atabs button .acnt{margin-left:4px}
+}
+/* два варианта создания аккаунта: карточки-переключатели одной ширины */
+html[data-page=cabinet] .adm label:has(>input[type=radio]){width:100%;box-sizing:border-box}
+@media(max-width:400px){
+  .adm .atabs button{padding:0 5px;font-size:13.5px;gap:3px}
+  .adm .atabs button .acnt{margin-left:2px;min-width:18px;height:18px;font-size:11px;padding:0 4px}
+}

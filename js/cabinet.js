@@ -253,7 +253,7 @@ async function showCab(){
 }
 /* модули docs.js и admin.js грузятся после кабинета: ждём, пока появятся */
 /* код вкладок «Документы» и «Сотрудники» (около 120 КБ) нужен только вошедшим: на публичных страницах не качаем, подгружаем при открытии вкладки */
-const MODSRC={BGDocs:['js/docs.js?v=662f091d','js/autofill.js?v=378e7e18'],BGAdmin:['js/admin.js?v=fa65e27b']};
+const MODSRC={BGDocs:['js/docs.js?v=662f091d','js/autofill.js?v=378e7e18'],BGAdmin:['js/admin.js?v=3bb0d9a9']};
 const mod=async n=>{if(!window[n])(MODSRC[n]||[]).forEach(src=>{if(document.querySelector('script[src="'+src+'"]'))return;const e=document.createElement('script');e.src=src;document.head.appendChild(e)});for(let i=0;i<400&&!window[n];i++)await new Promise(r=>setTimeout(r,25));return window[n]};
 async function paintTab(k,prof){
   const body=$('wk-body');
