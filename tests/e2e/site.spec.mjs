@@ -1,4 +1,5 @@
 // Настоящий браузер (Chromium): десктоп и телефон. Внешние сети (Supabase, плитки карты, шрифты) отрезаны.
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 
 async function open(page, hash = '', { net = false } = {}) {
@@ -179,4 +180,20 @@ test('объекты: список карточек виден только на
   await expect(page.locator('#pmc')).toContainText('2 /');
   await page.keyboard.press('Escape');
   await expect(page.locator('#pm.open')).toHaveCount(0);
+});
+
+test('пустые разделы не выглядят сломанными: «Руководство» без людей скрыто из меню, а страница объясняет, что данных пока нет', async ({ page }) => {
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  await page.addInitScript(() => localStorage.setItem('bg_cookies_ok', '1'));
+  await page.goto('/#team');
+  await page.waitForSelector('#teaml', { state: 'attached' });
+  await page.waitForFunction(() => document.getElementById('teaml').children.length > 0);
+  const team = JSON.parse(readFileSync(new URL('../../content/team.json', import.meta.url), 'utf8'));
+  const link = page.locator('a[data-nav="team"]');
+  if (team.length === 0) {
+    await expect(page.locator('#teaml .soon')).toBeVisible();
+    for (const a of await link.all()) await expect(a).toBeHidden();
+  } else {
+    await expect(page.locator('#teaml .tm').first()).toBeVisible();
+  }
 });
