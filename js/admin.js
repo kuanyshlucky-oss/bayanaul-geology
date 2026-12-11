@@ -41,48 +41,96 @@ async function render(){
   draw(data);
 }
 
+/* вкладки раздела «Сотрудники»: запоминаем выбор и поиск между перерисовками */
+const TABS=[['staff','Сотрудники'],['add','Добавить'],['log','Журнал действий'],['store','Хранилище']];
+let TAB='staff',Q='',FLT='all';
+try{const t=sessionStorage.getItem('bg-adm-tab');if(TABS.some(x=>x[0]===t))TAB=t}catch(e){}
+const FLTS=[['all','Все'],['on','Активные'],['off','Заблокированные'],['admin','Руководство']];
+const initials=n=>(String(n||'').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('')||'?').toUpperCase();
+const hue=t=>{let h=0;for(const c of String(t||''))h=(h*31+c.charCodeAt(0))%360;return h};
+const ICO={
+  more:'<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+  plus:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  search:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'};
+
 function draw({me,users},flash={}){
+  if(flash.tab)TAB=flash.tab;
   const admins=users.filter(u=>u.role==='admin'&&u.active).length;
+  const cnt={all:users.length,on:users.filter(u=>u.active).length,off:users.filter(u=>!u.active).length,admin:users.filter(u=>u.role==='admin').length};
   root.innerHTML=`
+  <div class="atabs tabs" role="tablist" aria-label="Разделы">${TABS.map(([k,l])=>`<button type="button" role="tab" id="at-${k}" data-tab="${k}" aria-controls="ap-${k}">${l}${k==='staff'?` <span class="acnt">${users.length}</span>`:''}</button>`).join('')}</div>
+  <div id="a-out">${flash.pw?`<div class="pw"><p class="pwt">${esc(flash.pwTitle||'Пароль виден только сейчас — скопируйте и передайте сотруднику.')}</p>
+      <div class="pwr"><span>Логин</span><code id="pw-l">${esc(flash.pw.email)}</code><button type="button" class="btn o sm pwc" data-src="pw-l">Скопировать</button></div>
+      <div class="pwr"><span>Пароль</span><code id="pw-p">${esc(flash.pw.value)}</code><button type="button" class="btn o sm pwc" data-src="pw-p">Скопировать</button></div></div>`:''}</div>
+
+  <section class="apanel" id="ap-staff" role="tabpanel" aria-labelledby="at-staff">
   <div class="fcard">
-    <h3>Создать аккаунт</h3>
+    <div class="atool">
+      <label class="asearch"><span class="sr">Поиск сотрудника</span>${ICO.search}<input id="a-q" type="search" placeholder="Поиск по имени или email" autocomplete="off" value="${esc(Q)}"></label>
+      <div class="achips" role="group" aria-label="Показать">${FLTS.map(([k,l])=>`<button type="button" class="achip" data-f="${k}" aria-pressed="${FLT===k}">${l} <span>${cnt[k]}</span></button>`).join('')}</div>
+      <button class="btn p sm aadd" type="button" data-go="add">${ICO.plus}Добавить сотрудника</button>
+    </div>
+    <div class="tw"><table><thead><tr><th>Сотрудник</th><th>Роль</th><th>Статус</th><th>Последний вход</th><th><span class="sr">Действия</span></th></tr></thead><tbody id="a-rows">
+    ${users.map(u=>{
+      const self=u.id===me,lastAdmin=u.role==='admin'&&u.active&&admins<=1,nm=u.full_name||u.email;
+      return `<tr data-id="${esc(u.id)}" data-email="${esc(u.email)}" data-q="${esc((u.full_name+' '+u.email).toLowerCase())}" data-on="${u.active?1:0}" data-role="${esc(u.role)}">
+        <td><div class="aperson"><span class="aava" style="--h:${hue(nm)}" aria-hidden="true">${esc(initials(u.full_name||u.email))}</span><div><b>${esc(u.full_name||'—')}${self?' <span class="ame">это вы</span>':''}</b><span class="sub">${esc(u.email)}</span></div></div></td>
+        <td><select data-act="role" aria-label="Роль ${esc(nm)}" ${lastAdmin?'disabled title="Последнего администратора менять нельзя"':''}>${Object.entries(ROLE).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select></td>
+        <td><span class="st ${u.active?'st-on':'st-off'}">${u.active?'Активен':'Заблокирован'}</span></td>
+        <td class="alast">${esc(ago(u.last_sign_in_at))}</td>
+        <td class="aact"><details class="dmenu"><summary class="btn o sm" aria-label="Действия: ${esc(nm)}">Действия ${ICO.more}</summary><div class="dmenup">
+          <button type="button" data-act="temp">Выдать временный пароль</button>
+          <button type="button" data-act="reset">Отправить письмо для сброса пароля</button>
+          <button type="button" data-act="mfa">Сбросить 2FA</button>
+          <button type="button" data-act="toggle" data-active="${u.active?'1':'0'}" class="${u.active?'danger':''}" ${self||lastAdmin?'disabled title="'+(self?'Себя заблокировать нельзя':'Последнего администратора блокировать нельзя')+'"':''}>${u.active?'Заблокировать':'Разблокировать'}</button>
+        </div></details></td></tr>`}).join('')||'<tr><td colspan="5">Сотрудников пока нет.</td></tr>'}
+    </tbody></table></div>
+    <p class="demo" id="a-none" hidden>Никого не найдено. Измените поиск или фильтр.</p>
+    <p class="demo" id="a-msg" role="status">${esc(flash.msg||'')}</p>
+  </div>
+  </section>
+
+  <section class="apanel" id="ap-add" role="tabpanel" aria-labelledby="at-add">
+  <div class="fcard">
+    <h3>Новый сотрудник</h3>
+    <p class="demo" style="margin:-4px 0 16px">Сотрудник видит и загружает документы. Руководство дополнительно управляет аккаунтами и видит журнал.</p>
     <form class="form cols" id="af" novalidate>
       <label>Имя<input id="a-name" autocomplete="off" required></label>
       <label>Email<input id="a-email" type="email" autocomplete="off" required></label>
       <label>Роль<select id="a-role"><option value="employee">Сотрудник</option><option value="admin">Руководство</option></select></label>
-      <label class="full" id="a-pwl" hidden>Пароль (от 8 символов; если оставить пустым, сгенерируем)<input id="a-pw" type="text" autocomplete="off" minlength="8" maxlength="72"></label>
       <div class="full seg" role="radiogroup" aria-label="Способ входа">
-                <label><input type="radio" name="a-mode" value="password" checked> Создать с логином и паролем (без письма)</label>
+        <label><input type="radio" name="a-mode" value="password" checked> Создать с логином и паролем (без письма)</label>
         <label><input type="radio" name="a-mode" value="invite"> Отправить приглашение на email</label>
       </div>
+      <label class="full" id="a-pwl" hidden>Пароль (от 8 символов; если оставить пустым, сгенерируем)<input id="a-pw" type="text" autocomplete="off" minlength="8" maxlength="72"></label>
       <div class="full act"><button class="btn p" type="submit">Создать</button><span class="err ${flash.formGood?'good':''}" id="a-err" role="alert">${esc(flash.form||'')}</span></div>
     </form>
-    <div id="a-out">${flash.pw?`<div class="pw"><p class="pwt">Аккаунт создан. Пароль виден только сейчас — скопируйте и передайте сотруднику.</p>
-      <div class="pwr"><span>Логин</span><code id="pw-l">${esc(flash.pw.email)}</code><button type="button" class="btn o sm pwc" data-src="pw-l">Скопировать</button></div>
-      <div class="pwr"><span>Пароль</span><code id="pw-p">${esc(flash.pw.value)}</code><button type="button" class="btn o sm pwc" data-src="pw-p">Скопировать</button></div></div>`:''}</div>
   </div>
-  <div class="fcard">
-    <h3>Сотрудники</h3>
-    <table><thead><tr><th>Сотрудник</th><th>Роль</th><th>Статус</th><th>Последний вход</th><th></th></tr></thead><tbody id="a-rows">
-    ${users.map(u=>{
-      const self=u.id===me,lastAdmin=u.role==='admin'&&u.active&&admins<=1;
-      return `<tr data-id="${esc(u.id)}" data-email="${esc(u.email)}">
-        <td><b>${esc(u.full_name||'—')}</b><span class="sub">${esc(u.email)}</span></td>
-        <td><select data-act="role" aria-label="Роль ${esc(u.full_name||u.email)}" ${lastAdmin?'disabled title="Последнего администратора менять нельзя"':''}>${Object.entries(ROLE).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select></td>
-        <td><span class="st ${u.active?'st-on':'st-off'}">${u.active?'Активен':'Заблокирован'}</span></td>
-        <td>${esc(ago(u.last_sign_in_at))}</td>
-        <td><div class="row-act">
-          <button class="btn o sm" type="button" data-act="temp">Новый временный пароль</button>
-          <button class="btn o sm" type="button" data-act="reset">Письмо для сброса</button>
-          <button class="btn o sm" type="button" data-act="mfa">Сбросить 2FA</button>
-          <button class="btn o sm" type="button" data-act="toggle" data-active="${u.active?'1':'0'}" ${self||lastAdmin?'disabled':''}>${u.active?'Заблокировать':'Разблокировать'}</button>
-        </div></td></tr>`}).join('')||'<tr><td colspan="5">Сотрудников пока нет.</td></tr>'}
-    </tbody></table>
-    <p class="demo" id="a-msg" role="status">${esc(flash.msg||'')}</p>
-  </div>`;
+  </section>
+
+  <section class="apanel" id="ap-log" role="tabpanel" aria-labelledby="at-log"><div class="fcard" id="a-log"></div></section>
+  <section class="apanel" id="ap-store" role="tabpanel" aria-labelledby="at-store"><div class="fcard" id="a-store"></div></section>`;
+
+  const showTab=k=>{TAB=k;try{sessionStorage.setItem('bg-adm-tab',k)}catch(e){}
+    root.querySelectorAll('.atabs button').forEach(b=>{const on=b.dataset.tab===k;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});
+    root.querySelectorAll('.apanel').forEach(p=>{p.hidden=p.id!=='ap-'+k})};
+  root.querySelector('.atabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)showTab(b.dataset.tab)};
+  root.querySelector('.atabs').onkeydown=e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const i=TABS.findIndex(t=>t[0]===TAB),n=TABS[(i+(e.key==='ArrowRight'?1:TABS.length-1))%TABS.length][0];showTab(n);$('at-'+n).focus()};
+  root.querySelector('.aadd').onclick=()=>{showTab('add');$('a-name').focus()};
+  showTab(TAB);
+
+  const filter=()=>{let n=0;root.querySelectorAll('#a-rows tr[data-id]').forEach(tr=>{
+      const ok=(!Q||tr.dataset.q.includes(Q))&&(FLT==='all'||(FLT==='on'&&tr.dataset.on==='1')||(FLT==='off'&&tr.dataset.on==='0')||(FLT==='admin'&&tr.dataset.role==='admin'));
+      tr.hidden=!ok;if(ok)n++});
+    $('a-none').hidden=n>0||!users.length};
+  $('a-q').oninput=e=>{Q=e.target.value.trim().toLowerCase();filter()};
+  root.querySelector('.achips').onclick=e=>{const b=e.target.closest('button[data-f]');if(!b)return;FLT=b.dataset.f;root.querySelectorAll('.achip').forEach(x=>x.setAttribute('aria-pressed',x===b));filter()};
+  filter();
+  /* меню действий: открыто только одно, закрывается кликом мимо */
+  root.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.dmenu')&&e.target.open)root.querySelectorAll('details.dmenu[open]').forEach(d=>{if(d!==e.target)d.open=false})},true);
+  if(!draw.outside){draw.outside=true;document.addEventListener('click',e=>{if(root&&!e.target.closest('details.dmenu'))root.querySelectorAll('details.dmenu[open]').forEach(d=>d.open=false)})}
 
   const redraw=async f=>{try{draw(await call({action:'list'}),f)}catch(e){msg('Не удалось обновить список: '+esc(e.message))}};
-  root.insertAdjacentHTML('beforeend','<div class="fcard" id="a-store"></div><div class="fcard" id="a-log"></div>');
   store();auditLog();
 
   const sync=()=>{$('a-pwl').hidden=root.querySelector('input[name=a-mode]:checked').value!=='password'};
@@ -97,7 +145,8 @@ function draw({me,users},flash={}){
     const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;note(er,'Создаём…',true);
     try{
       const r=await call(body);
-      await redraw({form:r.tempPassword?'Аккаунт создан.':'Приглашение отправлено на '+body.email+'.',formGood:true,pw:r.tempPassword?{email:body.email,value:r.tempPassword}:null});
+      const done=r.tempPassword?'Аккаунт создан.':'Приглашение отправлено на '+body.email+'.';
+      await redraw({form:done,formGood:true,msg:done,tab:'staff',pwTitle:'Аккаунт создан. Пароль виден только сейчас — скопируйте и передайте сотруднику.',pw:r.tempPassword?{email:body.email,value:r.tempPassword}:null});
     }catch(x){note(er,x.message);btn.disabled=false}
   };
 
@@ -115,12 +164,13 @@ function draw({me,users},flash={}){
   $('a-rows').addEventListener('click',async e=>{
     const b=e.target.closest('button[data-act]');if(!b)return;
     const tr=b.closest('tr'),id=tr.dataset.id,email=tr.dataset.email;
+    const dm=b.closest('details');if(dm)dm.open=false;
     b.disabled=true;
     try{
       if(b.dataset.act==='temp'){
         if(!confirm('Выдать '+email+' новый временный пароль? Старый пароль перестанет работать.')){b.disabled=false;return}
         const r=await call({action:'setTempPassword',id});
-        await redraw({msg:'Готово.',pw:{email,value:r.tempPassword}});return}
+        await redraw({msg:'Новый временный пароль выдан.',pwTitle:'Новый временный пароль для '+email+'. Он виден только сейчас — скопируйте и передайте сотруднику.',pw:{email,value:r.tempPassword}});return}
       if(b.dataset.act==='mfa'){
         if(!confirm('Сбросить двухфакторную защиту у '+email+'? При следующем входе сотрудник заново привяжет телефон.')){b.disabled=false;return}
         await call({action:'resetMfa',id});await redraw({msg:'Двухфакторная защита сброшена: при входе нужно привязать телефон заново.'});return}

@@ -705,6 +705,31 @@ nav a{color:#2c3238}
 .adm .row-act{display:flex;gap:8px;flex-wrap:wrap}
 .adm select{min-height:40px}
 .adm .st-off{background:#eee;color:#666}.adm .st-on{background:#dcf5e5;color:#14783a}
+/* раздел «Сотрудники»: вкладки, поиск, фильтры, меню действий */
+.adm .atabs{overflow-x:auto;scrollbar-width:none}.adm .atabs::-webkit-scrollbar{display:none}
+.adm .atabs button{flex:1 0 auto;padding:0 16px;white-space:nowrap}
+.adm .acnt{display:inline-block;min-width:22px;margin-left:4px;padding:1px 7px;border-radius:99px;background:var(--line);color:var(--ink);font-size:13px;line-height:1.5}
+.adm .atabs button.on .acnt{background:var(--red);color:#fff}
+.adm #a-out .pw{margin:0 0 20px}
+.adm .atool{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.adm .asearch{position:relative;flex:1 1 240px;display:block;margin:0}
+.adm .asearch svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
+.adm .asearch input{width:100%;min-height:44px;padding-left:38px;box-sizing:border-box}
+.adm .achips{display:flex;gap:6px;flex-wrap:wrap}
+.adm .achip{min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:0 14px;font:500 14px "Jost",system-ui,sans-serif;cursor:pointer}
+.adm .achip span{color:var(--mute);margin-left:2px}
+.adm .achip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.adm .achip[aria-pressed=true] span{color:rgb(255 255 255/.7)}
+.adm .aadd{margin-left:auto;display:inline-flex;gap:6px;align-items:center;min-height:44px}
+.adm .aperson{display:flex;gap:12px;align-items:center}
+.adm .aava{width:38px;height:38px;flex:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;color:hsl(var(--h) 45% 30%);background:hsl(var(--h) 60% 92%)}
+.adm .ame{font-size:12px;font-weight:500;color:var(--mute);background:var(--bg2);border-radius:99px;padding:1px 8px;margin-left:4px}
+.adm .alast{color:var(--mute);font-size:14px;white-space:nowrap}
+.adm .aact{text-align:right}.adm .aact summary{display:inline-flex;gap:6px;align-items:center}
+.adm .aact .dmenup{left:auto;right:0;text-align:left}
+.adm .dmenup button:disabled{opacity:.45;cursor:not-allowed}
+.adm tr[hidden]{display:none}
+.adm #ap-staff .tw{overflow:visible}
+@media(max-width:900px){.adm .aadd{margin-left:0;width:100%;justify-content:center}.adm .aact{text-align:left}.adm .aact .dmenup{left:0;right:auto}}
 @media(max-width:900px){.adm .cols{grid-template-columns:1fr}.adm thead{display:none}.adm tr{display:block;border:1px solid var(--line);border-radius:10px;margin-bottom:12px;padding:6px 4px}.adm td{display:block;border:0;padding:6px 10px}}
 
 /* Документы сотрудников */
@@ -995,6 +1020,10 @@ html[data-page=cabinet].cab-dark .sub,html[data-page=cabinet].cab-dark .dhint,ht
 html[data-page=cabinet].cab-dark .dmenup button:hover,html[data-page=cabinet].cab-dark .accmenu .ai:hover,html[data-page=cabinet].cab-dark .dsg li.on{background:#2a3036}
 html[data-page=cabinet].cab-dark a.lnk,html[data-page=cabinet].cab-dark .dtrash{color:#ff6b70}
 html[data-page=cabinet].cab-dark .st-v{background:#1d3350;color:#9cc4ff}
+html[data-page=cabinet].cab-dark .adm .achip{background:#1d2227;border-color:#3a4148;color:var(--ink)}html[data-page=cabinet].cab-dark .adm .achip[aria-pressed=true]{background:var(--ink);color:#16191d}html[data-page=cabinet].cab-dark .adm .achip[aria-pressed=true] span{color:#3a4148}
+html[data-page=cabinet].cab-dark .adm .aava{color:hsl(var(--h) 70% 82%);background:hsl(var(--h) 30% 22%)}
+html[data-page=cabinet].cab-dark .adm .acnt{background:#2c3238}html[data-page=cabinet].cab-dark .adm .ame{background:#262c32}
+html[data-page=cabinet].cab-dark .adm .st-on{background:#16362a;color:#6fdc9b}html[data-page=cabinet].cab-dark .adm .st-off{background:#262c32;color:#b9c2cb}
 html[data-page=cabinet].cab-dark .dcs .st-g{background:#16362a;color:#6fdc9b}html[data-page=cabinet].cab-dark .dcs .st-w{background:#3a2e12;color:#ffc75a}html[data-page=cabinet].cab-dark .dcs .st-r{background:#3d1a1c;color:#ff8a8f}html[data-page=cabinet].cab-dark .dcs .st-n{background:#262c32;color:#b9c2cb}
 html[data-page=cabinet].cab-dark .cst{background:#1d2227;border-color:#3a4148;color:var(--ink)}
 html[data-page=cabinet].cab-dark .cst-signing{--c:#ffc23d}html[data-page=cabinet].cab-dark .cst-active{--c:#6aa2ff}html[data-page=cabinet].cab-dark .cst-done{--c:#4cd387}
