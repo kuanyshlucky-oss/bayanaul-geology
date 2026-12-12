@@ -651,12 +651,16 @@ nav a{color:#2c3238}
 .hcore{position:absolute;left:50%;top:50%;width:44%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgb(227 30 36/.4),transparent 70%);filter:blur(min(5vw,48px));animation:hpulse 8s ease-in-out infinite}
 .hgrain{position:absolute;inset:0;opacity:.045;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")}
 .hvig{position:absolute;inset:0;background:radial-gradient(120% 120% at 50% 56%,transparent 42%,rgb(8 9 10/.6) 100%)}
+/* рендер из Blender (геологический блок, вращение на 360°) поверх туманного фона */
+.hvideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+@media(prefers-reduced-motion:reduce){.hvideo{display:none}}
 @keyframes hfloat1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(5%,6%) scale(1.08)}}
 @keyframes hfloat2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-6%,4%) scale(1.05)}}
 @keyframes hfloat3{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(4%,-6%) scale(1.1)}}
 @keyframes hfloat4{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-5%,-3%) scale(1.06)}}
 @keyframes hpulse{0%,100%{opacity:.65;transform:translate(-50%,-50%) scale(1)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}}
-.hbox{position:absolute;left:32px;bottom:32px;max-width:600px;background:var(--dark);color:#fff;padding:48px;border-radius:18px}
+.hbox{position:absolute;left:32px;bottom:32px;max-width:600px;background:var(--dark);color:#fff;padding:48px;border-radius:18px;pointer-events:none}
+.hbox *{pointer-events:auto}
 .hbox h1{color:#f2efe9;max-width:15ch}
 .hbox .lead{color:#cfcac0;max-width:42ch;margin:18px 0 0;font-size:18px}
 .hbox .cta{margin-top:28px}
